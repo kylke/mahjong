@@ -1,0 +1,10 @@
+name: mahjong_engine
+description: Pure Dart rules engine for Taiwanese Mahjong (16-tile, 10-tai cap).
+publish: none
+
+environment:
+  sdk: ^3.4.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0

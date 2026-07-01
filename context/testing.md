@@ -1,0 +1,219 @@
+# Testing Strategy
+
+## Philosophy
+
+Every block has an **end-to-end test** that exercises its public surface with **real collaborators and no mocks of internal code**. We prefer `ScriptedPlayer`, `FakeClient`, and loopback TCP over mocks. A block's e2e test must fail if the block's real behavior breaks, not if a mock's expectation breaks.
+
+## Test pyramid
+
+```
+        ┌──────────────┐
+        │  manual CLI  │   Block 6 — human-in-loop sanity (not CI)
+        ├──────────────┤
+        │  e2e per block│   golden replays, 4-bot hands, loopback net
+        ├──────────────┤
+        │  unit tests   │   per-module pure functions (tiles, scorer, ...)
+        └──────────────┘
+```
+
+- **Unit tests** cover pure functions: tile equality, wall shuffle determinism, hu decomposition, scorer arithmetic, bot heuristic ordering (with stubbed views).
+- **E2E tests** cover block composition: golden replay, scripted 4-player session, 4-bot session, loopback transport, host assembly.
+- **Manual CLI** is for feeling the rules; not in CI.
+
+## Golden / recorded games (primary e2e approach)
+
+A **golden game** is a deterministic recording of a hand scenario:
+
+```json
+{
+  "name": "hand_basic_selfdraw",
+  "description": "East self-draws a winning tile. Concealed 5-meld + pair hand with a 中 pung.",
+  "seed": 12345,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m2","m3","m4","m5","m6","p1","p2","p3","s1","s2","s3","中","中","中","發"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "發",
+  "expected": {
+    "isWinning": true,
+    "pair": "發",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "三元牌刻子(中)": 1},
+    "totalTai": 3,
+    "payments": {"east": 48, "south": -16, "west": -16, "north": -16}
+  }
+}
+```
+
+Tile names use the short form (`m1`, `p5`, `s9`, `E`, `中`, `f春`, etc.) matching `Tile.shortName`.
+
+### How golden tests work
+1. Test auto-discovers all `.json` files in `test/e2e/golden/`.
+2. Each file is parsed into a `GoldenFixture` (hand spec + winning tile + expected result).
+3. The test constructs a `Hand` from the spec, adds the winning tile, and runs `HuDetector` + `Scorer`.
+4. Asserts: `isWinning`, pair tile, meld count, tai breakdown, total tai (after cap), per-seat payments, and payment conservation (sum = 0).
+5. **Any mismatch fails the test with a diff**, not a silent regression.
+
+### Recording new golden games
+- A `tool/regen_goldens.dart` script plays a scripted (or bot-driven) game with a fixed seed and writes the golden file.
+- Workflow when adding a rule/pattern:
+  1. Write the engine change.
+  2. Generate a new golden file that exercises the new behavior.
+  3. Commit engine + golden together.
+  4. Future runs replay the golden and guard against regressions.
+
+### Golden file location
+```
+packages/mahjong_engine/test/e2e/golden/
+  hand_basic_selfdraw.json           (✅ exists)
+  hand_dealin_dragon_pung.json       (✅ exists)
+  hand_concealed_kong_selfdraw.json  (✅ exists)
+  hand_draw_liuju.json               (✅ exists — 流局 scenario)
+  ...
+```
+
+Each golden is a **named scenario** (not random fuzz) so failures are debuggable.
+
+## Property-based / fuzz tests (secondary, not yet implemented)
+
+In addition to goldens, a fuzz harness would catch edge cases that named scenarios miss. **No fuzz test exists yet** — this is a future addition. When implemented:
+
+- `fuzz_legal_moves_test.dart`: 4 heuristic bots with random seeds play many hands. Assert invariants after every action:
+  - No tile ever exists in two places (wall + hands + melds + discards + flowers = 144).
+  - Every action was legal per the engine.
+  - Payments sum to zero.
+  - Winner's tai ≤ 10.
+  - Hand terminates within a move cap.
+
+Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be tagged `fuzz` so they can be excluded from fast CI runs.
+
+## Per-block e2e checklist
+
+| Block | E2E test | What it proves |
+|---|---|---|
+| 1 Engine | golden replay | tiles→wall→claims→hu→scoring chain works |
+| 2 Session | discarder bots + win-seeker bots | turn loop, dealing, events, 連莊 bookkeeping, run-to-completion |
+| 3 Bots | 4 bots, fixed seed | deterministic, game terminates, session validates legality, payments sum to 0, tai ≤ 10 |
+| 6 CLI | piped stdin | binary runs end-to-end, prints "Game Over" |
+| 4 Net | loopback host + 3 fake clients | protocol + transport compose |
+| 5 Host | 1 scripted human + 3 bots (in-process) | blocks 1+2+3 compose |
+| 5 Host | 1 scripted human over loopback + 3 bots | blocks 1+2+3+4+5 compose over real TCP |
+
+## Test inventory
+
+Current test files and what they cover (124 tests total):
+
+### `mahjong_engine` (105 tests)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/unit/tiles_test.dart` | unit | 15 | Tile equality, classification, suit/number, seat matching, flower matching (spring/summer/autumn/winter + plum/orchid/bamboo/chrysanthemum), byId/byShortName |
+| `test/unit/seat_test.dart` | unit | 3 | Seat.next, Seat.previous, counter-clockwise order |
+| `test/unit/wall_test.dart` | unit | 9 | Wall construction, seeded shuffle, draw/drawDead, exhaustion, tile counts, Rng determinism |
+| `test/unit/action_test.dart` | unit | 3 | Action tags, Discard/ClaimChow equality, toString |
+| `test/unit/hand_test.dart` | unit | 12 | Meld construction (chow/pung/kong), Pair, Hand add/remove/effectiveSize/isConcealed/copy/removePung |
+| `test/unit/claims_test.dart` | unit | 14 | claimsFor pung/kong/chow/boundary, canHu with HuDetector, canDeclareKong, canAddKong |
+| `test/unit/hu_test.dart` | unit | 12 | Winning hand detection, melded+pung, too many melds, all-pungs, multi-decomp, 2-kong hands, effectiveSize invariants |
+| `test/unit/scoring_test.dart` | unit | 37 | Self-draw/deal-in tai, flowers (matching/non-matching/season), seat-wind pung, dragon pung, 連莊, 10-tai cap (over + exact boundary), payments (all dealer combos), conservation |
+| `test/e2e/golden_replay_test.dart` | e2e | 4 | Auto-discovers golden JSON files, constructs hands, runs hu+scoring, asserts breakdown/payments/conservation |
+
+Golden fixtures (4 files in `test/e2e/golden/`):
+- `hand_basic_selfdraw.json` — concealed self-draw win with 中 pung
+- `hand_dealin_dragon_pung.json` — deal-in win with melded 中 pung
+- `hand_concealed_kong_selfdraw.json` — self-draw with concealed kong + flowers + 連莊
+- `hand_draw_liuju.json` — 流局 (draw) scenario, zero payments
+
+### `mahjong_session` (11 tests)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/e2e/scripted_hand_test.dart` | e2e | 11 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, invalid claim throws, flower replacement, wall exhaustion |
+| `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (exists for future scripted-replay tests) |
+
+### `mahjong_bots` (6 tests)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/e2e/four_bots_test.dart` | e2e | 6 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0, tai ≤ 10, different seeds, stress (5 games) |
+
+### `mahjong_cli` (2 tests)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
+
+## CI command
+
+`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across all packages:
+
+```bash
+./tool/check.sh          # full check (all packages)
+```
+
+### Running tests during development
+
+Run a single package's tests when working on that package:
+
+```bash
+cd packages/mahjong_engine && dart test          # all engine tests
+cd packages/mahjong_engine && dart test test/unit/    # unit tests only (fast)
+cd packages/mahjong_engine && dart test test/e2e/     # e2e golden tests only
+cd packages/mahjong_session && dart test          # all session tests
+cd packages/mahjong_bots && dart test             # all bot tests
+cd packages/mahjong_cli && dart test              # all CLI tests
+```
+
+Run a single named test:
+
+```bash
+dart test --name "golden: hand_basic_selfdraw"
+```
+
+### Test impact map
+
+If you change a package, run tests for it **and all packages that depend on it**:
+
+| Changed package | Run tests in |
+|---|---|
+| `mahjong_engine` | `mahjong_engine`, `mahjong_session`, `mahjong_bots`, `mahjong_cli` |
+| `mahjong_session` | `mahjong_session`, `mahjong_bots`, `mahjong_cli` |
+| `mahjong_bots` | `mahjong_bots`, `mahjong_cli` |
+| `mahjong_cli` | `mahjong_cli` |
+| `mahjong_net` | `mahjong_net`, `mahjong_host` (when they exist) |
+| `mahjong_host` | `mahjong_host` (when it exists) |
+
+This mirrors the dependency graph in `architecture.md` — test downstream consumers when an upstream package changes.
+
+### Test tags (future)
+
+No test tags are currently applied. When the test suite grows, consider tagging tests:
+- `@Tags(['unit'])` — fast, pure-function tests
+- `@Tags(['golden'])` — golden replay tests
+- `@Tags(['e2e'])` — full-session/network e2e tests
+- `@Tags(['fuzz'])` — property-based fuzz tests
+
+Then filter with `dart test --tags golden` or `dart test --exclude-tags fuzz`.
+
+## Test data hygiene
+
+- Golden files are **checked in** (not generated in CI). They're the contract.
+- Seeds in golden files are **fixed integers**, never time-based.
+- Bot seeds in e2e tests are **fixed integers** (`1, 2, 3, 4`).
+- No test may depend on `DateTime.now()` or wall-clock. The RNG is the only source of entropy and it's seeded.
+
+## What we don't mock
+
+- The engine. Ever. Tests call the real engine.
+- The `GameSession`. Tests use the real session with real `Player` impls.
+- The TCP transport (in Block 4 e2e). We use real loopback sockets, not a `MockSocket`.
+
+## What we do fake
+
+- `ScriptedPlayer` — a real `Player` impl that returns canned actions from a list. This is a **test double with real behavior**, not a mock with expectations.
+- `FakeClient` (Block 4) — a real `ClientTransport` connected over loopback, driven by a script. Again, real behavior, no mocking framework.
+
+## Frameworks
+
+- `package:test` (Dart SDK) for unit + e2e. No `mockito` unless a third-party boundary (e.g. mDNS) genuinely requires it — and even then, prefer wrapping that boundary in our own thin interface and faking that interface.
+- `package:json_annotation` + `package:json_serializable` or hand-rolled JSON for golden files. Hand-rolled is fine for v1; keep golden schema minimal.

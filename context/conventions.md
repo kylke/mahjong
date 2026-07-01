@@ -1,0 +1,114 @@
+# Conventions
+
+## Language and docs
+
+- **Code**: Dart, in English. Comments only where the user asks.
+- **Rules doc** (`mahjong_rules.md`): bilingual EN + 繁中.
+- **Tile names in code**: English identifiers with Chinese in docstrings only when helpful. See tile naming below.
+
+## Tile naming
+
+Use English pinyin-free names in code; the rules doc keeps the Chinese characters.
+
+```dart
+enum Suit { manzu, pinzu, souzu }       // 萬 筒 條
+enum Honor { east, south, west, north, zhong, fa, bai }  // 東南西北 中發白
+```
+
+Flower tiles (`春 夏 秋 冬 梅 蘭 竹 菊`) are represented as `Tile` constants (e.g. `Tile.spring`) rather than a separate enum — see `tiles.dart`.
+
+A `Tile` is a value object wrapping these. Equality is by identity of the underlying enum + index. `Tile.toString()` returns a short form like `m1`, `p5`, `s9`, `E`, `S`, `W`, `N`, `中`, `發`, `白`, `f春`, `s梅` — concise for tests and CLI.
+
+## Seats and turn order
+
+```dart
+enum Seat { east, south, west, north }
+```
+
+`Seat.next` goes **counter-clockwise**: east → south → west → north → east. This matches the rules doc. Never use array-index `+1` modulo without going through `Seat.next`.
+
+## Action vocabulary (defined once, reused everywhere)
+
+Defined in `mahjong_engine` and re-exported by upper layers. Do **not** define parallel action types in session/bots/net.
+
+```dart
+sealed class Action {}
+class Draw extends Action {}
+class Discard extends Action { final Tile tile; }
+class ClaimChow extends Action { final Tile tile; final List<Tile> meld; }
+class ClaimPung extends Action { final Tile tile; }
+class ClaimKong extends Action { final Tile tile; }    // from discard (大明槓)
+class DeclareKong extends Action { final Tile tile; }  // from own hand (暗槓)
+class AddKong extends Action { final Tile tile; }      // 加槓 (pung → kong)
+class Hu extends Action {}
+class Pass extends Action {}
+
+enum KongVariant { concealed, melded, added }   // 暗槓 大明槓 加槓
+```
+
+`KongVariant` is used when constructing a `Meld.kong(tile, variant)`. The action classes themselves don't carry the variant — the engine infers it from context (concealed kong → `DeclareKong`, discard claim → `ClaimKong`, pung promotion → `AddKong`).
+
+The networking protocol serializes exactly these types (plus `GameEvent` types). No schema drift.
+
+## Determinism and RNG
+
+- **All randomness** goes through a single seedable RNG abstraction:
+  ```dart
+  class Rng {
+    Rng(int seed);
+    int nextInt(int max);
+    double nextDouble();
+    // ...
+  }
+  ```
+  Wraps `dart:math.Random(seed)`.
+- `Wall` takes an `Rng`. Bots take an `Rng`. No `Random()` without a seed anywhere in non-app code.
+- **Tests never use `DateTime.now()` or unseeded `Random()`**. The only entropy source is the injected `Rng`.
+- Golden files record the seed. Replaying with the same seed must produce the same result bit-for-bit.
+
+## Error handling
+
+- The engine throws on **illegal actions** (e.g. discarding a tile not in hand, claiming a chow from the wrong player). These are programmer errors, not user input.
+- The session **validates** every action via `_validateAction` and throws `StateError` on illegal actions. In v1, an illegal action fails the test hard (no catch). A future iteration may catch and apply forfeit / 詐胡 penalties (see deferred D11).
+- The network layer validates incoming `ClientAction` against the engine before applying; illegal actions get a `Rejected(reason)` event back to the client and the client's `requestAction` future resolves with a retry prompt (v1: just reject and close the connection; friendlier retry later).
+
+## Code style
+
+- Follow `dart format` defaults. Line length 80.
+- `dart analyze --fatal-warnings` must pass for every package.
+- No `dynamic`. No `any`. Use sealed classes / records where Dart supports them.
+- Prefer `final` and `const` wherever possible.
+- Public API is documented with `///` doc comments (one line is fine). Internal helpers are not.
+
+## Package boundaries
+
+- A package may not import another package's `src/`. Only `lib/<package>.dart` barrel exports.
+- `mahjong_engine` exports: `tiles`, `wall`, `hand`, `claims`, `hu`, `scoring`, `action`, `seat` (via the `rules_engine.dart` barrel).
+- `mahjong_session` exports: `player`, `game_session`, `events`, `view`, `hand_result` (via the `session.dart` barrel, which also re-exports `Action`, `Seat`, `Tile`, `Hand`, `Meld`, `Pair`, `HuDetector`, `Scorer`, `Wall`, `Rng`, `ClaimOptions`, `claimsFor`, `WinType`, `ScoreResult`, `WinContext` from the engine).
+- `mahjong_bots` exports: `heuristic_bot` (via the `bots.dart` barrel; `Rng` is re-exported from `mahjong_engine`).
+- `mahjong_net` exports: `protocol`, `host_server`, `client_transport`, `mdns`.
+- `mahjong_host` exports: `hosted_game`, `net_client_player`, `local_human_player`.
+- `mahjong_cli` is an executable package (`bin/mahjong_cli.dart`). Its barrel `lib/mahjong_cli.dart` exports `cli_player.dart` (`CliPlayer`) and `cli_view.dart` (`CliView`). It depends on `mahjong_engine`, `mahjong_session`, and `mahjong_bots` directly (not `mahjong_host`).
+
+## Flutter / IO boundary
+
+- `mahjong_engine` and `mahjong_session` must not import `dart:html`, `dart:io`, `package:flutter/*`, or any UI library.
+- `mahjong_bots` must not import `dart:io` or Flutter (pure logic).
+- `mahjong_net` is the first package allowed to import `dart:io` (for sockets).
+- `mahjong_cli` imports `dart:io` (stdin/stdout) and depends on `mahjong_session` + `mahjong_bots` directly (bypassing `mahjong_host` until Block 5 lands).
+- `mahjong_app` is the only package that imports Flutter.
+- This boundary is enforced by `dart analyze` + import lint rules (add `import_lint` or a custom lint if desired; at minimum, code review enforces it).
+
+## File naming
+
+- `snake_case.dart` for files.
+- One primary public class per file is the norm; small related types may share a file.
+- Test files mirror `lib/` paths under `test/`, with `_test.dart` suffix.
+- Golden files: `test/e2e/golden/<scenario_name>.json` (lowercase_snake).
+
+## Commit / branch
+
+(Not a git repo yet — to be initialized.)
+- Branch per block: `block-1-engine`, `block-2-session`, etc.
+- Commit messages: `block-1: add hu detector + golden selfdraw test` style.
+- Never commit generated golden files alongside code changes that would silently update them — regenerating goldens is a deliberate act via `tool/regen_goldens.dart` (to be created), and the diff must be reviewed.

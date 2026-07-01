@@ -1,0 +1,164 @@
+# Architecture
+
+## Layered view
+
+```
+┌──────────────────────────────────────────────────────────┐
+│  Flutter UI (later)                                      │
+│   ├─ LocalGameController   (in-process: vs bots / hot-seat)│
+│   └─ LanClientController   (connects to a LAN host)       │
+├──────────────────────────────────────────────────────────┤
+│  Block 5: HostedGame assembly                            │
+│   mixes bots + local human + net humans into one session │
+├──────────────────────────────────────────────────────────┤
+│  Block 4: Networking Transport (mahjong_net)             │
+│   ├─ HostServer   (TCP + mDNS advertise)                 │
+│   └─ ClientTransport                                     │
+├──────────────────────────────────────────────────────────┤
+│  Block 3: Bot Players (mahjong_bots)                     │
+│   implements Player interface; heuristic AI              │
+├──────────────────────────────────────────────────────────┤
+│  Block 2: Game Session (mahjong_session)                 │
+│   turn loop · dealer · 連莊 bookkeeping · draw flow      │
+├──────────────────────────────────────────────────────────┤
+│  Block 1: Rules Engine (mahjong_engine)                  │
+│   tiles · wall · hand · claims · hu · scoring (台)        │
+└──────────────────────────────────────────────────────────┘
+```
+
+The engine (Block 1) is **pure Dart** with zero IO/Flutter/network deps. Everything above consumes it. This purity is what makes every block independently e2e-testable.
+
+## Repository layout
+
+A Flutter workspace with multiple Dart packages. Each package is independently testable and has its own `pubspec.yaml`.
+
+```
+mahjong/
+  context/                            ← these docs
+    README.md
+    mahjong_rules.md
+    architecture.md
+    blocks.md
+    testing.md
+    conventions.md
+    decisions.md
+  packages/
+    mahjong_engine/                   Block 1
+      lib/
+        tiles.dart
+        seat.dart
+        action.dart
+        wall.dart
+        hand.dart
+        claims.dart
+        hu.dart
+        scoring.dart
+        rules_engine.dart             barrel export
+      test/
+        unit/...
+        e2e/golden_replay_test.dart
+        e2e/golden/*.json
+      pubspec.yaml
+    mahjong_session/                  Block 2
+      lib/
+        player.dart                   abstract Player interface
+        game_session.dart             turn loop, claims, 連莊, 流局
+        events.dart                   GameEvent sealed hierarchy
+        view.dart                     per-seat visible state
+        hand_result.dart              HandResult
+        session.dart                  barrel export (re-exports engine types)
+      test/
+        e2e/scripted_hand_test.dart
+        helpers/scripted_player.dart
+      pubspec.yaml
+    mahjong_bots/                     Block 3
+      lib/
+        heuristic_bot.dart
+        bots.dart                     barrel export
+      test/
+        e2e/four_bots_test.dart
+      pubspec.yaml
+    mahjong_net/                      Block 4
+      lib/
+        protocol.dart                 Action/Event serialization
+        host_server.dart
+        client_transport.dart
+        mdns.dart                     LAN discovery
+      test/e2e/...
+      pubspec.yaml
+    mahjong_host/                     Block 5
+      lib/
+        hosted_game.dart
+        net_client_player.dart        adapts ClientTransport → Player
+        local_human_player.dart       adapts a local controller → Player
+      test/e2e/...
+      pubspec.yaml
+    mahjong_cli/                      Block 6
+      bin/
+        mahjong_cli.dart              main entry (1 human + 3 bots)
+      lib/
+        cli_player.dart               stdin/stdout Player implementation
+        cli_view.dart                 hand rendering + menu formatting
+        mahjong_cli.dart              barrel export
+      test/
+        e2e/cli_piped_test.dart
+      pubspec.yaml
+  apps/
+    mahjong_app/                      Flutter app (skeleton only in v1)
+      lib/main.dart
+      pubspec.yaml
+  tool/
+    check.sh                          runs dart analyze + dart test across all packages
+```
+
+## Dependency graph
+
+```
+mahjong_engine        ← no deps
+mahjong_session       ← mahjong_engine
+mahjong_bots          ← mahjong_session
+mahjong_net           ← mahjong_session (uses Action/Event types)
+mahjong_host          ← mahjong_session + mahjong_bots + mahjong_net
+mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (composes session directly; will switch to mahjong_host once Block 5 lands)
+mahjong_app           ← mahjong_host (and Flutter SDK)
+```
+
+No package depends on Flutter except `mahjong_app`. `mahjong_cli` is a pure Dart console app so it can run on the desktop for development/sanity checks.
+
+## The Player interface (the seam)
+
+Every seat in a `GameSession` is filled by something implementing:
+
+```dart
+abstract class Player {
+  Seat get seat;
+  Future<Action> requestAction(View view);   // only async hop in the system
+  void notify(GameEvent event);              // one-way broadcast
+}
+```
+
+Implementations:
+- `HeuristicBot` — pure, async-completes immediately (Block 3).
+- `ScriptedPlayer` — replays a golden action list (used in tests).
+- `CliPlayer` — reads actions from stdin, renders to stdout (Block 6).
+- `LocalHumanPlayer` — bridges to a local UI controller (Block 5 / app).
+- `NetClientPlayer` — wraps a `ClientTransport`; `requestAction` awaits a message from the remote client (Block 5).
+
+This seam is why the session can be tested with 4 scripted players, then 4 bots, then a mix — all without changing session code.
+
+## Authority model (LAN)
+
+- The **host** device runs the `GameSession` and owns all rules authority.
+- Bots always run on the host (never on clients).
+- Clients send `ClientAction` messages; the host validates them against the engine and either applies them or rejects.
+- Clients receive `ServerEvent` stream (public state + their private view).
+- A client never decides legality; it only proposes actions.
+
+## What's explicitly out of scope in v1
+
+- Full match / 四圈 — only single hand.
+- Special hands beyond standard 5-melds+pair (slots reserved in `HuDetector` and `Scorer`).
+- Internet play, accounts, persistence, ranking.
+- Late-join / reconnection (all seats present before hand starts).
+- Graphics, animations, tile assets.
+- A dedicated LAN server process (host is always one of the phones).

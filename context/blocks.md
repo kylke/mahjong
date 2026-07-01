@@ -1,0 +1,218 @@
+# Building Blocks
+
+Each block is a self-contained package with its **own end-to-end test** that exercises the block's public surface without mocks of its internals. Blocks compose upward; no block depends on a later one.
+
+Build order is **1 → 2 → 3 → 6 (early) → 4 → 5 → app skeleton**. Rationale: 6 is small and gives a playable sanity check before networking complexity.
+
+---
+
+## Block 1 — Rules Engine (`mahjong_engine`)  [done]
+
+### Responsibility
+Pure data + pure functions. No async, no IO, no Flutter. The foundation everything else stands on.
+
+### Public surface
+- `Tile` — value object; 34 unique suit/honor types + 8 flower types. Value-equality, hashable, sortable. Accessed via static constants (`Tile.man1`..`Tile.man9`, `Tile.pin1`..`Tile.pin9`, `Tile.sou1`..`Tile.sou9`, `Tile.east`..`Tile.north`, `Tile.zhong`/`Tile.fa`/`Tile.bai`, `Tile.spring`..`Tile.chrysanthemum`).
+- `Suit` / `Honor` enums for classification.
+- `Seat` — enum `{east, south, west, north}` with `next` / `previous` (counter-clockwise).
+- `Rng` — seedable RNG wrapping `dart:math.Random(seed)`.
+- `Wall` — seeded shuffler. Constructor takes an `Rng`. Methods: `draw()`, `drawDead()`, `get remaining`, `get deadRemaining`, `get isExhausted`. 128 live + 16 dead tiles.
+- `Hand` — a player's 16-tile hand + melded/exposed sets + collected flowers. Methods: `add(tile)`, `remove(tile)`, `addFlower(tile)`, `addMeld(meld)`, `removePung(tile)`, `copy()`, `countConcealed(tile)`, `hasConcealed(tile)`, `get effectiveSize`, `get kongCount`, `get isConcealed`, `get triplets`, `get kongs`.
+- `Meld` — a chow/pung/kong (factory constructors `Meld.chow`, `Meld.pung`, `Meld.kong`).
+- `Pair` — two identical tiles (the 將眼).
+- `claimsFor(hand, tile, discarderSeat)` → `ClaimOptions` — checks chow (previous seat only) / pung / kong legality on a discard. `canDeclareKong(hand, tile)` and `canAddKong(hand, tile)` for self-drawn kong moves.
+- `HuDetector` — given a 17-tile hand, returns `HandDecomposition` list (5 melds + 1 pair) if valid, else empty. v1: only standard 5-melds + 1-pair. Structured so special patterns plug in via a `HandPattern` list (each pattern: `name`, `applies(decomposition) → bool`, `tai`).
+- `Scorer` — given winning hand + `WinContext` (self-draw / deal-in, dealer seat, winner seat, flowers matched, 連莊台), returns `ScoreResult { taiBreakdown: Map<String,int>, totalTai: int (capped 10), payments: Map<Seat,int> }`.
+- `Action` — the union type: `Draw`, `Discard(tile)`, `ClaimChow(tile, meld)`, `ClaimPung(tile)`, `ClaimKong(tile)`, `DeclareKong(tile)`, `AddKong(tile)`, `Hu`, `Pass`. Defined here so all upper layers share one vocabulary.
+
+### E2E test
+`test/e2e/golden_replay_test.dart` + `test/e2e/golden/*.json`:
+- Each golden JSON file describes a hand scenario: pre-win hand (concealed + melds + flowers), the winning tile, win type, dealer seat, 連莊台, and the expected result (isWinning, pair, meld count, tai breakdown, total tai, per-seat payments).
+- The test loads each golden file, constructs the `Hand` from the spec, adds the winning tile, runs `HuDetector.decompositions()` + `Scorer.score()`, and asserts the result matches the golden expectation.
+- Conservation check: payments must sum to zero.
+- To add a new scenario: write a new `hand_*.json` file; the test auto-discovers all `.json` in the golden directory.
+
+### Why this is a real e2e test
+It exercises tiles → hand construction → claims → hu detection → scoring → payment calculation in one pass with no mocks. Adding a scoring rule = add a golden file + adjust the scorer; the e2e proves the chain still works.
+
+### Out of scope for v1
+- Special-hand patterns (對對胡, 七對, 清一色, etc.). The `HuDetector` and `Scorer` reserve slots; each becomes a later commit with its own golden file.
+- Flower scoring beyond seat-matched +1 台 (already in rules; small enough to keep).
+
+---
+
+## Block 2 — Game Session (`mahjong_session`)  [done]
+
+### Responsibility
+Drive a full single hand (一局): turn order, draw/discard/claim loop, flower replacement, dead-wall draw/流局, dealer & 連莊 bookkeeping. Emits `GameEvent`s for observers.
+
+### Public surface
+- `abstract class Player { Seat get seat; Future<Action> requestAction(View view); void notify(GameEvent event); }` — the only async seam.
+- `class GameSession` — constructed with 4 `Player`s, `dealerSeat`, `lianZhuangTai`, and `seed` (for deterministic wall shuffle). Method `Future<HandResult> runHand()` runs to completion.
+- `View` — per-seat info delivered to a `Player`: own hand, own melds, own flowers, public discards of all seats, melds of all seats, remaining wall count, whose turn, last discard + who discarded, which claims are currently available to this seat (via `ClaimOptions?`), `lastDrawnTile` (the tile this seat just drew, for UI highlighting), `isMyTurn` / `isClaimWindow` flags. **Never** includes other seats' private hands.
+- `GameEvent` types: `HandStarted`, `TurnStarted(seat)`, `Drawn(seat)`, `Discarded(seat, tile)`, `ClaimMade(seat, action)`, `FlowerDrawn(seat, tile)`, `KongDeclared(seat, tile, variant)`, `HuDeclared(seat, winType, discarder?)`, `HandEnded(HandResult)`.
+- `HandResult { winner: Seat?, winType: WinType (selfDraw | dealIn | draw), scoreResult: ScoreResult?, nextDealer: Seat, nextLianZhuangTai: int }`.
+- Barrel: `session.dart` re-exports all session types + key engine types (`Action`, `Tile`, `Seat`, `HuDetector`, `Scorer`, etc.).
+
+### E2E test
+`test/e2e/scripted_hand_test.dart`:
+- Uses `_FirstTileDiscarder` bots (discard first tile, pass on claims) and `_WinSeeker` bots (call Hu when possible, otherwise discard). `ScriptedPlayer` helper exists in `test/helpers/` for future scripted-replay tests.
+- Tests run `GameSession.runHand()` and assert:
+  - Turn order strictly 東→南→西→北 counter-clockwise (via `TurnStarted` events).
+  - All players receive `HandStarted` + `HandEnded` events.
+  - 連莊 bookkeeping: 流局 → `nextDealer == dealer`, `nextLianZhuangTai == lianZhuangTai + 1`.
+  - Session runs to completion without errors (win or draw).
+  - Winner's tai ≤ 10 and payments sum to zero (when a win occurs).
+- **Not yet covered** (future tests): claim priority (胡>槓>碰>吃), deal-in win scoring, kong replacement flow. These will be added as scripted golden scenarios.
+
+### Why this is a real e2e test
+The session coordinates 4 players + engine + events; scripting all four exercises the entire turn loop, claim arbitration, and result bookkeeping without a single mock of internal code.
+
+---
+
+## Block 3 — Bot Players (`mahjong_bots`)  [done]
+
+### Responsibility
+Provide a `Player` implementation that picks actions via simple heuristics. Deterministic given a seed (so tests are reproducible).
+
+### Heuristic order (evaluate top-down, take first applicable)
+1. If `view.claims?.canHu` or self-draw hu → `Hu`.
+2. If can `AddKong` on a tile already melded as pung → `AddKong`.
+3. If can `DeclareKong` (held 4 of a kind) and the tile is a dragon or own seat wind → `DeclareKong`.
+4. If can `ClaimKong` from discard and tile is dragon or own seat wind → `ClaimKong`.
+5. If can `ClaimPung` and tile is dragon, own seat wind, or completes a triplet of a tile already held twice → `ClaimPung`.
+6. If can `ClaimChow` from previous player and it extends/reduces isolation → `ClaimChow`.
+7. Otherwise: discard the most "isolated" tile.
+   - Isolation score: count of tiles within ±2 of same suit (neighbors). Lower = more isolated.
+   - Honors: treat as isolated unless own wind or dragon (those are keepers).
+   - Tie-break: seeded RNG.
+8. On forced draw with no discard choice: discard the most isolated tile.
+
+### Public surface
+- `class HeuristicBot implements Player` — constructor `HeuristicBot(Seat seat, {required int seed})`.
+
+### E2E test
+`test/e2e/four_bots_test.dart`:
+- Four `HeuristicBot`s with fixed seeds (e.g. `seed: 1, 2, 3, 4`).
+- Run one full hand through `GameSession`.
+- Assert:
+  - Hand terminates with a valid outcome (win or draw) — the session's `_validateAction` throws on any illegal action, so successful completion implies all bot actions were legal.
+  - Determinism: same seeds → identical `HandResult` (via `==` comparison).
+  - Payments sum to zero across the four seats (when someone wins).
+  - Winner's tai ≤ 10.
+- Additional stress test: 5 games with different seeds, no crashes.
+
+### Why this is a real e2e test
+Four real bots playing a real session through the real engine. No mocks. Catches bot-logic regressions, engine integration issues, and determinism breaks.
+
+---
+
+## Block 6 — CLI / Text UI (`mahjong_cli`)  [done]
+
+### Responsibility
+A `dart run` console app so a human can play one hand against 3 bots before any Flutter UI exists. Sanity-check the rules and feel.
+
+### Behaviour
+- Prints the player's hand as text, grouped by suit then honors, using `Tile.shortName` labels:
+  ```
+  萬: m1 m2 m3 m5 m5
+  筒: p5 p5 p5
+  條: s7 s8 s9
+  字: 中 中 中 發 西 西 北
+  花: f春
+  ```
+- The tile just drawn is marked with `*`, e.g. `s8*`; a legend `(* = tile you just drew)` is printed below the hand.
+- On own turn: show numbered discard menu + special actions (`k) kong`, `h) hu`).
+- When an opponent's discard is claimable: prompt `c) chow  p) pung  g) kong  h) hu  s) skip`.
+- Bot turns print a one-line log: `南 bot: discarded p3`.
+- On hand end: print `Game Over` summary (winner, tai breakdown, payments).
+
+### E2E test
+`test/e2e/cli_piped_test.dart` (2 tests):
+- Pipe a scripted stdin stream through the CLI (using `dart:io`'s `Process.start` with `stdin.writeln`).
+- Assert: process exits 0, stdout contains `Game Over`, no "illegal action" errors.
+- Second test runs with a different seed to verify the CLI handles varied hand scenarios.
+
+### Why this is a real e2e test
+Spawns the real binary, drives it through real stdin/stdout, and verifies clean completion. Guards the I/O glue without re-testing engine logic (already covered by Blocks 1–3).
+
+### Implementation notes
+- CLI depends on `mahjong_engine` + `mahjong_session` + `mahjong_bots` directly (not `mahjong_host`, which doesn't exist yet). `bin/mahjong_cli.dart` composes `GameSession` with 1 `CliPlayer` (East) + 3 `HeuristicBot`s.
+- `CliPlayer` implements the `Player` seam directly (no `LocalHumanPlayer` adapter yet).
+- `View.lastDrawnTile` is used to mark the drawn tile; the marker also works on the dealer's first turn (the 17th tile from dealing).
+
+---
+
+## Block 4 — Networking Transport (`mahjong_net`)
+
+### Responsibility
+Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clients. TCP on LAN, with mDNS (`_mahjong._tcp`) advertising for discovery.
+
+### Public surface
+- `protocol.dart` — `ClientAction` and `ServerEvent` message classes + JSON `encode` / `decode`. Same wire types reused by bots/humans (no parallel schema).
+- `class HostServer` — `start({required int port})`; `registerClient(socket)` → assigns seat; fans out `ServerEvent` to all connected clients; exposes `Future<ClientAction> nextAction(seat)` for the host to await each seat's move.
+- `class ClientTransport` — `connect(host, port)`; `send(ClientAction)`; `Stream<ServerEvent> events`.
+- `mdns.dart` — `advertise(port)` on host; `browse()` on client returns discovered hosts. (Use `dart:io` raw sockets + a small mDNS package; keep it isolated so it can be stubbed in tests.)
+
+### E2E test
+`test/e2e/loopback_game_test.dart`:
+- Start `HostServer` in-process bound to `127.0.0.1:0` (ephemeral port).
+- Spawn 3 `FakeClient` transports in the same process, connect, and replay the golden script from Block 2 (the clients are `ScriptedPlayer`s wrapped in `NetClientPlayer`).
+- Assert:
+  - Every client received the expected `ServerEvent` stream (snapshot compare).
+  - Host's authoritative final state matches the golden `HandResult`.
+  - No real network needed (loopback only).
+
+### Why this is a real e2e test
+Real `HostServer` + real `ClientTransport` over real loopback TCP, real serialization round-trips. Proves the protocol and transport compose end-to-end. mDNS itself is unit-tested separately (hard to e2e in CI).
+
+---
+
+## Block 5 — Host Assembly (`mahjong_host`)
+
+### Responsibility
+Glue layer. A host device fills 4 seats with a mix of: local bots (`HeuristicBot`), a local human (`LocalHumanPlayer`), and remote humans (`NetClientPlayer` over `HostServer`). Run a full hand.
+
+### Public surface
+- `class HostedGame` — constructor takes a `SeatConfig` (per-seat: `bot(seed)` / `localHuman` / `remoteHuman`). Method `Future<HandResult> runHand()`. Internally builds the `GameSession` with the right `Player` impls, starts `HostServer` if any remote seat, and returns the result.
+- `class NetClientPlayer implements Player` — adapts a `ClientTransport` to the `Player` interface. `requestAction` sends a `RequestAction` event to the client and awaits the `ClientAction` reply; `notify` forwards `GameEvent`s.
+- `class LocalHumanPlayer implements Player` — adapts a local controller (function callback) to `Player`. Used by the CLI and, later, the Flutter app.
+
+### E2E test #1: 1 human (scripted) + 3 bots, in-process
+`test/e2e/human_plus_bots_test.dart`:
+- One `ScriptedPlayer` (standing in for a human), three `HeuristicBot`s, all in-process via `HostedGame` with `localHuman` seat.
+- Run a full hand.
+- Assert: bots never illegal, hand terminates, payments sum to zero, winner's tai ≤ 10.
+
+### E2E test #2: 1 human over loopback network + 3 bots
+`test/e2e/loopback_human_plus_bots_test.dart`:
+- One `ScriptedPlayer` wrapped in a `FakeClient` + `ClientTransport` (loopback), three `HeuristicBot`s on the host.
+- Run a full hand.
+- Assert: same as #1, plus the client's received `ServerEvent` stream matches a golden snapshot.
+
+### Why these are real e2e tests
+Test #1 proves blocks 1+2+3 compose. Test #2 proves 1+2+3+4+5 compose over a real (loopback) network path. Together they're the integration gate for the whole v1.
+
+---
+
+## Cross-block dependencies (recap)
+
+```
+Block 1  →  none
+Block 2  →  Block 1
+Block 3  →  Block 2
+Block 6  →  Blocks 1, 2, 3 (and a local human adapter)
+Block 4  →  Block 2 (uses Action/Event types)
+Block 5  →  Blocks 2, 3, 4
+App      →  Block 5
+```
+
+## Build order
+
+1. Block 1 + its golden e2e.
+2. Block 2 + scripted-4-player e2e.
+3. Block 3 + 4-bots e2e.
+4. **Block 6** (CLI) — small, high-value: you can now actually play vs bots.
+5. Block 4 + loopback e2e.
+6. Block 5 + both e2e tests.
+7. Flutter app skeleton (`apps/mahjong_app/`) — single screen hosting `LocalGameController` with 3 bots + the local human. UI polish is later.

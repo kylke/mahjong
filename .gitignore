@@ -1,0 +1,30 @@
+# Dart / Flutter
+.dart_tool/
+build/
+*.dart_tool/
+.packages
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Generated files
+*.g.dart
+*.freezed.dart
+coverage/

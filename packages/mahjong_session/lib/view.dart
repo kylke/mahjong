@@ -1,0 +1,78 @@
+import 'package:mahjong_engine/claims.dart';
+import 'package:mahjong_engine/hand.dart';
+import 'package:mahjong_engine/seat.dart';
+import 'package:mahjong_engine/tiles.dart';
+
+/// A snapshot of game state visible to a single seat.
+///
+/// **Never** includes other seats' concealed tiles. The session constructs
+/// a [View] each time it calls [Player.requestAction].
+class View {
+  /// This player's seat.
+  final Seat seat;
+
+  /// This player's concealed tiles.
+  final List<Tile> concealed;
+
+  /// This player's melded sets.
+  final List<Meld> melds;
+
+  /// This player's collected flowers.
+  final List<Tile> flowers;
+
+  /// Discard piles for all seats (including this seat's own discards).
+  final Map<Seat, List<Tile>> discards;
+
+  /// Melded sets visible on the table for all seats.
+  final Map<Seat, List<Meld>> allMelds;
+
+  /// Tiles remaining in the live wall.
+  final int wallRemaining;
+
+  /// Whose turn it is.
+  final Seat currentTurn;
+
+  /// The last discarded tile (if any), and who discarded it.
+  final Tile? lastDiscard;
+  final Seat? discarder;
+
+  /// What claims this seat can make on [lastDiscard] (if [lastDiscard] is set
+  /// and the claim window is open for this seat).
+  final ClaimOptions? claims;
+
+  /// The tile this player just drew (if any). Only set for the player whose
+  /// turn it is, after a draw. Null for other players or during claim windows.
+  /// Useful for UIs to highlight the newly drawn tile.
+  final Tile? lastDrawnTile;
+
+  /// Whether it's this seat's turn to act (draw/discard/declare).
+  final bool isMyTurn;
+
+  /// Whether this seat is being asked to respond to a claim window.
+  final bool isClaimWindow;
+
+  const View({
+    required this.seat,
+    required this.concealed,
+    required this.melds,
+    required this.flowers,
+    required this.discards,
+    required this.allMelds,
+    required this.wallRemaining,
+    required this.currentTurn,
+    this.lastDiscard,
+    this.discarder,
+    this.claims,
+    this.lastDrawnTile,
+    this.isMyTurn = false,
+    this.isClaimWindow = false,
+  });
+
+  /// The effective hand (concealed + melds) for this seat.
+  Hand get hand => Hand(seat, concealed: concealed, melds: melds, flowers: flowers);
+
+  @override
+  String toString() => 'View(seat=$seat, turn=$currentTurn, '
+      'concealed=${concealed.length}, wall=$wallRemaining, '
+      'lastDiscard=$lastDiscard by $discarder)';
+}

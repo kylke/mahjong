@@ -1,0 +1,23 @@
+{
+  "name": "hand_concealed_kong_selfdraw",
+  "description": "East self-draws with a concealed kong (暗槓) of 中 and concealed melds. Tests kong meld in hand + hu detection with a 4-tile meld + scoring with 門清 (concealed kong counts as concealed).",
+  "seed": 33333,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 2,
+  "hand": {
+    "concealed": ["m1","m2","m3","m4","m5","m6","p1","p2","p3","s1","s2","s3","發"],
+    "melds": [{"kind": "kong", "tile": "中", "variant": "concealed"}],
+    "flowers": ["f春"]
+  },
+  "winningTile": "發",
+  "expected": {
+    "isWinning": true,
+    "pair": "發",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "三元牌刻子(中)": 1, "花牌": 1, "連莊": 2},
+    "totalTai": 6,
+    "payments": {"east": 384, "south": -128, "west": -128, "north": -128}
+  }
+}

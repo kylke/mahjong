@@ -1,0 +1,224 @@
+import 'package:mahjong_engine/action.dart';
+import 'package:mahjong_engine/claims.dart';
+import 'package:mahjong_engine/hu.dart';
+import 'package:mahjong_engine/seat.dart';
+import 'package:mahjong_engine/tiles.dart';
+import 'package:mahjong_engine/wall.dart';
+import 'package:mahjong_session/events.dart';
+import 'package:mahjong_session/player.dart';
+import 'package:mahjong_session/view.dart';
+
+/// A rule-based bot that picks actions via simple heuristics.
+///
+/// Deterministic given a [seed] — the only source of entropy is the internal
+/// [Rng], used for tie-breaks when multiple tiles have the same isolation
+/// score. Same seed + same view → same action.
+class HeuristicBot implements Player {
+  @override
+  final Seat seat;
+  final Rng _rng;
+
+  final List<GameEvent> receivedEvents = [];
+
+  HeuristicBot(this.seat, {required int seed}) : _rng = Rng(seed);
+
+  @override
+  Future<Action> requestAction(View view) async {
+    // ---- Claim window: decide whether to claim a discard ----
+    if (view.isClaimWindow) {
+      return _decideClaim(view);
+    }
+
+    // ---- Own turn: decide whether to hu, kong, or discard ----
+
+    // 1. Self-draw hu: check if the current hand is winning.
+    if (const HuDetector().isWinning(view.hand)) {
+      return const Hu();
+    }
+
+    // 2. AddKong: if we have a melded pung and just drew the 4th tile.
+    for (final t in view.concealed) {
+      if (canAddKong(view.hand, t)) {
+        return AddKong(t);
+      }
+    }
+
+    // 3. DeclareKong: if we hold 4 of a kind and it's a dragon or own seat wind.
+    for (final t in view.concealed) {
+      if (canDeclareKong(view.hand, t)) {
+        if (t.isDragon || t.matchesSeat(seat)) {
+          return DeclareKong(t);
+        }
+      }
+    }
+
+    // 4. Discard the most isolated tile.
+    final discard = _pickDiscard(view.concealed);
+    return Discard(discard);
+  }
+
+  @override
+  void notify(GameEvent event) {
+    receivedEvents.add(event);
+  }
+
+  // ---- Claim decision ----------------------------------------------------
+
+  Action _decideClaim(View view) {
+    final claims = view.claims;
+    if (claims == null) return const Pass();
+
+    final tile = view.lastDiscard!;
+
+    // 1. Hu — always take it.
+    if (claims.canHu) {
+      return const Hu();
+    }
+
+    // 2. ClaimKong — if tile is dragon or own seat wind.
+    if (claims.canKong && (tile.isDragon || tile.matchesSeat(seat))) {
+      return ClaimKong(tile);
+    }
+
+    // 3. ClaimPung — if tile is dragon, own seat wind, or we already hold a pair.
+    if (claims.canPung) {
+      if (tile.isDragon || tile.matchesSeat(seat)) {
+        return ClaimPung(tile);
+      }
+      // Check if we already hold 2+ copies (completing a triplet).
+      final heldCount = view.concealed.where((t) => t == tile).length;
+      if (heldCount >= 2) {
+        return ClaimPung(tile);
+      }
+    }
+
+    // 4. ClaimChow — if it reduces isolation (from previous player only).
+    if (claims.canChow) {
+      // Pick the chow meld that leaves the remaining hand most connected
+      // (highest isolation sum = most neighbors = best).
+      ClaimChow? bestChow;
+      var bestScore = double.negativeInfinity;
+      for (final meld in claims.chowMelds) {
+        // Simulate: remove the two held tiles used in the chow.
+        final heldCopy = [...view.concealed];
+        for (final t in meld) {
+          if (t != tile) {
+            heldCopy.remove(t);
+          }
+        }
+        final score = _isolationSum(heldCopy);
+        if (score > bestScore) {
+          bestScore = score;
+          bestChow = ClaimChow(tile, meld);
+        }
+      }
+      if (bestChow != null) {
+        return bestChow;
+      }
+    }
+
+    return const Pass();
+  }
+
+  // ---- Discard selection -------------------------------------------------
+
+  /// Pick the most "isolated" tile to discard.
+  ///
+  /// Isolation score for a tile = negative count of same-suit neighbors
+  /// within ±2. Lower score = more isolated = more likely to discard.
+  /// Honors are treated as isolated unless they are own wind or dragon
+  /// (those are keepers).
+  Tile _pickDiscard(List<Tile> concealed) {
+    if (concealed.isEmpty) {
+      throw StateError('Cannot pick discard from empty hand');
+    }
+
+    // Count tiles by kind for neighbor lookup.
+    final counts = <Tile, int>{};
+    for (final t in concealed) {
+      counts[t] = (counts[t] ?? 0) + 1;
+    }
+
+    var bestTile = concealed.first;
+    var bestScore = double.infinity;
+
+    for (final t in concealed) {
+      final score = _isolationScore(t, counts);
+      if (score < bestScore) {
+        bestScore = score;
+        bestTile = t;
+      } else if (score == bestScore) {
+        // Tie-break: seeded RNG.
+        if (_rng.nextInt(2) == 0) {
+          bestTile = t;
+        }
+      }
+    }
+
+    return bestTile;
+  }
+
+  /// Isolation score for a single tile. Lower = more isolated.
+  ///
+  /// - Suit tiles: count neighbors within ±2 in the same suit. The more
+  ///   neighbors, the less isolated (higher score = keep).
+  /// - Honor tiles: isolated unless own wind or dragon (keepers get high
+  ///   score so they're not discarded).
+  /// - Pairs/triplets already in hand: non-isolated (high score = keep).
+  double _isolationScore(Tile t, Map<Tile, int> counts) {
+    // Keepers: own seat wind and dragons are always kept (high score).
+    if (t.isDragon || t.matchesSeat(seat)) {
+      return double.infinity;
+    }
+
+    // Pairs / triplets: tiles we hold 2+ of are not isolated.
+    final ownCount = counts[t] ?? 0;
+    if (ownCount >= 2) {
+      return double.infinity;
+    }
+
+    if (t.isSuit) {
+      // Count neighbors within ±2 in the same suit.
+      final base = _suitBase(t.suit);
+      final n = t.number;
+      var neighborCount = 0;
+      for (var offset = -2; offset <= 2; offset++) {
+        if (offset == 0) continue;
+        final neighborN = n + offset;
+        if (neighborN < 1 || neighborN > 9) continue;
+        final neighbor = Tile.playTiles[base + neighborN - 1];
+        neighborCount += counts[neighbor] ?? 0;
+      }
+      // Higher neighbor count = less isolated = higher score (keep).
+      // Return neighborCount as the score (we pick the lowest = most isolated).
+      return neighborCount.toDouble();
+    }
+
+    // Honor tiles (not own wind, not dragon): isolated.
+    return -1.0;
+  }
+
+  /// Sum of isolation scores for all tiles in [concealed]. Used to compare
+  /// chow options (lower = more isolated hand = worse, so we pick the chow
+  /// that results in the lowest sum, meaning we removed the most connected
+  /// tiles).
+  double _isolationSum(List<Tile> concealed) {
+    final counts = <Tile, int>{};
+    for (final t in concealed) {
+      counts[t] = (counts[t] ?? 0) + 1;
+    }
+    var sum = 0.0;
+    for (final t in concealed) {
+      sum += _isolationScore(t, counts);
+    }
+    return sum;
+  }
+
+  int _suitBase(Suit s) {
+    switch (s) {
+      case Suit.manzu: return 0;
+      case Suit.pinzu: return 9;
+      case Suit.souzu: return 18;
+    }
+  }
+}

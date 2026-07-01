@@ -1,0 +1,70 @@
+# Decisions Log
+
+Locked decisions are settled. Open questions need an answer before the relevant block ships. Deferred items are intentionally out of v1.
+
+## Locked decisions
+
+| # | Area | Decision | Rationale |
+|---|---|---|---|
+| L1 | Platform | Flutter (Dart) for Android + iOS | Single codebase; good for turn-based games; easy LAN sockets |
+| L2 | Core engine | Pure shared Dart library, no IO/Flutter/network deps | Testability + reuse (could later run on a server too) |
+| L3 | LAN model | Host-authoritative: one device hosts rules + bots, others are thin clients | Simplest correctness; matches the "blocks" goal |
+| L4 | Bots (v1) | Simple heuristic bots, deterministic with seed | Exercises the engine; upgrade AI later without touching engine |
+| L5 | Testing | Golden / recorded games as primary e2e; fuzz as secondary | Deterministic, debuggable, acts as a contract |
+| L6 | v1 scope | Single hand (一局) only | Smallest complete loop; chain hands in a later milestone |
+| L7 | Tai cap | 10 台 (per `mahjong_rules.md`) | User-confirmed house rule |
+| L8 | 連莊 | Engine + session support the bookkeeping now; multi-hand chaining is a later milestone | Lets the next milestone just chain hands without rewriting session |
+| L9 | Special hands | v1: only standard 5-melds + 1-pair wins; `HuDetector` and `Scorer` reserve slots for patterns | User chose "standard wins first"; patterns added incrementally each with own golden |
+| L10 | Flowers | Implement draw-and-replace + seat-matched +1 台 in v1 | Small, already in rules; keeps the engine realistic |
+| L11 | Rules doc language | Bilingual EN + 繁中 | User-confirmed |
+| L12 | Workspace | Multi-package Dart workspace (`packages/*` + `apps/mahjong_app`) | Each block independently testable; clean deps |
+| L13 | Build order | 1 → 2 → 3 → 6 (CLI) → 4 → 5 → app skeleton | CLI early gives a playable sanity check before net complexity |
+| L14 | RNG | Single seedable `Rng` abstraction wrapping `dart:math.Random(seed)` | Determinism for tests and replays |
+| L15 | No mocks of internals | Use `ScriptedPlayer` / `FakeClient` with real behavior | Tests fail on real regressions, not mock expectations |
+
+## Open questions (answer before the relevant block)
+
+| # | Question | Blocks affected | Status |
+|---|---|---|---|
+| Q1 | Should `Rng` wrap `dart:math.Random` or use a stronger deterministic generator (e.g. for future server-side replay integrity)? | 1, 3 | **Resolved** (L14): wrap `Random` for v1; abstract so we can swap later |
+| Q2 | On 流局 (draw), does 連莊台 increase by 1 (common house rule) or just continue without increment? | 2 | **Resolved**: increase by 1 (matches `mahjong_rules.md` §9) |
+| Q3 | When the dealer deals in (放槍), does the dealer pay double **and** the 連莊台 apply against them, or only the double? | 2, 5 | **Resolved**: both apply (per rules §9.2) |
+| Q4 | Are chows allowed from the previous player only, or also when the previous player is the dealer across the wrap (東 ← 北)? | 1, 2 | **Resolved**: yes — seat-wise previous (北 is previous to 東), regardless of dealer |
+| Q5 | Robbing-the-kong (搶槓胡): can a player rob a **concealed** kong (暗槓) or only an **added** kong (加槓)? | 1 | Default: only added kong (加槓) in v1; robbing concealed kong is a rare variant |
+| Q6 | Is there a "no win on your own discard this cycle" (一發 / 振聽-style) restriction? | 1, 2 | **Resolved**: no — Taiwanese doesn't use riichi-style furiten; skip for v1 |
+| Q7 | Do flowers count toward the 10-台 cap (i.e. is the cap applied after summing everything including flowers + 連莊台)? | 1 | **Resolved**: yes — cap applies to the final sum (flowers + 連莊台 + hand tai) |
+| Q8 | Late-join / reconnection: confirm v1 requires all seats present before the hand starts? | 5 | Default: yes — no late-join in v1 |
+| Q9 | mDNS: use a published package (`bonsoir` / `nsd` / `multicast_dns`) or hand-roll? | 4 | Default: use a published package; wrap it behind our `mdns.dart` interface |
+
+## Deferred (intentionally out of v1)
+
+| # | Item | Revisit when |
+|---|---|---|
+| D1 | Full round / 連莊 rotation across multiple hands | After v1 single-hand ships |
+| D2 | Full match (東南西北四圈) | After round-level works |
+| D3 | Special-hand patterns: 對對胡, 七對, 平胡, 清一色, 混一色, 字一色, 三暗刻, 四暗刻, 三同刻, 三步高, 一色三同順, 三色三同順, 五門齊, 全求人, 半求人 | Each added as its own commit with its own golden file |
+| D4 | Limit hands: 大三元, 大四喜, 小四喜, 十三么, 九蓮寶燈, 天胡, 地胡, 人胡, 八仙過海, 七星不靠 | After the standard special hands above |
+| D5 | Internet play / accounts / persistence | Much later |
+| D6 | Graphics, animations, tile assets | After core mechanics + net are solid |
+| D7 | Late-join / reconnection | After LAN host is stable |
+| D8 | Stronger bot AI (MCTS / learning) | After heuristic bots prove the loop |
+| D9 | Dedicated LAN server process (not a phone) | If host-on-phone proves awkward |
+| D10 | Friendly retry on illegal client action (v1 just rejects + disconnects) | After protocol stabilizes |
+| D11 | Extend `WinContext` with fields for 槓上開花, 搶槓胡, 海底撈月, 單聽 scoring (e.g. `wasKongReplacement`, `wasLastDraw`, `waitType`) | When adding §8.2 situational tai patterns |
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-06-28 | Initial plan locked from Q&A: Flutter, pure engine, host-authoritative LAN, heuristic bots, golden tests, single-hand v1, 10-台 cap, 連莊 bookkeeping. |
+| 2026-06-30 | Block 1 (Rules Engine) implemented: 93 tests passing, `dart analyze` clean. Fixed rules doc (4→5 melds for 17-tile hands). Doc review: aligned `conventions.md` / `blocks.md` / `testing.md` with actual implementation (tile short names, Action signatures, Hand API, golden schema, Flower enum removed). |
+| 2026-06-30 | Block 1 static code review: fixed scorer doc comment, removed dead code (suitGap, fromWindTileShortName), fixed triplet double-counting (Set→List), added draw early-return in scorer, wrapped ClaimChow.meld in unmodifiable, added 7 new tests (canKong claim, 2-kong hu, effectiveSize invariant, 10-tai boundary, draw golden). 100 tests passing. |
+| 2026-06-30 | Block 2 (Game Session) implemented: `claimsFor` extended with optional `HuDetector` for canHu. Session package with `Player`, `View`, `GameEvent`, `HandResult`, `GameSession` (turn loop, dealing, flower/kong replacement, claim resolution with priority 胡>槓>碰>吃, 連莊 bookkeeping, 流局). 7 e2e tests passing (turn order, dealing, events, 連莊, draw events, win-seeker). Q2-Q4 defaults confirmed. |
+| 2026-06-30 | Doc review after Block 2: fixed architecture session layout (no `action.dart`, added `view.dart`/`hand_result.dart`/`session.dart`), aligned Block 2 public surface (added `seed` param, `ClaimOptions` in View), updated e2e test description to match actual tests, fixed Block 3 heuristic (`view.claims?.canHu`), updated session export list, fixed error handling (session throws, not catches), marked Q2-Q4/Q6-Q7 as resolved in decisions log. |
+| 2026-06-30 | Block 2 static code review: fixed 5 bugs (B1 wall exhaustion before draw, B2 discard pile verification, B3 claim action validation, B4 flower replacement recursion, B5 _finishWin guard), 3 design issues (D1 unused constants, D9 KongDeclared in claim kong, M2 unused import), added ==/hashCode to HandResult. 4 new tests (pung claim, invalid claim throws, flower replacement, wall exhaustion). 111 tests passing. |
+| 2026-06-30 | Block 3 (Bot Players) implemented: `HeuristicBot` with full heuristic order (hu → addkong → declarekong → claimkong → claimpung → claimchow → discard by isolation). Isolation scoring with ±2 neighbor count, keepers for dragons/own-wind, seeded RNG tie-break. 6 e2e tests (terminates, deterministic, payments sum to 0, tai ≤ 10, different seeds, stress 5 games). 117 tests total passing. |
+| 2026-06-30 | Doc review after Block 3: fixed architecture bots layout (added `bots.dart` barrel, specific test file), updated conventions bots barrel name, aligned Block 3 e2e test description with actual tests (no explicit legality wrapper — session validates; no move cap — wall exhausts naturally), updated testing checklist for Block 3. |
+| 2026-06-30 | Fixed Block 3 code review B1: inverted chow selection logic in `HeuristicBot` (was picking worst chow, now picks best). |
+| 2026-06-30 | Block 6 (CLI) implemented: `CliPlayer` (stdin/stdout Player impl), `CliView` (hand rendering + menus), `bin/mahjong_cli.dart` (1 human + 3 bots). 2 e2e tests (piped stdin exits 0, prints Game Over). 119 tests total passing. |
+| 2026-06-30 | Doc review after Block 6: fixed architecture CLI layout (added `cli_player.dart`, `mahjong_cli.dart` barrel, test dir), fixed dependency graph (CLI depends on engine+session+bots, not host), rewrote Flutter/IO boundary (per-package rules instead of "below host"), updated CLI package boundary in conventions, aligned Block 6 spec with actual behaviour (`Tile.shortName` labels, `*` drawn-tile marker, "Game Over" not "HandResult", 2 tests), added `lastDrawnTile` to Block 2 View description, added CLI section to test inventory, fixed test count 117→119. |
+| 2026-07-01 | Static code review (Blocks 1-6): fixed B1 `flowerMatchesSeat` ignored season tiles (梅蘭竹菊) — added plum/orchid/bamboo/chrysanthemum seat matching, fixed B2/B3/B4 `_lastDrawnTile` not updated after kong replacement or cleared after flower replacement of drawn tile, fixed M2 CliPlayer duplicated engine logic (now uses `canDeclareKong`/`canAddKong`), fixed M4 test names. Added 5 tests (3 flower-matching, 2 season scoring). 124 tests total passing. |

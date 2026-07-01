@@ -1,0 +1,48 @@
+# Project Overview / 專案概述
+
+## What we're building
+
+A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and/or with other humans over **LAN**. First milestone is the **core mechanics** only (no graphics); UI comes later. The codebase must be structured from day one to scale toward the full game.
+
+台灣麻將遊戲，支援 Android + iPhone，可對機器人或在區域網路與真人對玩。第一階段只做核心機制（無圖形），日後再加 UI。程式碼結構自始即預留擴展空間。
+
+## Key decisions (locked in)
+
+| Area | Decision |
+|---|---|
+| Platform | **Flutter** (single Dart codebase → Android + iOS) |
+| Core engine | **Pure shared logic library** in Dart; no Flutter / no IO / no network deps |
+| LAN architecture | **Host-authoritative** — one device hosts (rules + bots), others are thin clients |
+| Bots (v1) | **Simple heuristic bots** (rule-based, deterministic with seed) |
+| Testing strategy | **Golden / recorded games** — replay deterministic action streams as e2e fixtures |
+| v1 scope | **Single hand (一局)** only; special hands beyond standard 5-melds+pair are deferred |
+| Tai cap | **10 台** (per `mahjong_rules.md`) |
+| 連莊 | Engine/bookkeeping supported; full multi-hand chaining is a later milestone |
+| Language for rules doc | Bilingual EN + 繁中 (see `mahjong_rules.md`) |
+
+## Source of truth
+
+- **Rules**: [`mahjong_rules.md`](./mahjong_rules.md) — canonical game rules. If code and doc disagree, the doc wins (until explicitly amended).
+- **Architecture**: [`architecture.md`](./architecture.md) — system layout, package boundaries, block plan.
+- **Blocks / milestones**: [`blocks.md`](./blocks.md) — detailed spec for each e2e-testable block.
+- **Testing strategy**: [`testing.md`](./testing.md) — golden-replay approach, fixtures, CI commands.
+- **Conventions**: [`conventions.md`](./conventions.md) — naming, RNG/determinism, action vocabulary, code style.
+- **Decisions log**: [`decisions.md`](./decisions.md) — locked choices + open questions.
+
+## Non-goals (v1)
+
+- No graphics / no animations / no tile assets.
+- No full match (四圈) — single hand only.
+- No special-hand scoring beyond standard 5-melds+pair (slots reserved in scorer).
+- No internet play — LAN only.
+- No ranking, accounts, or persistence.
+- No late-join — all seats must be present before the hand starts.
+
+## How to use these docs
+
+When working on a block:
+1. Read [`blocks.md`](./blocks.md) § for that block.
+2. Check [`architecture.md`](./architecture.md) for where it fits.
+3. Follow [`conventions.md`](./conventions.md) for naming/determinism.
+4. Write the e2e test described in [`testing.md`](./testing.md) **before** fleshing out the implementation.
+5. If a rule is ambiguous, consult [`mahjong_rules.md`](./mahjong_rules.md); if still unclear, log it in [`decisions.md`](./decisions.md) under "Open questions".

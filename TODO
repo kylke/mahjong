@@ -1,0 +1,239 @@
+
+1:
+
+pierre@thinkpad:~/Documents/prog/mahjong/packages/mahjong_cli$ dart run bin/mahjong_cli.dart 
+=== Taiwanese Mahjong CLI ===
+You are East (莊家). Playing against 3 bots.
+Wall seed: 42
+
+
+=== Hand started === Dealer: Seat.east, 連莊: 0
+  You drew a flower: f春 (replaced).
+  Seat.south drew a flower: f夏.
+  Seat.west drew a flower: f秋.
+
+--- Your turn (wall: 63) ---
+  萬: m1 m2 m5 m9
+  筒: p1 p4 p5 p8 p9
+  條: s1 s1 s8* s9
+  字: S W W 白
+  花: f春
+  (* = tile you just drew)
+Your turn. Choose an action:
+  0) discard m1
+  1) discard m2
+  2) discard m5
+  3) discard m9
+  4) discard p1
+  5) discard p4
+  6) discard p5
+  7) discard p8
+  8) discard p9
+  9) discard s1
+  10) discard s1
+  11) discard s8
+  12) discard s9
+  13) discard S
+  14) discard W
+  15) discard W
+  16) discard 白
+> 16
+  Seat.north claimed: ClaimPung(白)
+
+--- Your turn (wall: 62) ---
+  萬: m1 m2 m5 m9
+  筒: p1 p4 p5 p8 p9
+  條: s1 s1 s8 s9
+  字: S W W 中*
+  花: f春
+  (* = tile you just drew)
+Your turn. Choose an action:
+  0) discard m1
+  1) discard m2
+  2) discard m5
+  3) discard m9
+  4) discard p1
+  5) discard p4
+  6) discard p5
+  7) discard p8
+  8) discard p9
+  9) discard s1
+  10) discard s1
+  11) discard s8
+  12) discard s9
+  13) discard S
+  14) discard W
+  15) discard W
+  16) discard 中
+> 16
+  Seat.south's turn...
+  Seat.south drew a tile.
+  Seat.south discarded E.
+  Seat.west's turn...
+  Seat.west drew a tile.
+  Seat.west discarded N.
+  Seat.north's turn...
+  Seat.north drew a tile.
+  Seat.north discarded E.
+  You drew a flower: s蘭 (replaced).
+
+--- Your turn (wall: 58) ---
+  萬: m1 m2 m5 m9
+  筒: p1 p4 p5 p8 p9
+  條: s1 s1 s7 s8 s9
+  字: S W W
+  花: f春 s蘭
+  (* = tile you just drew)
+Your turn. Choose an action:
+  0) discard m1
+  1) discard m2
+  2) discard m5
+  3) discard m9
+  4) discard p1
+  5) discard p4
+  6) discard p5
+  7) discard p8
+  8) discard p9
+  9) discard s1
+  10) discard s1
+  11) discard s7
+  12) discard s8
+  13) discard s9
+  14) discard S
+  15) discard W
+  16) discard W
+
+
+
+
+In the last turn, which tile did I draw.
+* is missing
+
+
+
+
+
+
+
+
+
+
+
+
+
+2:
+make documentation and code analysis
+
+
+3:
+ask if an AI could work on the project if the context was missing
+-> improve the documentation if needed so that AI can work without needing the context.
+
+
+4:
+Add git to the project
+
+
+
+
+
+
+
+
+5:
+--- Your turn (wall: 48) ---
+  萬: m1* m1* m2 m5
+  筒: p1 p4 p5 p8 p9
+  條: s3 s7 s8 s9
+  Melds: (s1 s1 s1) (W W W)
+  花: f春 s蘭
+  (* = tile you just drew)
+Your turn. Choose an action:
+  0) discard m1
+  1) discard m1
+  2) discard m2
+  3) discard m5
+  4) discard p1
+  5) discard p4
+  6) discard p5
+  7) discard p8
+  8) discard p9
+  9) discard s3
+  10) discard s7
+  11) discard s8
+  12) discard s9
+
+
+Why do we have m1* two times?
+
+
+
+6:
+
+
+--- Waiting (wall: 57) ---
+  萬: m1 m2 m5 m9
+  筒: p1 p4 p5 p8 p9
+  條: s1 s1 s7 s8 s9
+  字: W W
+  花: f春 s蘭
+Seat.south discarded s1. You can:
+  p) pung
+  s) skip
+> p
+  Seat.east claimed: ClaimPung(s1)
+  Seat.south's turn...
+  Seat.south drew a tile.
+  Seat.south discarded s3.
+  Seat.west's turn...
+  Seat.west drew a tile.
+  Seat.west discarded p1.
+  Seat.north's turn...
+  Seat.north drew a tile.
+  Seat.north discarded W.
+
+--- Waiting (wall: 54) ---
+  萬: m1 m2 m5 m9
+  筒: p1 p4 p5 p8 p9
+  條: s7 s8 s9
+  字: W W
+  Melds: (s1 s1 s1)
+  花: f春 s蘭
+Seat.north discarded W. You can:
+  p) pung
+  s) skip
+> p
+  Seat.east claimed: ClaimPung(W)
+  Seat.south's turn...
+  Seat.south drew a flower: s菊.
+  Seat.south drew a flower: s梅.
+  Seat.south drew a tile.
+  Seat.south discarded s6.
+  Seat.north claimed: ClaimPung(s6)
+
+--- Your turn (wall: 52) ---
+  萬: m1 m2 m5 m9
+  筒: p1 p4 p5 p8 p9
+  條: s3* s7 s8 s9
+  Melds: (s1 s1 s1) (W W W)
+  花: f春 s蘭
+  (* = tile you just drew)
+Your turn. Choose an action:
+  0) discard m1
+  1) discard m2
+  2) discard m5
+  3) discard m9
+  4) discard p1
+  5) discard p4
+  6) discard p5
+  7) discard p8
+  8) discard p9
+  9) discard s3
+  10) discard s7
+  11) discard s8
+  12) discard s9
+
+
+
+Why did my number of tiles increased from 17 (before discarding) to 19 (also before discarding) one round after.
+After pung, I should discard a card 

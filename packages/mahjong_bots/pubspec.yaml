@@ -1,0 +1,16 @@
+name: mahjong_bots
+description: Heuristic bot players for Taiwanese Mahjong (Block 3).
+publish: none
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  mahjong_engine:
+    path: ../mahjong_engine
+  mahjong_session:
+    path: ../mahjong_session
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0
