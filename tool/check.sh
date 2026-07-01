@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
-# Run dart analyze + dart test across all packages.
-# Usage: ./tool/check.sh
+#
+# check.sh — the canonical CI command for this repo.
+#
+# Runs `dart analyze --fatal-warnings` + `dart test` in every package
+# under packages/ (and apps/ if it exists). Fails fast on the first
+# error (set -e). This is not a duplicate of `dart test` — `dart test`
+# only tests a single package, whereas this script covers all packages
+# plus static analysis.
+#
+# Usage:   ./tool/check.sh
+# Exit:    0 if all packages pass, non-zero on first failure.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
