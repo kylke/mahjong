@@ -80,11 +80,13 @@ mahjong/
       pubspec.yaml
     mahjong_net/                      Block 4
       lib/
-        protocol.dart                 Action/Event serialization
-        host_server.dart
-        client_transport.dart
-        mdns.dart                     LAN discovery
-      test/e2e/...
+        protocol.dart                 ServerEvent/ClientAction JSON serialization
+        host_server.dart              TCP server with per-seat connections
+        client_transport.dart         TCP client
+        mdns.dart                     LAN discovery (raw UDP multicast)
+        mahjong_net.dart              barrel export
+      test/
+        e2e/loopback_game_test.dart
       pubspec.yaml
     mahjong_host/                     Block 5
       lib/
@@ -141,8 +143,8 @@ Implementations:
 - `HeuristicBot` — pure, async-completes immediately (Block 3).
 - `ScriptedPlayer` — replays a golden action list (used in tests).
 - `CliPlayer` — reads actions from stdin, renders to stdout (Block 6).
-- `LocalHumanPlayer` — bridges to a local UI controller (Block 5 / app).
-- `NetClientPlayer` — wraps a `ClientTransport`; `requestAction` awaits a message from the remote client (Block 5).
+- `LocalHumanPlayer` — bridges to a local UI controller via callbacks (Block 5 / app).
+- `NetClientPlayer` — host-side adapter wrapping `HostServer` + `Seat`; sends views and awaits actions over TCP (Block 5).
 
 This seam is why the session can be tested with 4 scripted players, then 4 bots, then a mix — all without changing session code.
 

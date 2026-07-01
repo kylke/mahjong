@@ -86,7 +86,7 @@ The networking protocol serializes exactly these types (plus `GameEvent` types).
 - `mahjong_engine` exports: `tiles`, `wall`, `hand`, `claims`, `hu`, `scoring`, `action`, `seat` (via the `rules_engine.dart` barrel).
 - `mahjong_session` exports: `player`, `game_session`, `events`, `view`, `hand_result` (via the `session.dart` barrel, which also re-exports `Action`, `Seat`, `Tile`, `Hand`, `Meld`, `Pair`, `HuDetector`, `Scorer`, `Wall`, `Rng`, `ClaimOptions`, `claimsFor`, `WinType`, `ScoreResult`, `WinContext` from the engine).
 - `mahjong_bots` exports: `heuristic_bot` (via the `bots.dart` barrel; `Rng` is re-exported from `mahjong_engine`).
-- `mahjong_net` exports: `protocol`, `host_server`, `client_transport`, `mdns`.
+- `mahjong_net` exports: `protocol`, `host_server`, `client_transport`, `mdns` (via the `mahjong_net.dart` barrel). Depends on `mahjong_engine` and `mahjong_session` (uses `Action`, `View`, `GameEvent`, `HandResult` types for serialization).
 - `mahjong_host` exports: `hosted_game`, `net_client_player`, `local_human_player`.
 - `mahjong_cli` is an executable package (`bin/mahjong_cli.dart`). Its barrel `lib/mahjong_cli.dart` exports `cli_player.dart` (`CliPlayer`) and `cli_view.dart` (`CliView`). It depends on `mahjong_engine`, `mahjong_session`, and `mahjong_bots` directly (not `mahjong_host`).
 
