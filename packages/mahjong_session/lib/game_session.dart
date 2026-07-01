@@ -95,10 +95,9 @@ class GameSession {
       } else {
         // Dealer's first turn: they already have 17 tiles (drawn during deal).
         // _lastDrawnTile was set during the dealing phase (the 17th tile).
-        // After a claim: claimant already has 17 effective tiles, no draw.
-        if (_skipDraw) {
-          _lastDrawnTile = null;
-        }
+        // After a claim or kong: player already has 17+ effective tiles, no draw.
+        // _lastDrawnTile was already set by the kong replacement or cleared
+        // by the claim.
       }
       isFirstTurn = false;
       _skipDraw = false;
@@ -112,11 +111,13 @@ class GameSession {
 
       if (action is DeclareKong) {
         _doDeclareKong(_currentTurn, action.tile);
+        _skipDraw = true; // Kong replacement already drew; don't draw again.
         continue; // After kong replacement, same player acts again.
       }
 
       if (action is AddKong) {
         _doAddKong(_currentTurn, action.tile);
+        _skipDraw = true; // Kong replacement already drew; don't draw again.
         continue; // Same player acts again after replacement.
       }
 
@@ -349,6 +350,7 @@ class GameSession {
         _doClaimPung(s, discardedTile);
         _currentTurn = s;
         _skipDraw = true; // Claimant already has 17 effective tiles.
+        _lastDrawnTile = null; // No tile was drawn.
         return null;
       }
 
@@ -359,6 +361,7 @@ class GameSession {
         _doClaimChow(s, discardedTile, action.meld);
         _currentTurn = s;
         _skipDraw = true; // Claimant already has 17 effective tiles.
+        _lastDrawnTile = null; // No tile was drawn.
         return null;
       }
 
