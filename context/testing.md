@@ -106,7 +106,7 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 
 ## Test inventory
 
-Current test files and what they cover (124 tests total):
+Current test files and what they cover (125 tests total):
 
 ### `mahjong_engine` (105 tests)
 | File | Type | Tests | What it covers |
@@ -127,11 +127,11 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 - `hand_concealed_kong_selfdraw.json` — self-draw with concealed kong + flowers + 連莊
 - `hand_draw_liuju.json` — 流局 (draw) scenario, zero payments
 
-### `mahjong_session` (11 tests)
+### `mahjong_session` (12 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
-| `test/e2e/scripted_hand_test.dart` | e2e | 11 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, invalid claim throws, flower replacement, wall exhaustion |
-| `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (exists for future scripted-replay tests) |
+| `test/e2e/scripted_hand_test.dart` | e2e | 12 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, claimant doesn't draw after pung, invalid claim throws, flower replacement, wall exhaustion |
+| `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (exists for future scripted-replay tests; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
 ### `mahjong_bots` (6 tests)
 | File | Type | Tests | What it covers |

@@ -1,0 +1,77 @@
+# AGENTS.md — Guide for AI agents working on this codebase
+
+## Start here
+
+Read these files **in this order** before writing any code:
+
+1. **`context/README.md`** — Project overview and locked decisions
+2. **`context/mahjong_rules.md`** — Canonical game rules (bilingual EN + 繁中). If code and rules disagree, rules win.
+3. **`context/architecture.md`** — Layered design, package layout, dependency graph, the `Player` seam
+4. **`context/blocks.md`** — Specs for each block. Blocks 1-3 and 6 are **done**. Blocks 4 and 5 are **not yet implemented** — their specs describe what to build.
+5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
+6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
+7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log
+
+## Current state
+
+**Done (Blocks 1, 2, 3, 6):** Rules engine, game session, heuristic bots, CLI. 125 tests passing across 4 packages. `dart analyze` clean.
+
+**Not yet implemented (Blocks 4, 5, app):**
+- Block 4 — `mahjong_net`: TCP + mDNS networking transport
+- Block 5 — `mahjong_host`: host assembly (bots + local human + net humans)
+- Flutter app skeleton — `apps/mahjong_app/`
+
+The packages `mahjong_net`, `mahjong_host`, and `apps/mahjong_app/` do **not exist yet**. Their specs in `blocks.md` describe what to create.
+
+## Setup
+
+```bash
+# Install dependencies for all packages
+for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
+```
+
+## Running tests
+
+```bash
+# Full check (analyze + test all packages) — run this before committing
+./tool/check.sh
+
+# Single package
+cd packages/mahjong_engine && dart test
+cd packages/mahjong_session && dart test
+cd packages/mahjong_bots && dart test
+cd packages/mahjong_cli && dart test
+
+# Unit tests only (fast)
+cd packages/mahjong_engine && dart test test/unit/
+
+# E2E tests only
+cd packages/mahjong_engine && dart test test/e2e/
+```
+
+## Playing the CLI
+
+```bash
+cd packages/mahjong_cli
+dart run bin/mahjong_cli.dart          # default seed 42
+dart run bin/mahjong_cli.dart 999      # different deal
+```
+
+You are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c` for chow, `s` to skip a claim.
+
+## Key conventions
+
+- **Pure engine**: `mahjong_engine` and `mahjong_session` have zero IO/Flutter/network deps. Never import `dart:io`, `dart:html`, or `package:flutter/*` in these packages.
+- **No mocks of internals**: Tests use real engine + real session with `ScriptedPlayer`/`_FirstTileDiscarder`/`_WinSeeker` test doubles that implement the real `Player` interface.
+- **Determinism**: All randomness goes through seeded `Rng`. Tests never use `DateTime.now()` or unseeded `Random()`.
+- **Action vocabulary**: `Action` is a sealed class defined in `mahjong_engine`. Do not define parallel action types in other packages.
+- **Barrel exports**: Import via `package:mahjong_engine/rules_engine.dart` or `package:mahjong_session/session.dart`, not via individual `src/` files.
+- **Code style**: `dart format` defaults, line length 80. `dart analyze --fatal-warnings` must pass. No `dynamic`. Prefer `final`/`const`.
+- **Comments**: Do not add comments unless explicitly asked.
+
+## Before committing
+
+1. Run `./tool/check.sh` — must pass with zero warnings.
+2. Commit message style: `block-N: description` or `fix: description`.
+3. Never commit secrets, credentials, or `.env` files.
+4. `pubspec.lock` files **are** checked in — don't delete or regenerate them.

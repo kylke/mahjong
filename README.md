@@ -1,0 +1,65 @@
+# Taiwanese Mahjong (台灣麻將)
+
+A Flutter game for Android + iOS, playable against bots and/or with other humans over LAN. Built on a pure Dart rules engine with no Flutter/IO/network deps.
+
+## Status
+
+| Block | Package | Description | Status |
+|---|---|---|---|
+| 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer | Done — 105 tests |
+| 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 12 tests |
+| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 6 tests |
+| 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
+| 4 | `mahjong_net` | TCP + mDNS networking transport | Not started |
+| 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Not started |
+| — | `apps/mahjong_app` | Flutter app skeleton | Not started |
+
+**125 tests passing**, `dart analyze` clean across all packages.
+
+## Quick start
+
+```bash
+# Install dependencies
+for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
+
+# Run all tests + analyze
+./tool/check.sh
+
+# Play the CLI (you are East, vs 3 bots)
+cd packages/mahjong_cli
+dart run bin/mahjong_cli.dart 42
+```
+
+## Documentation
+
+All design docs are in [`context/`](./context/):
+
+- [`README.md`](./context/README.md) — Project overview and locked decisions
+- [`mahjong_rules.md`](./context/mahjong_rules.md) — Canonical game rules (bilingual EN + 繁中)
+- [`architecture.md`](./context/architecture.md) — Layered design, package layout, dependency graph
+- [`blocks.md`](./context/blocks.md) — Specs for each build block
+- [`conventions.md`](./context/conventions.md) — Naming, RNG/determinism, action vocabulary, code style
+- [`testing.md`](./context/testing.md) — Test strategy, golden replay, test inventory
+- [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items
+
+**AI agents**: read [`AGENTS.md`](./AGENTS.md) before writing any code.
+
+## Architecture
+
+```
+┌───────────────────────────────────┐
+│  Flutter UI (later)               │
+├───────────────────────────────────┤
+│  Block 5: HostedGame assembly     │
+├───────────────────────────────────┤
+│  Block 4: Networking (mahjong_net)│
+├───────────────────────────────────┤
+│  Block 3: Bot Players             │
+├───────────────────────────────────┤
+│  Block 2: Game Session            │
+├───────────────────────────────────┤
+│  Block 1: Rules Engine (pure Dart)│
+└───────────────────────────────────┘
+```
+
+The engine (Block 1) is pure Dart with zero IO/Flutter/network deps. Everything above consumes it. This purity is what makes every block independently testable.

@@ -46,3 +46,17 @@ When working on a block:
 3. Follow [`conventions.md`](./conventions.md) for naming/determinism.
 4. Write the e2e test described in [`testing.md`](./testing.md) **before** fleshing out the implementation.
 5. If a rule is ambiguous, consult [`mahjong_rules.md`](./mahjong_rules.md); if still unclear, log it in [`decisions.md`](./decisions.md) under "Open questions".
+
+## Setup
+
+```bash
+# Install dependencies for all packages
+for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
+
+# Run all tests + analyze
+./tool/check.sh
+```
+
+## Current status
+
+Blocks 1, 2, 3, 6 are done (rules engine, game session, bots, CLI — 125 tests passing). Blocks 4 (networking) and 5 (host assembly) are next. See [`decisions.md`](./decisions.md) § "Current status" for details.

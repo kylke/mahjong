@@ -1,5 +1,20 @@
 # Decisions Log
 
+## Current status (2026-07-01)
+
+**Done:** Blocks 1, 2, 3, 6 — rules engine, game session, heuristic bots, CLI. 125 tests passing across 4 packages. `dart analyze` clean. Git repo initialized on `main`.
+
+**Next:** Block 4 — `mahjong_net` (TCP + mDNS networking transport). The package does not exist yet; see `blocks.md` § Block 4 for the spec.
+
+**Open questions needing answers before Block 4/5:** Q5 (robbing kong scope — default: added kong only), Q8 (no late-join in v1 — confirmed), Q9 (mDNS package choice — default: published package behind interface).
+
+**Known limitations (from code reviews):**
+- Sequential claim asking (not simultaneous) — known, documented in `_resolveClaims` comment
+- `HeuristicBot.receivedEvents` grows unbounded — fine for single-hand, clear when Block 5 reuses bots
+- `CliPlayer` uses `readLineSync` (blocking) — acceptable for v1 CLI
+- No fuzz tests yet (described in `testing.md` but not implemented)
+- No unit tests for bot internal heuristic logic (e2e only)
+
 Locked decisions are settled. Open questions need an answer before the relevant block ships. Deferred items are intentionally out of v1.
 
 ## Locked decisions
@@ -68,3 +83,6 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-06-30 | Block 6 (CLI) implemented: `CliPlayer` (stdin/stdout Player impl), `CliView` (hand rendering + menus), `bin/mahjong_cli.dart` (1 human + 3 bots). 2 e2e tests (piped stdin exits 0, prints Game Over). 119 tests total passing. |
 | 2026-06-30 | Doc review after Block 6: fixed architecture CLI layout (added `cli_player.dart`, `mahjong_cli.dart` barrel, test dir), fixed dependency graph (CLI depends on engine+session+bots, not host), rewrote Flutter/IO boundary (per-package rules instead of "below host"), updated CLI package boundary in conventions, aligned Block 6 spec with actual behaviour (`Tile.shortName` labels, `*` drawn-tile marker, "Game Over" not "HandResult", 2 tests), added `lastDrawnTile` to Block 2 View description, added CLI section to test inventory, fixed test count 117→119. |
 | 2026-07-01 | Static code review (Blocks 1-6): fixed B1 `flowerMatchesSeat` ignored season tiles (梅蘭竹菊) — added plum/orchid/bamboo/chrysanthemum seat matching, fixed B2/B3/B4 `_lastDrawnTile` not updated after kong replacement or cleared after flower replacement of drawn tile, fixed M2 CliPlayer duplicated engine logic (now uses `canDeclareKong`/`canAddKong`), fixed M4 test names. Added 5 tests (3 flower-matching, 2 season scoring). 124 tests total passing. |
+| 2026-07-01 | Fixed `_lastDrawnTile` after flower replacement: `_replaceFlowers` now returns the last replacement tile drawn; all call sites update `_lastDrawnTile` to the replacement instead of clearing to null. |
+| 2026-07-01 | Fixed claimant drawing extra tile after pung/chow claim: added `_skipDraw` flag so the turn loop skips the draw phase after a pung/chow claim (claimant already has 17 effective tiles). Added test verifying no Drawn event follows a pung claim. 125 tests total passing. |
+| 2026-07-01 | Doc audit for AI onboarding: created `AGENTS.md` (AI entry point), created root `README.md`, fixed stale conventions (git initialized, branch/commit guidance, regen_goldens status), added current-status section to decisions.md, cleaned up TODO file, added setup instructions (`dart pub get`) to docs. |
