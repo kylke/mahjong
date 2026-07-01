@@ -64,9 +64,9 @@ class GameSession {
     }
     // Dealer draws the 17th tile.
     _lastDrawnTile = _drawTile(dealerSeat);
-    _replaceFlowers(dealerSeat);
-    if (_lastDrawnTile != null && !_hands[dealerSeat]!.hasConcealed(_lastDrawnTile!)) {
-      _lastDrawnTile = null;
+    final flowerReplacement = _replaceFlowers(dealerSeat);
+    if (flowerReplacement != null) {
+      _lastDrawnTile = flowerReplacement;
     }
 
     // Main turn loop.
@@ -83,12 +83,9 @@ class GameSession {
         }
         // Draw a tile for the current player (except dealer's first turn).
         _lastDrawnTile = _drawTile(_currentTurn);
-        _replaceFlowers(_currentTurn);
-        // If the drawn tile was a flower, it has been moved to the flowers
-        // area and replaced. Clear the marker so the UI doesn't point to a
-        // tile that's no longer concealed.
-        if (_lastDrawnTile != null && !_hands[_currentTurn]!.hasConcealed(_lastDrawnTile!)) {
-          _lastDrawnTile = null;
+        final flowerReplacement = _replaceFlowers(_currentTurn);
+        if (flowerReplacement != null) {
+          _lastDrawnTile = flowerReplacement;
         }
         _broadcast(Drawn(_currentTurn));
       } else {
@@ -159,8 +156,12 @@ class GameSession {
   /// Uses an iterative find-first-flower loop instead of pre-collecting all
   /// flowers, to avoid double-processing flowers introduced by recursive
   /// replacement.
-  void _replaceFlowers(Seat seat) {
+  ///
+  /// Returns the last replacement tile drawn, or null if no flowers were
+  /// replaced.
+  Tile? _replaceFlowers(Seat seat) {
     final hand = _hands[seat]!;
+    Tile? lastReplacement;
     while (true) {
       // Find the first flower in the concealed hand.
       Tile? flower;
@@ -177,9 +178,11 @@ class GameSession {
       _broadcast(FlowerDrawn(seat, flower));
       final replacement = _wall.drawDead();
       hand.add(replacement);
+      lastReplacement = replacement;
       // If the replacement is also a flower, the while loop will catch it
       // on the next iteration (chain replacement, no recursion needed).
     }
+    return lastReplacement;
   }
 
   // ---- Actions -----------------------------------------------------------
@@ -206,9 +209,9 @@ class GameSession {
     hand.add(replacement);
     _lastDrawnTile = replacement;
     _broadcast(Drawn(seat));
-    _replaceFlowers(seat);
-    if (_lastDrawnTile != null && !hand.hasConcealed(_lastDrawnTile!)) {
-      _lastDrawnTile = null;
+    final flowerReplacement = _replaceFlowers(seat);
+    if (flowerReplacement != null) {
+      _lastDrawnTile = flowerReplacement;
     }
   }
 
@@ -224,9 +227,9 @@ class GameSession {
     hand.add(replacement);
     _lastDrawnTile = replacement;
     _broadcast(Drawn(seat));
-    _replaceFlowers(seat);
-    if (_lastDrawnTile != null && !hand.hasConcealed(_lastDrawnTile!)) {
-      _lastDrawnTile = null;
+    final flowerReplacement = _replaceFlowers(seat);
+    if (flowerReplacement != null) {
+      _lastDrawnTile = flowerReplacement;
     }
   }
 
@@ -265,9 +268,9 @@ class GameSession {
     hand.add(replacement);
     _lastDrawnTile = replacement;
     _broadcast(Drawn(seat));
-    _replaceFlowers(seat);
-    if (_lastDrawnTile != null && !hand.hasConcealed(_lastDrawnTile!)) {
-      _lastDrawnTile = null;
+    final flowerReplacement = _replaceFlowers(seat);
+    if (flowerReplacement != null) {
+      _lastDrawnTile = flowerReplacement;
     }
   }
 
