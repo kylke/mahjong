@@ -406,4 +406,49 @@ void main() {
       }
     });
   });
+
+  group('ScoreResult equality', () {
+    test('identical scores are equal', () {
+      final a = ScoreResult(
+        taiBreakdown: {'自摸': 1, '門清': 1},
+        totalTai: 2,
+        payments: {Seat.east: 8, Seat.south: -4, Seat.west: -4, Seat.north: 0},
+      );
+      final b = ScoreResult(
+        taiBreakdown: {'自摸': 1, '門清': 1},
+        totalTai: 2,
+        payments: {Seat.east: 8, Seat.south: -4, Seat.west: -4, Seat.north: 0},
+      );
+      expect(a, equals(b));
+      expect(a.hashCode, b.hashCode);
+    });
+
+    test('different tai are not equal', () {
+      final a = ScoreResult(
+        taiBreakdown: {'自摸': 1},
+        totalTai: 1,
+        payments: {Seat.east: 4, Seat.south: -2, Seat.west: -2, Seat.north: 0},
+      );
+      final b = ScoreResult(
+        taiBreakdown: {'自摸': 1, '門清': 1},
+        totalTai: 2,
+        payments: {Seat.east: 8, Seat.south: -4, Seat.west: -4, Seat.north: 0},
+      );
+      expect(a == b, isFalse);
+    });
+
+    test('different payments are not equal', () {
+      final a = ScoreResult(
+        taiBreakdown: {'自摸': 1},
+        totalTai: 1,
+        payments: {Seat.east: 4, Seat.south: -2, Seat.west: -2, Seat.north: 0},
+      );
+      final b = ScoreResult(
+        taiBreakdown: {'自摸': 1},
+        totalTai: 1,
+        payments: {Seat.east: 4, Seat.south: -4, Seat.west: -2, Seat.north: 2},
+      );
+      expect(a == b, isFalse);
+    });
+  });
 }

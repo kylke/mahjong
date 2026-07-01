@@ -52,8 +52,9 @@ class ScoreResult {
       _mapEq(payments, other.payments);
 
   @override
-  int get hashCode => Object.hash(totalTai, Object.hashAll(taiBreakdown.entries),
-      Object.hashAll(payments.entries));
+  int get hashCode => Object.hash(totalTai,
+      Object.hashAllUnordered(taiBreakdown.entries.map((e) => Object.hash(e.key, e.value))),
+      Object.hashAllUnordered(payments.entries.map((e) => Object.hash(e.key, e.value))));
 
   static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) {
     if (a.length != b.length) return false;

@@ -88,6 +88,9 @@ class GameSession {
         if (_wall.isExhausted) {
           return _finishDraw();
         }
+        // Invariant: before a draw, the player must have exactly
+        // 16 + kongCount effective tiles (each kong adds +1).
+        _assertEffectiveSize(_currentTurn, 16 + _hands[_currentTurn]!.kongCount, 'before draw');
         // Draw a tile for the current player (except dealer's first turn
         // or after a pung/chow claim).
         _lastDrawnTile = _drawTile(_currentTurn);
@@ -103,6 +106,9 @@ class GameSession {
         // _lastDrawnTile was already set by the kong replacement or cleared
         // by the claim.
       }
+      // Invariant: after draw (or skip-draw), the player must have exactly
+      // 17 + kongCount effective tiles before they act (each kong adds +1).
+      _assertEffectiveSize(_currentTurn, 17 + _hands[_currentTurn]!.kongCount, 'before action');
       isFirstTurn = false;
       _skipDraw = false;
 
@@ -539,6 +545,17 @@ class GameSession {
   void _broadcast(GameEvent event) {
     for (final p in _players.values) {
       p.notify(event);
+    }
+  }
+
+  void _assertEffectiveSize(Seat seat, int expected, String when) {
+    final hand = _hands[seat]!;
+    final actual = hand.effectiveSize;
+    if (actual != expected) {
+      throw StateError(
+          '$seat effective size $actual $when, expected $expected '
+          '(concealed=${hand.concealed.length}, melds=${hand.melds.length}, '
+          'kongs=${hand.kongCount})');
     }
   }
 }
