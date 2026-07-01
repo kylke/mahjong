@@ -29,6 +29,7 @@ class GameSession {
   Tile? _lastDiscard;
   Seat? _discarder;
   Tile? _lastDrawnTile;
+  bool _skipDraw = false;
 
   GameSession({
     required List<Player> players,
@@ -72,16 +73,19 @@ class GameSession {
     // Main turn loop.
     // Dealer starts with 17 tiles (already drawn) and acts first.
     // Each subsequent turn: the player draws 1 tile, then acts.
+    // After a pung/chow claim, the claimant already has 17 effective tiles
+    // and should skip the draw (just discard).
     var isFirstTurn = true;
     while (true) {
       _broadcast(TurnStarted(_currentTurn));
 
-      if (!isFirstTurn) {
+      if (!isFirstTurn && !_skipDraw) {
         // Check for wall exhaustion before drawing (流局).
         if (_wall.isExhausted) {
           return _finishDraw();
         }
-        // Draw a tile for the current player (except dealer's first turn).
+        // Draw a tile for the current player (except dealer's first turn
+        // or after a pung/chow claim).
         _lastDrawnTile = _drawTile(_currentTurn);
         final flowerReplacement = _replaceFlowers(_currentTurn);
         if (flowerReplacement != null) {
@@ -91,8 +95,13 @@ class GameSession {
       } else {
         // Dealer's first turn: they already have 17 tiles (drawn during deal).
         // _lastDrawnTile was set during the dealing phase (the 17th tile).
+        // After a claim: claimant already has 17 effective tiles, no draw.
+        if (_skipDraw) {
+          _lastDrawnTile = null;
+        }
       }
       isFirstTurn = false;
+      _skipDraw = false;
 
       final action = await _requestAction(_currentTurn);
 
@@ -339,6 +348,7 @@ class GameSession {
         }
         _doClaimPung(s, discardedTile);
         _currentTurn = s;
+        _skipDraw = true; // Claimant already has 17 effective tiles.
         return null;
       }
 
@@ -348,6 +358,7 @@ class GameSession {
         }
         _doClaimChow(s, discardedTile, action.meld);
         _currentTurn = s;
+        _skipDraw = true; // Claimant already has 17 effective tiles.
         return null;
       }
 

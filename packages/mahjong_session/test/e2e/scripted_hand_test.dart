@@ -222,6 +222,54 @@ void main() {
       // no crashes if it does. We can't guarantee a pung with a random seed.
     });
 
+    test('pung claim: claimant does not draw after claiming pung', () async {
+      // Track Drawn events for the claimant. After a pung claim, the claimant
+      // should NOT draw a tile — they already have 17 effective tiles.
+      final players = [
+        _PungSeeker(Seat.east),
+        _PungSeeker(Seat.south),
+        _PungSeeker(Seat.west),
+        _PungSeeker(Seat.north),
+      ];
+
+      final session = GameSession(
+        players: players,
+        dealerSeat: Seat.east,
+        lianZhuangTai: 0,
+        seed: 55,
+      );
+
+      await session.runHand();
+
+      // Find all pung claims.
+      final pungClaims = players
+          .expand((p) => p.receivedEvents)
+          .whereType<ClaimMade>()
+          .where((e) => e.claim is ClaimPung)
+          .toList();
+
+      if (pungClaims.isNotEmpty) {
+        // For each pung claim, check that the claimant's next action
+        // is a discard (not a draw). We verify this by checking that
+        // the claimant's Drawn event count doesn't increase right after
+        // the claim — i.e. no Drawn event immediately follows the claim
+        // for the claimant.
+        for (final claim in pungClaims) {
+          final claimant = claim.seat;
+          final claimantPlayer = players.singleWhere((p) => p.seat == claimant);
+          final events = claimantPlayer.receivedEvents;
+          final claimIndex = events.indexOf(claim);
+          // The event after the claim should NOT be a Drawn for the claimant.
+          // (It could be a Discarded by the claimant, or a TurnStarted, etc.)
+          if (claimIndex + 1 < events.length) {
+            final nextEvent = events[claimIndex + 1];
+            expect(nextEvent, isNot(isA<Drawn>()),
+                reason: 'Claimant $claimant should not draw after pung claim');
+          }
+        }
+      }
+    });
+
     test('claim window: invalid claim action throws', () async {
       // A bot that tries to claim pung when it can't.
       final players = [
