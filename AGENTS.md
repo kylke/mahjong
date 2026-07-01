@@ -14,14 +14,13 @@ Read these files **in this order** before writing any code:
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 6):** Rules engine, game session, heuristic bots, CLI. 125 tests passing across 4 packages. `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 6):** Rules engine, game session, heuristic bots, CLI, networking transport. 132 tests passing across 5 packages. `dart analyze` clean.
 
-**Not yet implemented (Blocks 4, 5, app):**
-- Block 4 — `mahjong_net`: TCP + mDNS networking transport
+**Not yet implemented (Block 5, app):**
 - Block 5 — `mahjong_host`: host assembly (bots + local human + net humans)
 - Flutter app skeleton — `apps/mahjong_app/`
 
-The packages `mahjong_net`, `mahjong_host`, and `apps/mahjong_app/` do **not exist yet**. Their specs in `blocks.md` describe what to create.
+The packages `mahjong_host` and `apps/mahjong_app/` do **not exist yet**. Their specs in `blocks.md` describe what to create.
 
 ## Setup
 
@@ -41,6 +40,7 @@ cd packages/mahjong_engine && dart test
 cd packages/mahjong_session && dart test
 cd packages/mahjong_bots && dart test
 cd packages/mahjong_cli && dart test
+cd packages/mahjong_net && dart test
 
 # Unit tests only (fast)
 cd packages/mahjong_engine && dart test test/unit/

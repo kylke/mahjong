@@ -106,7 +106,7 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 
 ## Test inventory
 
-Current test files and what they cover (125 tests total):
+Current test files and what they cover (132 tests total):
 
 ### `mahjong_engine` (105 tests)
 | File | Type | Tests | What it covers |
@@ -143,6 +143,11 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
 
+### `mahjong_net` (4 tests)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/e2e/loopback_game_test.dart` | e2e | 4 | Protocol round-trip (View encode/decode, all Action types), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
+
 ## CI command
 
 `tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across all packages:
@@ -161,7 +166,8 @@ cd packages/mahjong_engine && dart test test/unit/    # unit tests only (fast)
 cd packages/mahjong_engine && dart test test/e2e/     # e2e golden tests only
 cd packages/mahjong_session && dart test          # all session tests
 cd packages/mahjong_bots && dart test             # all bot tests
-cd packages/mahjong_cli && dart test              # all CLI tests
+cd packages/mahjong_cli && dart test
+cd packages/mahjong_net && dart test
 ```
 
 Run a single named test:
@@ -180,7 +186,7 @@ If you change a package, run tests for it **and all packages that depend on it**
 | `mahjong_session` | `mahjong_session`, `mahjong_bots`, `mahjong_cli` |
 | `mahjong_bots` | `mahjong_bots`, `mahjong_cli` |
 | `mahjong_cli` | `mahjong_cli` |
-| `mahjong_net` | `mahjong_net`, `mahjong_host` (when they exist) |
+| `mahjong_net` | `mahjong_net`, `mahjong_host` (when it exists) |
 | `mahjong_host` | `mahjong_host` (when it exists) |
 
 This mirrors the dependency graph in `architecture.md` — test downstream consumers when an upstream package changes.

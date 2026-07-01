@@ -143,9 +143,7 @@ Spawns the real binary, drives it through real stdin/stdout, and verifies clean 
 
 ---
 
-## Block 4 — Networking Transport (`mahjong_net`)
-
-> **Not yet implemented.** The `mahjong_net` package does not exist yet. Create it from scratch: `packages/mahjong_net/` with `pubspec.yaml`, `analysis_options.yaml`, `lib/`, `test/e2e/`.
+## Block 4 — Networking Transport (`mahjong_net`)  [done]
 
 ### Responsibility
 Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clients. TCP on LAN, with mDNS (`_mahjong._tcp`) advertising for discovery.
@@ -210,7 +208,7 @@ Real `HostServer` + real `ClientTransport` over real loopback TCP, real JSON ser
 
 ## Block 5 — Host Assembly (`mahjong_host`)
 
-> **Not yet implemented.** The `mahjong_host` package does not exist yet. Create it from scratch: `packages/mahjong_host/` with `pubspec.yaml`, `lib/`, `test/e2e/`.
+> **Not yet implemented.** The `mahjong_host` package does not exist yet. Create it from scratch: `packages/mahjong_host/` with `pubspec.yaml`, `analysis_options.yaml`, `lib/`, `test/e2e/`.
 
 ### Responsibility
 Glue layer. A host device fills 4 seats with a mix of: local bots (`HeuristicBot`), a local human (`LocalHumanPlayer`), and remote humans (`NetClientPlayer` over `HostServer`). Run a full hand.

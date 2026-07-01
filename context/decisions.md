@@ -1,10 +1,10 @@
 # Decisions Log
 
-## Current status (2026-07-01)
+## Current status (2026-07-02)
 
-**Done:** Blocks 1, 2, 3, 6 — rules engine, game session, heuristic bots, CLI. 125 tests passing across 4 packages. `dart analyze` clean. Git repo initialized on `main`.
+**Done:** Blocks 1, 2, 3, 4, 6 — rules engine, game session, heuristic bots, CLI, networking transport. 132 tests passing across 5 packages. `dart analyze` clean. Git repo on `main`.
 
-**Next:** Block 4 — `mahjong_net` (TCP + mDNS networking transport). The package does not exist yet; see `blocks.md` § Block 4 for the spec.
+**Next:** Block 5 — `mahjong_host` (host assembly: bots + local human + net humans). The package does not exist yet; see `blocks.md` § Block 5 for the spec.
 
 **Open questions needing answers before Block 4/5:** Q5 (robbing kong scope — default: added kong only), Q8 (no late-join in v1 — confirmed), Q9 (mDNS package choice — default: published package behind interface).
 
@@ -86,3 +86,4 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-07-01 | Fixed `_lastDrawnTile` after flower replacement: `_replaceFlowers` now returns the last replacement tile drawn; all call sites update `_lastDrawnTile` to the replacement instead of clearing to null. |
 | 2026-07-01 | Fixed claimant drawing extra tile after pung/chow claim: added `_skipDraw` flag so the turn loop skips the draw phase after a pung/chow claim (claimant already has 17 effective tiles). Added test verifying no Drawn event follows a pung claim. 125 tests total passing. |
 | 2026-07-01 | Doc audit for AI onboarding: created `AGENTS.md` (AI entry point), created root `README.md`, fixed stale conventions (git initialized, branch/commit guidance, regen_goldens status), added current-status section to decisions.md, cleaned up TODO file, added setup instructions (`dart pub get`) to docs. |
+| 2026-07-02 | Block 4 (Networking Transport) implemented: `mahjong_net` package with `protocol.dart` (newline-delimited JSON for ServerEvent/ClientAction), `host_server.dart` (TCP server with per-seat connection management + buffered action completer), `client_transport.dart` (TCP client), `mdns.dart` (hand-rolled UDP mDNS advertiser/browser, zero deps). Q9 resolved: hand-roll mDNS. 4 e2e tests (protocol round-trip, loopback TCP, full hand over loopback). 132 tests total passing. |
