@@ -145,28 +145,66 @@ Spawns the real binary, drives it through real stdin/stdout, and verifies clean 
 
 ## Block 4 — Networking Transport (`mahjong_net`)
 
-> **Not yet implemented.** The `mahjong_net` package does not exist yet. Create it from scratch: `packages/mahjong_net/` with `pubspec.yaml`, `lib/`, `test/e2e/`.
+> **Not yet implemented.** The `mahjong_net` package does not exist yet. Create it from scratch: `packages/mahjong_net/` with `pubspec.yaml`, `analysis_options.yaml`, `lib/`, `test/e2e/`.
 
 ### Responsibility
 Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clients. TCP on LAN, with mDNS (`_mahjong._tcp`) advertising for discovery.
 
+### Design decisions (resolved)
+- **mDNS**: hand-rolled raw `dart:io` UDP multicast to `224.0.0.251:5353` (Q9 resolved). No third-party dependency. Platform-specific multicast permissions handled in the app layer, not here.
+- **Wire format**: newline-delimited JSON. Each message is a JSON object on one line, terminated by `\n`. Simple to debug, no binary framing needed. Types are tagged with a `type` field.
+- **Block 4 boundary**: Block 4 provides transport + protocol only. `NetClientPlayer` (adapting transport → `Player`) is Block 5. The Block 4 e2e test uses `FakeClient` — a test-only class that connects via `ClientTransport` and drives the game with scripted `ClientAction`s, without implementing the `Player` interface.
+- **HostServer async bridge**: `HostServer` does NOT expose `nextAction(seat)`. Instead, `HostServer` emits `ServerEvent`s via a broadcast `Stream`, and receives `ClientAction`s via a `Future<ClientAction> actionFor(Seat seat)` method that the host calls when it needs a seat's move. Internally, each connected client has a `Completer<ClientAction>` that is resolved when a `ClientAction` message arrives on that client's socket.
+
 ### Public surface
-- `protocol.dart` — `ClientAction` and `ServerEvent` message classes + JSON `encode` / `decode`. Same wire types reused by bots/humans (no parallel schema).
-- `class HostServer` — `start({required int port})`; `registerClient(socket)` → assigns seat; fans out `ServerEvent` to all connected clients; exposes `Future<ClientAction> nextAction(seat)` for the host to await each seat's move.
-- `class ClientTransport` — `connect(host, port)`; `send(ClientAction)`; `Stream<ServerEvent> events`.
-- `mdns.dart` — `advertise(port)` on host; `browse()` on client returns discovered hosts. (Use `dart:io` raw sockets + a small mDNS package; keep it isolated so it can be stubbed in tests.)
+- `protocol.dart` — JSON serialization for all wire types:
+  - `ServerEvent` (host → client): tagged union with variants:
+    - `view` — carries a serialized `View` (sent when the host needs the client to act)
+    - `event` — carries a serialized `GameEvent` (broadcast to all clients)
+    - `result` — carries the final `HandResult` (sent at hand end)
+    - `rejected` — carries a rejection reason (illegal action)
+  - `ClientAction` (client → host): tagged union with variants:
+    - `action` — carries a serialized `Action`
+  - `String encode(ServerEvent|ClientAction)` / `T decode<T>(String)` — JSON encode/decode
+  - Tile serialization: by `Tile.id` (int) or `Tile.shortName` (string). Melds by their tiles + kind. Seats by name string. `ClaimOptions` by its boolean flags + chow melds.
+- `class HostServer` — TCP server accepting up to 3 client connections:
+  - `start({required int port})` — binds to `[::]:port` (or `0` for ephemeral)
+  - `Stream<ServerEvent> events` — broadcast stream of events to fan out to all clients
+  - `void sendTo(Seat seat, ServerEvent event)` — send to one client
+  - `void broadcast(ServerEvent event)` — send to all connected clients
+  - `Future<ClientAction> actionFor(Seat seat)` — await a client's next action
+  - `void assignSeat(Seat seat, Socket socket)` — register a client connection with a seat
+  - `void close()` — shut down all connections
+- `class ClientTransport` — TCP client connecting to a host:
+  - `connect(String host, int port)` — establishes connection
+  - `void send(ClientAction action)` — send an action to the host
+  - `Stream<ServerEvent> events` — stream of events received from the host
+  - `void close()` — disconnect
+- `mdns.dart` — mDNS advertise + browse using raw `dart:io` UDP:
+  - `class MdnsAdvertiser` — `advertise(String serviceName, int port)`; `stop()`
+  - `class MdnsBrowser` — `Stream<MdnsService> browse(String serviceName)`; `stop()`
+  - `MdnsService { String name, String host, int port }`
+  - Service type: `_mahjong._tcp`
 
 ### E2E test
 `test/e2e/loopback_game_test.dart`:
 - Start `HostServer` in-process bound to `127.0.0.1:0` (ephemeral port).
-- Spawn 3 `FakeClient` transports in the same process, connect, and replay the golden script from Block 2 (the clients are `ScriptedPlayer`s wrapped in `NetClientPlayer`).
+- Create 3 `ClientTransport` instances, connect to the host.
+- Assign seats (south, west, north) to the 3 clients; east is the host's local seat.
+- Use a `FakeClient` for each remote client — a test helper that:
+  - Listens to the `ServerEvent` stream
+  - When a `view` event arrives, responds with a scripted `ClientAction` (e.g. always discard tile 0, or pass on claims)
+  - Records all received events for assertion
+- Run a full hand through the host's `GameSession` (using `HeuristicBot` for east + `NetClientPlayer`-like adapters for the remote seats, but implemented as test helpers within Block 4's test — not requiring Block 5's `NetClientPlayer`).
 - Assert:
-  - Every client received the expected `ServerEvent` stream (snapshot compare).
-  - Host's authoritative final state matches the golden `HandResult`.
+  - All clients received `event` messages for every `GameEvent`.
+  - Each client received `view` messages when it was their turn to act.
+  - The host's final `HandResult` matches what the session produced.
+  - Protocol round-trip: every `ClientAction` sent by clients was valid (no `rejected` events).
   - No real network needed (loopback only).
 
 ### Why this is a real e2e test
-Real `HostServer` + real `ClientTransport` over real loopback TCP, real serialization round-trips. Proves the protocol and transport compose end-to-end. mDNS itself is unit-tested separately (hard to e2e in CI).
+Real `HostServer` + real `ClientTransport` over real loopback TCP, real JSON serialization round-trips. Proves the protocol and transport compose end-to-end. mDNS itself is unit-tested separately (hard to e2e in CI).
 
 ---
 

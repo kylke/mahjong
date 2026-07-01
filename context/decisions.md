@@ -49,7 +49,7 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | Q6 | Is there a "no win on your own discard this cycle" (一發 / 振聽-style) restriction? | 1, 2 | **Resolved**: no — Taiwanese doesn't use riichi-style furiten; skip for v1 |
 | Q7 | Do flowers count toward the 10-台 cap (i.e. is the cap applied after summing everything including flowers + 連莊台)? | 1 | **Resolved**: yes — cap applies to the final sum (flowers + 連莊台 + hand tai) |
 | Q8 | Late-join / reconnection: confirm v1 requires all seats present before the hand starts? | 5 | Default: yes — no late-join in v1 |
-| Q9 | mDNS: use a published package (`bonsoir` / `nsd` / `multicast_dns`) or hand-roll? | 4 | Default: use a published package; wrap it behind our `mdns.dart` interface |
+| Q9 | mDNS: use a published package (`bonsoir` / `nsd` / `multicast_dns`) or hand-roll? | 4 | **Resolved**: hand-roll raw `dart:io` UDP multicast to `224.0.0.251:5353`. Zero dependencies, full control, works on all platforms. ~100 lines in `mdns.dart`. Platform-specific socket config (Android/iOS multicast permissions) handled in the app layer. |
 
 ## Deferred (intentionally out of v1)
 
