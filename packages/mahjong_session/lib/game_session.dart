@@ -30,6 +30,7 @@ class GameSession {
   Seat? _discarder;
   Tile? _lastDrawnTile;
   bool _skipDraw = false;
+  HandResult? _handResult;
 
   GameSession({
     required List<Player> players,
@@ -47,6 +48,9 @@ class GameSession {
     _currentTurn = dealerSeat;
     _lastDiscard = null;
     _discarder = null;
+    _lastDrawnTile = null;
+    _skipDraw = false;
+    _handResult = null;
 
     _broadcast(HandStarted(dealerSeat, lianZhuangTai));
 
@@ -126,9 +130,14 @@ class GameSession {
         _lastDrawnTile = null; // drawn tile is consumed by the discard
 
         // Claim window: poll other seats for claims.
-        final claimResult = await _resolveClaims(action.tile, _currentTurn);
-        if (claimResult != null) {
-          return claimResult;
+        final claimMade = await _resolveClaims(action.tile, _currentTurn);
+        if (claimMade) {
+          if (_handResult != null) {
+            return _handResult!;
+          }
+          // A non-hu claim was made; _currentTurn and _skipDraw are already
+          // set by _resolveClaims. The claimant will act next.
+          continue;
         }
         // No claim → next seat's turn.
         _currentTurn = _currentTurn.next;
@@ -286,9 +295,11 @@ class GameSession {
 
   // ---- Claim resolution --------------------------------------------------
 
-  /// After a discard, poll other seats for claims. Returns a [HandResult]
-  /// if someone wins (hu), or null if no claim (or a non-hu claim was made).
-  Future<HandResult?> _resolveClaims(Tile discardedTile, Seat discarder) async {
+  /// After a discard, poll other seats for claims. Returns true if a claim
+  /// was made (pung/chow/kong) or a win occurred (hu); false if no claim.
+  /// On a claim, sets [_currentTurn] and [_skipDraw] for the claimant.
+  /// On a hu, sets [_handResult] and the caller should return it.
+  Future<bool> _resolveClaims(Tile discardedTile, Seat discarder) async {
     const detector = HuDetector();
 
     // Build claim options for each seat (except the discarder).
@@ -304,7 +315,7 @@ class GameSession {
       if (opts.canAny) options[s] = opts;
     }
 
-    if (options.isEmpty) return null;
+    if (options.isEmpty) return false;
 
     // Ask each seat with options in priority order: 胡 > 槓 > 碰 > 吃.
     // In real mahjong, all seats are asked simultaneously; here we ask in
@@ -331,7 +342,8 @@ class GameSession {
         }
         pile.removeLast();
         _broadcast(HuDeclared(s, WinType.dealIn, discarder));
-        return _finishWin(s, WinType.dealIn, discarder);
+        _handResult = _finishWin(s, WinType.dealIn, discarder);
+        return true;
       }
 
       if (action is ClaimKong) {
@@ -340,7 +352,7 @@ class GameSession {
         }
         _doClaimKong(s, discardedTile);
         _currentTurn = s;
-        return null; // Claimant continues; the loop will ask them to discard.
+        return true; // Claimant continues; the loop will ask them to discard.
       }
 
       if (action is ClaimPung) {
@@ -351,7 +363,7 @@ class GameSession {
         _currentTurn = s;
         _skipDraw = true; // Claimant already has 17 effective tiles.
         _lastDrawnTile = null; // No tile was drawn.
-        return null;
+        return true;
       }
 
       if (action is ClaimChow) {
@@ -362,13 +374,13 @@ class GameSession {
         _currentTurn = s;
         _skipDraw = true; // Claimant already has 17 effective tiles.
         _lastDrawnTile = null; // No tile was drawn.
-        return null;
+        return true;
       }
 
       // Pass → continue to next seat.
     }
 
-    return null; // No claim made.
+    return false; // No claim made.
   }
 
   /// Order seats by claim priority: Hu > Kong > Pung > Chow.

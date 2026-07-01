@@ -45,6 +45,25 @@ class ScoreResult {
   });
 
   @override
+  bool operator ==(Object other) =>
+      other is ScoreResult &&
+      totalTai == other.totalTai &&
+      _mapEq(taiBreakdown, other.taiBreakdown) &&
+      _mapEq(payments, other.payments);
+
+  @override
+  int get hashCode => Object.hash(totalTai, Object.hashAll(taiBreakdown.entries),
+      Object.hashAll(payments.entries));
+
+  static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) {
+    if (a.length != b.length) return false;
+    for (final key in a.keys) {
+      if (b[key] != a[key]) return false;
+    }
+    return true;
+  }
+
+  @override
   String toString() => 'ScoreResult(tai=$totalTai, breakdown=$taiBreakdown, '
       'payments=$payments)';
 }
