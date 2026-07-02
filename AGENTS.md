@@ -71,7 +71,16 @@ You are East (莊家/dealer), playing against 3 heuristic bots. Type a number to
 
 ## Before committing
 
-1. **Run a code review** — before any commit, review all changed files for bugs, edge cases, and design issues. Fix findings that make sense. Document findings deliberately not fixed in [`context/review_not_applied.md`](./context/review_not_applied.md) with reasons.
+1. **Run `ocr review`** — before any commit, run the [OpenCodeReview](https://github.com/alibaba/open-code-review) CLI against your workspace diff (staged + unstaged + untracked changes):
+
+   ```bash
+   ocr review --audience agent
+   ```
+
+   - `--audience agent` produces a summary-only report (no progress lines) suitable for automated follow-up. Use `--audience human` when reviewing interactively.
+   - Reviews the current workspace diff by default (staged + unstaged + untracked). Use `--from <base> --to <branch>` to review a branch range, or `--commit <hash>` for a single commit.
+   - Built-in review rules are used (no project-specific ruleset yet).
+   - **Fix findings that make sense.** Document findings deliberately not fixed in [`context/review_not_applied.md`](./context/review_not_applied.md) with reasons — add a dated section per review run (see the file's header for the format).
 2. Run `./tool/check.sh` — must pass with zero warnings.
 3. Commit message style: `block-N: description` or `fix: description`.
 4. Never commit secrets, credentials, or `.env` files.

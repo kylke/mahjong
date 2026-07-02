@@ -1,9 +1,41 @@
 # Code Review Findings — Not Applied
 
-Findings from the static code review that were **not** applied, with reasons.
-Reviewed 2026-07-03 against the actual codebase.
+Findings from code review that were **not** applied, with reasons.
 
-## Findings deliberately not fixed (valid but out of scope / design preference)
+## Workflow
+
+Findings come from [`ocr review`](https://github.com/alibaba/open-code-review) (the
+OpenCodeReview CLI), run before every commit:
+
+```bash
+ocr review --audience agent
+```
+
+- `--audience agent` produces a summary-only report (no progress lines).
+- Reviews the current workspace diff (staged + unstaged + untracked).
+- Built-in review rules are used (no project-specific ruleset yet).
+
+**For each review run**, add a dated section under `## Review runs` below using the
+format:
+
+```markdown
+### YYYY-MM-DD — <context (e.g. "pre-commit")>
+
+- **`file_path.dart`** — finding summary. Reason not fixed: <why>.
+```
+
+Findings that **are** fixed go in the change log in `decisions.md`, not here.
+
+## Review runs
+
+### 2026-07-03 — pre-commit (documentation: ocr workflow adoption)
+
+No findings — documentation-only change, `ocr review` had no code findings.
+
+## Archived (pre-ocr)
+
+Findings from the static code review (2026-07-03) that were not applied. These predate
+the `ocr` workflow and are grouped thematically.
 
 ### Bot strategy
 - **Unconditional chow claim (no threshold)**: The bot always takes any available

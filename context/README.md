@@ -47,7 +47,7 @@ When working on a block:
 3. Follow [`conventions.md`](./conventions.md) for naming/determinism.
 4. Write the e2e test described in [`testing.md`](./testing.md) **before** fleshing out the implementation.
 5. If a rule is ambiguous, consult [`mahjong_rules.md`](./mahjong_rules.md); if still unclear, log it in [`decisions.md`](./decisions.md) under "Open questions".
-6. Before committing: review all changed files for bugs and design issues. Fix findings that make sense. Document findings deliberately not fixed in [`review_not_applied.md`](./review_not_applied.md) with reasons.
+6. Before committing: run `ocr review` (OpenCodeReview CLI) on your workspace diff, fix findings that make sense, document findings deliberately not fixed in [`review_not_applied.md`](./review_not_applied.md) with reasons.
 
 ## Setup
 
