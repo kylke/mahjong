@@ -79,13 +79,13 @@ class Tile implements Comparable<Tile> {
 
   // ---- Bonus tiles (花牌) -----------------------------------------------
 
-  /// 春夏秋冬 (Flowers)
+  /// 春夏秋冬 (Seasons / 季牌)
   static const spring = Tile._(34, 'f春', '春');
   static const summer = Tile._(35, 'f夏', '夏');
   static const autumn = Tile._(36, 'f秋', '秋');
   static const winter = Tile._(37, 'f冬', '冬');
 
-  /// 梅蘭竹菊 (Seasons)
+  /// 梅蘭竹菊 (Flowers / 花牌)
   static const plum = Tile._(38, 's梅', '梅');
   static const orchid = Tile._(39, 's蘭', '蘭');
   static const bamboo = Tile._(40, 's竹', '竹');

@@ -55,53 +55,34 @@ void main() {
       expect(result2, result1, reason: 'Same seeds must produce identical results');
     });
 
-    test('payments sum to zero when someone wins', () async {
-      final players = [
-        HeuristicBot(Seat.east, seed: 1),
-        HeuristicBot(Seat.south, seed: 2),
-        HeuristicBot(Seat.west, seed: 3),
-        HeuristicBot(Seat.north, seed: 4),
-      ];
+    test('payments sum to zero and tai ≤ 10 across multiple seeds', () async {
+      for (final wallSeed in [1000, 500, 999, 1, 42]) {
+        final players = [
+          HeuristicBot(Seat.east, seed: 1),
+          HeuristicBot(Seat.south, seed: 2),
+          HeuristicBot(Seat.west, seed: 3),
+          HeuristicBot(Seat.north, seed: 4),
+        ];
 
-      final session = GameSession(
-        players: players,
-        dealerSeat: Seat.east,
-        lianZhuangTai: 0,
-        seed: 1000,
-      );
+        final session = GameSession(
+          players: players,
+          dealerSeat: Seat.east,
+          lianZhuangTai: 0,
+          seed: wallSeed,
+        );
 
-      final result = await session.runHand();
+        final result = await session.runHand();
 
-      if (result.winner != null && result.scoreResult != null) {
-        final sum = result.scoreResult!.payments.values.fold(0, (s, v) => s + v);
-        expect(sum, 0, reason: 'Payments must sum to zero');
+        if (result.winner != null && result.scoreResult != null) {
+          final sum = result.scoreResult!.payments.values.fold(0, (s, v) => s + v);
+          expect(sum, 0, reason: 'Payments must sum to zero (seed $wallSeed)');
+          expect(result.scoreResult!.totalTai, lessThanOrEqualTo(10),
+              reason: 'Tai must be capped at 10 (seed $wallSeed)');
+        }
       }
     });
 
-    test('winner tai ≤ 10', () async {
-      final players = [
-        HeuristicBot(Seat.east, seed: 1),
-        HeuristicBot(Seat.south, seed: 2),
-        HeuristicBot(Seat.west, seed: 3),
-        HeuristicBot(Seat.north, seed: 4),
-      ];
-
-      final session = GameSession(
-        players: players,
-        dealerSeat: Seat.east,
-        lianZhuangTai: 0,
-        seed: 1000,
-      );
-
-      final result = await session.runHand();
-
-      if (result.scoreResult != null) {
-        expect(result.scoreResult!.totalTai, lessThanOrEqualTo(10),
-            reason: 'Tai must be capped at 10');
-      }
-    });
-
-    test('different seeds produce potentially different results', () async {
+    test('different seeds complete without error', () async {
       // Two games with different wall seeds. They might produce the same
       // result by coincidence, but with different wall deals the bot
       // decisions should diverge. We just verify no crash.

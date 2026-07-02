@@ -226,12 +226,10 @@ void main() {
 
   group('Scorer — 10-tai cap', () {
     test('total tai is capped at 10', () {
-      // Build a hand with many tai: 自摸 + 門清 + 3 dragons pungs + own wind pung
-      // + many flowers + 連莊台. Use a hand with 5 pungs of honors (but only
-      // 5 melds + 1 pair allowed). We'll stack: zhong-zhong-zhong, fa-fa-fa,
-      // bai-bai-bai, east-east-east, north-north-north, pair man1-man1.
-      // East player: zhong/fa/bai = 3 dragon pungs (3 tai), east = own wind (1 tai).
-      // Flowers: spring (matches east) + 連莊台 5 → total well over 10.
+      // Build a hand with many tai: 自摸 + 門清 + 3 dragon pungs + own wind pung
+      // + flower + 連莊台. 4 honor pungs (zhong, fa, bai, east) + man1 pung +
+      // pin1 pair. East player: zhong/fa/bai = 3 dragon pungs (3 tai), east =
+      // own wind (1 tai). Flowers: spring (matches east) + 連莊台 5 → total over 10.
       final h = Hand(Seat.east, concealed: [
         Tile.zhong, Tile.zhong, Tile.zhong,
         Tile.fa, Tile.fa, Tile.fa,
@@ -358,9 +356,8 @@ void main() {
       expect(r.payments[Seat.east], 8);
     });
 
-    test('deal-in: both dealer → exponent +2', () {
-      // East (dealer) wins on East's own discard? Not possible. Let's have
-      // East win on North's discard while East is dealer.
+    test('deal-in: winner is dealer, discarder is not → exponent +1', () {
+      // East (dealer) wins on North's discard. Only winner-is-dealer applies.
       final h = _winningConcealedHand(Seat.east);
       final ctx = WinContext(
         winnerSeat: Seat.east,

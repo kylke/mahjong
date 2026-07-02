@@ -117,9 +117,9 @@ class Hand {
   final Seat seat;
 
   Hand(this.seat, {List<Tile>? concealed, List<Meld>? melds, List<Tile>? flowers})
-      : concealed = concealed ?? [],
-        melds = melds ?? [],
-        flowers = flowers ?? [];
+      : concealed = concealed != null ? List.of(concealed) : [],
+        melds = melds != null ? List.of(melds) : [],
+        flowers = flowers != null ? List.of(flowers) : [];
 
   Hand copy() => Hand(seat, concealed: [...concealed], melds: [...melds], flowers: [...flowers]);
 
@@ -166,11 +166,11 @@ class Hand {
   Meld removePung(Tile t) {
     for (var i = 0; i < melds.length; i++) {
       final m = melds[i];
-      if (m.kind == MeldKind.pung && m.tiles.first == t) {
+      if (m.kind == MeldKind.pung && m.tiles.first == t && !m.concealed) {
         return melds.removeAt(i);
       }
     }
-    throw StateError('No melded pung of $t to remove');
+    throw StateError('No exposed pung of $t to remove');
   }
 
   // ---- Queries used by claims / hu / bot --------------------------------

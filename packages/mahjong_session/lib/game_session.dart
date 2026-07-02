@@ -358,6 +358,7 @@ class GameSession {
         }
         _doClaimKong(s, discardedTile);
         _currentTurn = s;
+        _skipDraw = true; // Kong replacement already drew; don't draw again.
         return true; // Claimant continues; the loop will ask them to discard.
       }
 

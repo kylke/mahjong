@@ -28,6 +28,7 @@ class HostServer {
 
   /// Register a connected socket to a seat. Call after the client connects.
   void assignSeat(Seat seat, Socket socket) {
+    _connections[seat]?.close();
     _connections[seat] = _ClientConnection(seat, socket);
   }
 
@@ -60,10 +61,11 @@ class HostServer {
 
   /// Close all connections and stop listening.
   Future<void> close() async {
-    for (final conn in _connections.values) {
+    final conns = _connections.values.toList();
+    _connections.clear();
+    for (final conn in conns) {
       conn.close();
     }
-    _connections.clear();
     await _serverSocket?.close();
     _serverSocket = null;
   }
@@ -75,6 +77,7 @@ class _ClientConnection {
   final Socket _socket;
   final List<ClientAction> _pendingActions = [];
   Completer<ClientAction>? _completer;
+  bool _disconnected = false;
 
   _ClientConnection(this.seat, this._socket) {
     _socket
@@ -89,8 +92,15 @@ class _ClientConnection {
   }
 
   Future<ClientAction> nextAction() {
+    if (_disconnected) {
+      return Future.error(StateError('Client $seat is disconnected'));
+    }
     if (_pendingActions.isNotEmpty) {
       return Future.value(_pendingActions.removeAt(0));
+    }
+    if (_completer != null && !_completer!.isCompleted) {
+      return Future.error(
+          StateError('A nextAction call is already pending for seat $seat'));
     }
     _completer = Completer<ClientAction>();
     return _completer!.future;
@@ -107,20 +117,22 @@ class _ClientConnection {
         _pendingActions.add(action);
       }
     } catch (e) {
-      // Ignore malformed messages.
+      stderr.writeln('Malformed message from seat $seat: $e -> $line');
     }
   }
 
   void _onDone() {
+    _disconnected = true;
     if (_completer != null && !_completer!.isCompleted) {
-      _completer!.completeError(
-          StateError('Client $seat disconnected'));
+      _completer!.completeError(StateError('Client $seat disconnected'));
+      _completer = null;
     }
   }
 
   void _onError(Object e) {
     if (_completer != null && !_completer!.isCompleted) {
       _completer!.completeError(e);
+      _completer = null;
     }
   }
 

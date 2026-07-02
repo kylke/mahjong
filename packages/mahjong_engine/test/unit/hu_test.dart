@@ -118,52 +118,9 @@ void main() {
     });
 
     test('multiple decompositions possible', () {
-      // Ambiguity: man1-man1-man1-man2-man3 can be pung(man1)+chow(1-2-3) or
-      // chow(1-2-3)+pung(??) — actually pung(man1) + chow(man1,2,3) needs two
-      // man1s beyond the pung... Let's use man2-man2-man2-man1-man3 so:
-      //   path A: pung(man2) leaves man1,man3 which can't form a meld alone.
-      //   path B: chow(man1,2,3) leaves man2,man2 → pair? need to slot the pair
-      //           elsewhere. This is getting tricky; build a cleaner one.
-      //
-      // Classic: 1-1-1-2-3-4-5-6-7-8-9-9-9 + pair. The man suit has 13 tiles
-      // which can decompose as pung(1)+chow(2,3,4)+chow(5,6,7)+chow(7,8,9)?
-      // No — need exactly 4 melds + 1 pair from concealed (5 melds + pair total
-      // with no melded melds). Let's do a 17-tile all-concealed hand:
-      //   man1 man1 man1 man2 man3 man4 man5 man6 man7 man8 man9 man9 man9
-      //   fa fa fa  east east   → 5 melds + pair: (1-1-1)(9-9-9)(fa-fa-fa)(east-east)
-      //   and sequences from 2..8 = 7 tiles, can be (2-3-4)(5-6-7) + leftover 8
-      //   which doesn't fit. So that's not it either.
-      //
-      // Simplest known multi-decomp: all one suit with overlaps.
-      //   man1 man2 man3 man2 man3 man4 man3 man4 man5
-      //   pin1 pin2 pin3 sou1 sou2 sou3 fa fa fa  east east
-      // man part (9 tiles): can be (1-2-3)(2-3-4)(3-4-5) uniquely under greedy.
-      // To get multiple decomps we need a pung option vs chow option. Try:
-      //   man3 man3 man3 man3 man4 man5 man6 man7 man8
-      // 9 tiles, can be: pung(3)+chow(3,4,5)+chow(6,7,8) — but we only have
-      // one meld slot worth (3 tiles) per pung, and 9 tiles = 3 melds.
-      // Actually (3-3-3)(3-4-5)(6-7-8) vs (3-3-3)(4-5-6)(7-8-?need 9) no.
-      // Try (3-4-5)(3-4-5)(3-6-? ) no. The unique decomp is (3-3-3)(3-4-5)(6-7-8).
-      //
-      // OK, use the canonical example: 2-3-3-3-4-4-4-5-5-5-6-6-6 (12 tiles)
-      // = 4 melds. Decomps: (2-3-4)(3-4-5)(4-5-6)(3-6-? ) no. Try
-      // (3-3-3)(4-4-4)(5-5-5)(2-?-?)... no. Hmm.
-      // The well-known multi-decomp: 1-1-2-2-3-3-4-4-5-5-6-6 (12 tiles)
-      // decomps: (1-2-3)(1-2-3)(4-5-6)(4-5-6) — unique under greedy? yes.
-      //
-      // Let me just construct one that genuinely has 2 decomps:
-      //   man1 man1 man2 man2 man3 man3 man4 man4 man5 man5 man6 man6
-      // 12 tiles, 4 melds. Decomps:
-      //   (1-2-3)(1-2-3)(4-5-6)(4-5-6)  ← greedy finds this
-      //   (1-1-?)(2-2-?)(3-3-?)(4-4-?)(5-5-?)(6-6-?) — too many pairs, invalid
-      // So only one. The greedy lowest-first approach may inherently produce
-      // only one decomposition when chows are the only option.
-      //
-      // True multi-decomp needs pung vs chow choice on the same tile:
-      //   man3 man3 man3 man4 man4 man4 man5 man5 man5  (9 tiles, 3 melds)
-      // Decomps: (3-3-3)(4-4-4)(5-5-5)  OR  (3-4-5)(3-4-5)(3-4-5)
-      // Greedy picks pung(3) first → (3-3-3)(4-4-4)(5-5-5). Then also tries
-      // chow starting at 3 → (3-4-5)(3-4-5)(3-4-5). Both should be found.
+      // Construct a hand with two valid decompositions:
+      //   (3-3-3)(4-4-4)(5-5-5) — all pungs
+      //   (3-4-5)(3-4-5)(3-4-5) — all chows
       final h = Hand(Seat.east, concealed: [
         Tile.man3, Tile.man3, Tile.man3,
         Tile.man4, Tile.man4, Tile.man4,
@@ -224,7 +181,8 @@ void main() {
   });
 
   group('Hand effectiveSize with kongs', () {
-    test('waiting hand: effectiveSize == 16 + kongCount', () {
+    test('after-draw state with kong: effectiveSize == 17 + kongCount', () {
+      // 14 concealed + 1 kong = 18 = 17 + 1 kong (after draw, before discard).
       final h = Hand(Seat.east,
           concealed: [
             Tile.man1, Tile.man2, Tile.man3,
@@ -234,20 +192,15 @@ void main() {
             Tile.fa, Tile.fa,
           ],
           melds: [Meld.kong(Tile.zhong, KongVariant.concealed)]);
-      // 14 concealed + 4 kong = 18. Waiting: 16 + 1 kong = 17... wait.
-      // After a kong + replacement draw, the hand has 17 effective (16+1 kong).
-      // Then after discarding, back to 16+1=17? No:
-      // Baseline 16, +1 for kong = 17. Waiting = 17 (not 16+1=17, same thing).
-      // Let's be precise: 14 concealed + 4 kong = 18 is "after draw" state.
-      // Waiting (after discard) = 13 concealed + 4 kong = 17 = 16 + 1.
-      expect(h.effectiveSize, 18); // after draw, before discard
+      expect(h.effectiveSize, 18);
       expect(h.kongCount, 1);
-      // After discarding one:
+      // After discarding one: 13 + 4 = 17 = 16 + kongCount.
       h.remove(Tile.fa);
-      expect(h.effectiveSize, 17); // 16 + kongCount
+      expect(h.effectiveSize, 16 + h.kongCount);
     });
 
     test('winning hand: effectiveSize == 17 + kongCount', () {
+      // 14 concealed (4 melds + pair) + 1 kong = winning hand.
       final h = Hand(Seat.east,
           concealed: [
             Tile.man1, Tile.man2, Tile.man3,
@@ -257,7 +210,6 @@ void main() {
             Tile.fa, Tile.fa,
           ],
           melds: [Meld.kong(Tile.zhong, KongVariant.concealed)]);
-      // 14 concealed + 4 kong = 18 = 17 + 1 kong → winning size.
       expect(h.effectiveSize, 17 + h.kongCount);
       expect(detector.isWinning(h), isTrue);
     });

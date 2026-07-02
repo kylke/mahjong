@@ -396,8 +396,9 @@ Map<String, dynamic> _encodeScoreResult(ScoreResult s) => {
     };
 
 ScoreResult _decodeScoreResult(Map<String, dynamic> j) => ScoreResult(
-      taiBreakdown: (j['taiBreakdown'] as Map<String, dynamic>).cast<String, int>(),
-      totalTai: j['totalTai'] as int,
+      taiBreakdown: (j['taiBreakdown'] as Map<String, dynamic>)
+          .map((k, v) => MapEntry(k, (v as num).toInt())),
+      totalTai: (j['totalTai'] as num).toInt(),
       payments: (j['payments'] as Map<String, dynamic>)
-          .map((k, v) => MapEntry(_decodeSeat(k), v as int)),
+          .map((k, v) => MapEntry(_decodeSeat(k), (v as num).toInt())),
     );

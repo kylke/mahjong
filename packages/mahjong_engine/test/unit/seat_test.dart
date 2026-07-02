@@ -19,6 +19,8 @@ void main() {
     test('previous wraps', () {
       expect(Seat.east.previous, Seat.north);
       expect(Seat.south.previous, Seat.east);
+      expect(Seat.west.previous, Seat.south);
+      expect(Seat.north.previous, Seat.west);
     });
   });
 }

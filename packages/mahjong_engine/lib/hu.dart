@@ -78,9 +78,11 @@ class HuDetector {
 /// leave exactly one pair.
 ///
 /// Strategy: at each level, pick the lowest available tile. It must be part
-/// of either a pung, a chow, or the pair. We try the pair extraction only
-/// once (at the top level) to avoid factorial blow-up: extract a pair of
-/// the lowest tile, then partition the rest into melds only.
+/// of either a pung, a chow, or the pair. The pair may be extracted at any
+/// recursion depth (not just the top level); once extracted, the remainder
+/// is partitioned into melds only via [_partitionMeldsOnly]. The
+/// lowest-tile-first strategy ensures each decomposition is generated exactly
+/// once without factorial blow-up (depth ≤ 5, branching ≤ 3).
 void _partition(
   Map<Tile, int> counts,
   int meldsRemaining,
@@ -118,7 +120,8 @@ void _partition(
   if (lowest.isSuit && lowest.number <= 7) {
     final t2 = Tile.playTiles[lowest.id + 1];
     final t3 = Tile.playTiles[lowest.id + 2];
-    if ((counts[t2] ?? 0) > 0 && (counts[t3] ?? 0) > 0) {
+    if (t2.suit == lowest.suit && t3.suit == lowest.suit &&
+        (counts[t2] ?? 0) > 0 && (counts[t3] ?? 0) > 0) {
       _use(counts, lowest, 1);
       _use(counts, t2, 1);
       _use(counts, t3, 1);
@@ -181,7 +184,8 @@ void _partitionMeldsOnly(
   if (lowest.isSuit && lowest.number <= 7) {
     final t2 = Tile.playTiles[lowest.id + 1];
     final t3 = Tile.playTiles[lowest.id + 2];
-    if ((counts[t2] ?? 0) > 0 && (counts[t3] ?? 0) > 0) {
+    if (t2.suit == lowest.suit && t3.suit == lowest.suit &&
+        (counts[t2] ?? 0) > 0 && (counts[t3] ?? 0) > 0) {
       _use(counts, lowest, 1);
       _use(counts, t2, 1);
       _use(counts, t3, 1);

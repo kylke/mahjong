@@ -17,7 +17,7 @@ class ScriptedPlayer implements Player {
   int _index = 0;
   final List<GameEvent> receivedEvents = [];
 
-  ScriptedPlayer(this.seat, this._script);
+  ScriptedPlayer(this.seat, List<Action> script) : _script = List.unmodifiable(script);
 
   @override
   Future<Action> requestAction(View view) async {

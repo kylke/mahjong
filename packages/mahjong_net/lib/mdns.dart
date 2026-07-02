@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:convert';
 
 const _mdnsAddress = '224.0.0.251';
 const _mdnsPort = 5353;
@@ -33,7 +34,9 @@ class MdnsAdvertiser {
   Future<void> advertise(String serviceName, int port) async {
     _serviceName = serviceName;
     _port = port;
-    _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, _mdnsPort);
+    _socket = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4, _mdnsPort,
+        reuseAddress: true, reusePort: true);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _sendResponse());
     _sendResponse();
   }
@@ -62,13 +65,16 @@ class MdnsBrowser {
   RawDatagramSocket? _socket;
   final StreamController<MdnsService> _controller = StreamController.broadcast();
   final Set<String> _seen = {};
+  Timer? _queryTimer;
 
   /// Stream of discovered services.
   Stream<MdnsService> get services => _controller.stream;
 
   /// Start browsing for [serviceName].
   Future<void> browse(String serviceName) async {
-    _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, _mdnsPort);
+    _socket = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4, _mdnsPort,
+        reuseAddress: true, reusePort: true);
 
     _socket!.listen((event) {
       if (event == RawSocketEvent.read) {
@@ -80,6 +86,7 @@ class MdnsBrowser {
     });
 
     _sendQuery(serviceName);
+    _queryTimer = Timer.periodic(const Duration(seconds: 5), (_) => _sendQuery(serviceName));
   }
 
   void _sendQuery(String serviceName) {
@@ -88,8 +95,6 @@ class MdnsBrowser {
   }
 
   void _parseResponse(Uint8List data, String serviceName) {
-    // Minimal mDNS parser: look for SRV records matching our service name.
-    // This is a simplified parser — it extracts host and port from SRV records.
     try {
       final records = _parseMdnsResponse(data);
       for (final record in records) {
@@ -111,6 +116,8 @@ class MdnsBrowser {
 
   /// Stop browsing.
   void stop() {
+    _queryTimer?.cancel();
+    _queryTimer = null;
     _socket?.close();
     _socket = null;
     _controller.close();
@@ -139,11 +146,21 @@ List<int> _encodePtrQuery(String serviceName) {
 
 List<int> _encodeServiceResponse(String serviceName, int port) {
   final buf = <int>[];
-  // Header: response (AA=1), 2 answers (SRV + A)
-  buf.addAll([0, 0, 0x84, 0, 0, 2, 0, 0, 0, 0, 0, 0]);
+  // Header: response (AA=1), 3 answers (PTR + SRV + A)
+  buf.addAll([0, 0, 0x84, 0, 0, 3, 0, 0, 0, 0, 0, 0]);
 
-  // Answer 1: SRV record for serviceName
+  // Answer 1: PTR record mapping serviceName -> mahjong-host.local
   _encodeName(buf, serviceName);
+  buf.addAll([0, 12]); // type PTR
+  buf.addAll([0, 1]); // class IN
+  buf.addAll([0, 0, 0, 60]); // TTL 60s
+  final ptrData = <int>[];
+  _encodeName(ptrData, 'mahjong-host.local');
+  buf.addAll([(ptrData.length >> 8) & 0xff, ptrData.length & 0xff]);
+  buf.addAll(ptrData);
+
+  // Answer 2: SRV record for mahjong-host.local
+  _encodeName(buf, 'mahjong-host.local');
   buf.addAll([0, 33]); // type SRV
   buf.addAll([0, 1]); // class IN
   buf.addAll([0, 0, 0, 60]); // TTL 60s
@@ -154,7 +171,7 @@ List<int> _encodeServiceResponse(String serviceName, int port) {
   buf.addAll([(srvData.length >> 8) & 0xff, srvData.length & 0xff]);
   buf.addAll(srvData);
 
-  // Answer 2: A record for mahjong-host.local
+  // Answer 3: A record for mahjong-host.local
   _encodeName(buf, 'mahjong-host.local');
   buf.addAll([0, 1]); // type A
   buf.addAll([0, 1]); // class IN
@@ -168,7 +185,10 @@ List<int> _encodeServiceResponse(String serviceName, int port) {
 
 void _encodeName(List<int> buf, String name) {
   for (final label in name.split('.')) {
-    final bytes = label.codeUnits;
+    final bytes = utf8.encode(label);
+    if (bytes.length > 63) {
+      throw ArgumentError('DNS label too long: $label');
+    }
     buf.add(bytes.length);
     buf.addAll(bytes);
   }
@@ -176,10 +196,8 @@ void _encodeName(List<int> buf, String name) {
 }
 
 List<_MdnsRecord> _parseMdnsResponse(Uint8List data) {
-  // Simplified parser: scan for SRV records (type 33) and extract port + host.
-  // This is not a full DNS parser — it handles the common case of mDNS
-  // responses from our own advertiser.
   final records = <_MdnsRecord>[];
+  if (data.length < 12) return records;
   var i = 12; // skip header
 
   // Skip questions
@@ -193,8 +211,9 @@ List<_MdnsRecord> _parseMdnsResponse(Uint8List data) {
   final ancount = (data[6] << 8) | data[7];
   for (var a = 0; a < ancount; a++) {
     final nameStart = i;
-    final name = _readName(data, nameStart);
+    final name = _readName(data, nameStart, {});
     i = _skipName(data, nameStart);
+    if (i + 10 > data.length) break; // not enough bytes for type+class+ttl+rdlen
     final type = (data[i] << 8) | data[i + 1];
     i += 2;
     i += 2; // class
@@ -203,12 +222,13 @@ List<_MdnsRecord> _parseMdnsResponse(Uint8List data) {
     i += 2;
     final rdataStart = i;
 
-    if (type == 33) {
+    if (type == 33 && i + 6 <= rdataStart + rdlength) {
       // SRV record
       i += 4; // priority + weight
+      if (i + 2 > data.length) break;
       final port = (data[i] << 8) | data[i + 1];
       i += 2;
-      final host = _readName(data, i);
+      final host = _readName(data, i, {});
       records.add(_MdnsRecord(name: name, host: host, port: port));
     }
 
@@ -232,17 +252,21 @@ int _skipName(Uint8List data, int i) {
   return i;
 }
 
-String _readName(Uint8List data, int i) {
+String _readName(Uint8List data, int i, Set<int> visited) {
   final labels = <String>[];
   while (i < data.length) {
     final len = data[i];
     if (len == 0) break;
     if ((len & 0xc0) == 0xc0) {
+      if (i + 1 >= data.length) break;
       final offset = ((len & 0x3f) << 8) | data[i + 1];
-      labels.add(_readName(data, offset));
+      if (visited.contains(offset)) break; // cycle guard
+      visited.add(offset);
+      labels.add(_readName(data, offset, visited));
       break;
     }
     i += 1;
+    if (i + len > data.length) break;
     labels.add(String.fromCharCodes(data.sublist(i, i + len)));
     i += len;
   }

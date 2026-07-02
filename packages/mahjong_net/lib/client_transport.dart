@@ -10,22 +10,32 @@ import 'package:mahjong_net/protocol.dart';
 /// the [events] stream.
 class ClientTransport {
   Socket? _socket;
-  final StreamController<ServerEvent> _eventController = StreamController.broadcast();
+  StreamSubscription<String>? _subscription;
+  StreamController<ServerEvent> _eventController = StreamController.broadcast();
 
   /// Stream of [ServerEvent]s received from the host.
   Stream<ServerEvent> get events => _eventController.stream;
 
   /// Whether the transport is connected.
-  bool get isConnected => _socket != null;
+  bool get isConnected => _socket != null && !_eventController.isClosed;
 
   /// Connect to the host at [host]:[port].
   Future<void> connect(String host, int port) async {
-    _socket = await Socket.connect(host, port);
-    _socket!
-        .cast<List<int>>()
-        .transform(const Utf8Decoder())
-        .transform(const LineSplitter())
-        .listen(_onLine, onDone: _onDone, onError: _onError);
+    await _cleanup();
+    _eventController = StreamController.broadcast();
+    try {
+      final socket = await Socket.connect(host, port);
+      _socket = socket;
+      _subscription = socket
+          .cast<List<int>>()
+          .transform(const Utf8Decoder())
+          .transform(const LineSplitter())
+          .listen(_onLine, onDone: _onDone, onError: _onError);
+    } catch (e) {
+      _socket = null;
+      _eventController.addError(e);
+      rethrow;
+    }
   }
 
   /// Send a [ClientAction] to the host.
@@ -38,21 +48,31 @@ class ClientTransport {
     try {
       _eventController.add(decodeServerEvent(line));
     } catch (e) {
-      _eventController.addError(e);
+      if (!_eventController.isClosed) _eventController.addError(e);
     }
   }
 
   void _onDone() {
-    _eventController.close();
+    _socket = null;
+    if (!_eventController.isClosed) _eventController.close();
   }
 
   void _onError(Object e) {
-    _eventController.addError(e);
+    if (!_eventController.isClosed) _eventController.addError(e);
+  }
+
+  Future<void> _cleanup() async {
+    await _subscription?.cancel();
+    _subscription = null;
+    await _socket?.close();
+    _socket = null;
+    if (!_eventController.isClosed) {
+      await _eventController.close();
+    }
   }
 
   /// Disconnect from the host.
   Future<void> close() async {
-    await _socket?.close();
-    _socket = null;
+    await _cleanup();
   }
 }

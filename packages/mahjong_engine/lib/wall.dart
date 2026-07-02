@@ -48,6 +48,10 @@ class Wall {
       tiles[i] = tiles[j];
       tiles[j] = tmp;
     }
+    if (tiles.length < deadWallSize) {
+      throw StateError(
+          'Wall has only ${tiles.length} tiles, need at least $deadWallSize for the dead wall');
+    }
     final dead = tiles.sublist(tiles.length - deadWallSize);
     final live = tiles.sublist(0, tiles.length - deadWallSize);
     return Wall._(live, dead);
@@ -70,7 +74,8 @@ class Wall {
   }
 
   /// Draw one tile from the dead wall (for flower/kong replacement).
-  /// Throws if the dead wall would drop below its minimum reserve.
+  /// The final tile of the dead wall is permanently reserved and never drawn,
+  /// so the wall throws when only 1 tile remains.
   Tile drawDead() {
     if (_dead.length <= 1) {
       throw StateError('Dead wall exhausted');

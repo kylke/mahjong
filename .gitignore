@@ -28,3 +28,29 @@ Thumbs.db
 *.g.dart
 *.freezed.dart
 coverage/
+
+# iOS / macOS
+**/Pods/
+**/.symlinks/
+**/Flutter/ephemeral/
+**/Flutter/flutter_export_environment.sh
+**/*.xcuserstate
+
+# Android
+**/android/.gradle/
+**/android/captures/
+**/android/local.properties
+**/android/key.properties
+
+# Linux / Windows
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist

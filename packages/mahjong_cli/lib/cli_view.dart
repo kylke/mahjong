@@ -72,24 +72,34 @@ class CliView {
     final discarder = view.discarder;
     final buf = StringBuffer();
 
-    buf.writeln('$discarder discarded ${_tileLabel(tile!)}. You can:');
+    if (tile == null) {
+      return 'No discard to claim.\n  s) skip\n> ';
+    }
 
-    if (claims != null && claims.canHu) {
-      buf.writeln('  h) hu');
-    }
-    if (claims != null && claims.canPung) {
-      buf.writeln('  p) pung');
-    }
-    if (claims != null && claims.canKong) {
-      buf.writeln('  g) kong');
-    }
-    if (claims != null && claims.canChow) {
-      for (var i = 0; i < claims.chowMelds.length; i++) {
-        final meld = claims.chowMelds[i];
-        buf.writeln('  c$i) chow (${meld.map(_tileLabel).join(' ')})');
+    buf.writeln('$discarder discarded ${_tileLabel(tile)}. You can:');
+
+    final hasClaims = claims != null &&
+        (claims.canHu || claims.canPung || claims.canKong || claims.canChow);
+    if (!hasClaims) {
+      buf.writeln('  s) skip (no claims available)');
+    } else {
+      if (claims.canHu) {
+        buf.writeln('  h) hu');
       }
+      if (claims.canPung) {
+        buf.writeln('  p) pung');
+      }
+      if (claims.canKong) {
+        buf.writeln('  g) kong');
+      }
+      if (claims.canChow) {
+        for (var i = 0; i < claims.chowMelds.length; i++) {
+          final meld = claims.chowMelds[i];
+          buf.writeln('  c$i) chow (${meld.map(_tileLabel).join(' ')})');
+        }
+      }
+      buf.writeln('  s) skip');
     }
-    buf.writeln('  s) skip');
     buf.write('> ');
     return buf.toString();
   }
@@ -98,14 +108,11 @@ class CliView {
   static String renderKongMenu(List<Tile> concealed) {
     final buf = StringBuffer();
     buf.writeln('Select tile to kong:');
-    final kongable = <Tile>[];
+    final counts = <Tile, int>{};
     for (final t in concealed) {
-      if (kongable.contains(t)) continue;
-      final count = concealed.where((x) => x == t).length;
-      if (count == 4) {
-        kongable.add(t);
-      }
+      counts[t] = (counts[t] ?? 0) + 1;
     }
+    final kongable = counts.entries.where((e) => e.value == 4).map((e) => e.key).toList();
     for (var i = 0; i < kongable.length; i++) {
       buf.writeln('  $i) kong ${_tileLabel(kongable[i])}');
     }

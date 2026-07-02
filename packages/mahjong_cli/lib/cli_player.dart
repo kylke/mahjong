@@ -64,9 +64,9 @@ class CliPlayer implements Player {
       return Discard(sorted[index]);
     }
 
-    // Invalid input: default to discarding first tile.
-    _stdout.writeln('Invalid input. Discarding first tile.');
-    return Discard(view.concealed.first);
+    // Invalid input: re-prompt instead of discarding a random tile.
+    _stdout.writeln('Invalid input. Please try again.');
+    return requestAction(view);
   }
 
   @override
@@ -116,10 +116,16 @@ class CliPlayer implements Player {
     switch (input) {
       case 'h':
         if (claims.canHu) return const Hu();
+        _stdout.writeln('You cannot hu right now.');
+        return const Pass();
       case 'p':
         if (claims.canPung) return ClaimPung(view.lastDiscard!);
+        _stdout.writeln('You cannot pung right now.');
+        return const Pass();
       case 'g':
         if (claims.canKong) return ClaimKong(view.lastDiscard!);
+        _stdout.writeln('You cannot kong right now.');
+        return const Pass();
       case 's':
         return const Pass();
     }

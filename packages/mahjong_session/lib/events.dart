@@ -62,12 +62,15 @@ class HuDeclared extends GameEvent {
   final Seat seat;
   final WinType winType;
   final Seat? discarder;
-  const HuDeclared(this.seat, this.winType, this.discarder);
+  HuDeclared(this.seat, this.winType, this.discarder)
+      : assert(
+            (winType == WinType.dealIn) == (discarder != null),
+            'discarder must be non-null iff winType is dealIn');
   @override String toString() => 'HuDeclared($seat, $winType, discarder=$discarder)';
 }
 
 class HandEnded extends GameEvent {
   final HandResult result;
-  const HandEnded(this.result);
+  HandEnded(this.result);
   @override String toString() => 'HandEnded($result)';
 }

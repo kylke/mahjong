@@ -29,13 +29,18 @@ void main() {
           .transform(const LineSplitter())
           .listen(stderrBuf.add);
 
+      var done = false;
+      proc.exitCode.then((_) => done = true);
+
       // Feed scripted input: always discard tile 0.
       // The session will eventually end in a win or draw.
       // We feed inputs with small delays to let the process process each turn.
       for (var i = 0; i < 200; i++) {
+        if (done) break;
         proc.stdin.writeln('0');
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
+      await proc.stdin.close();
 
       // Wait for the process to exit.
       final exitCode = await proc.exitCode.timeout(
@@ -66,16 +71,25 @@ void main() {
       );
 
       final stdoutBuf = <String>[];
+      final stderrBuf = <String>[];
       proc.stdout
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen(stdoutBuf.add);
+      proc.stderr
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen(stderrBuf.add);
 
       // Feed a mix of discard (0) and skip (s) inputs.
+      var done = false;
+      proc.exitCode.then((_) => done = true);
       for (var i = 0; i < 300; i++) {
+        if (done) break;
         proc.stdin.writeln('0');
         await Future<void>.delayed(const Duration(milliseconds: 30));
       }
+      await proc.stdin.close();
 
       final exitCode = await proc.exitCode.timeout(
         const Duration(seconds: 30),
@@ -88,6 +102,7 @@ void main() {
       expect(exitCode, 0, reason: 'CLI should exit 0');
       final output = stdoutBuf.join('\n');
       expect(output, contains('Game Over'));
+      expect(stderrBuf, isEmpty, reason: 'CLI should not write to stderr');
     });
   });
 }

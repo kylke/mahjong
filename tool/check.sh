@@ -11,6 +11,7 @@
 # Usage:   ./tool/check.sh
 # Exit:    0 if all packages pass, non-zero on first failure.
 set -euo pipefail
+shopt -s nullglob
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -27,6 +28,7 @@ if [ -d "$root/apps" ]; then
     if [ -f "$app/pubspec.yaml" ]; then
       echo "==> app: $(basename "$app")"
       (cd "$app" && dart analyze --fatal-warnings)
+      (cd "$app" && dart test)
     fi
   done
 fi

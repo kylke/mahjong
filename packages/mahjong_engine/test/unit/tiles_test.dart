@@ -10,8 +10,9 @@ void main() {
       expect(Tile.man1 == Tile.man2, isFalse);
     });
 
-    test('hashCode is stable', () {
+    test('hashCode is stable and consistent with equality', () {
       expect(Tile.man5.hashCode, Tile.man5.hashCode);
+      expect(Tile.man5.hashCode, Tile.byId(4).hashCode);
     });
 
     test('playTiles has 34 kinds', () {
@@ -32,6 +33,11 @@ void main() {
       }
     });
 
+    test('byId throws on out-of-range id', () {
+      expect(() => Tile.byId(-1), throwsRangeError);
+      expect(() => Tile.byId(42), throwsRangeError);
+    });
+
     test('byShortName round-trips', () {
       expect(Tile.byShortName('m1'), Tile.man1);
       expect(Tile.byShortName('p9'), Tile.pin9);
@@ -39,6 +45,14 @@ void main() {
       expect(Tile.byShortName('E'), Tile.east);
       expect(Tile.byShortName('中'), Tile.zhong);
       expect(Tile.byShortName('f春'), Tile.spring);
+      expect(Tile.byShortName('s梅'), Tile.plum);
+      expect(Tile.byShortName('s蘭'), Tile.orchid);
+      expect(Tile.byShortName('s菊'), Tile.chrysanthemum);
+      expect(Tile.byShortName('s竹'), Tile.bamboo);
+    });
+
+    test('byShortName throws on unknown name', () {
+      expect(() => Tile.byShortName('xxx'), throwsArgumentError);
     });
 
     test('classification', () {
@@ -60,8 +74,14 @@ void main() {
     });
 
     test('suit and number', () {
+      for (final t in Tile.playTiles.where((t) => t.isSuit)) {
+        expect(t.number, inInclusiveRange(1, 9));
+      }
       expect(Tile.man1.suit, Suit.manzu);
       expect(Tile.man1.number, 1);
+      expect(Tile.pin1.number, 1);
+      expect(Tile.sou1.number, 1);
+      expect(Tile.man9.number, 9);
       expect(Tile.pin5.suit, Suit.pinzu);
       expect(Tile.pin5.number, 5);
       expect(Tile.sou9.suit, Suit.souzu);

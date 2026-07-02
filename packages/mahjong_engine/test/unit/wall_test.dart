@@ -14,7 +14,7 @@ void main() {
     test('same seed → identical draw sequence', () {
       final a = Wall(Rng(42));
       final b = Wall(Rng(42));
-      for (var i = 0; i < 50; i++) {
+      for (var i = 0; i < 128; i++) {
         expect(a.draw(), b.draw());
       }
     });
@@ -23,7 +23,7 @@ void main() {
       final a = Wall(Rng(1));
       final b = Wall(Rng(2));
       var diff = 0;
-      for (var i = 0; i < 50; i++) {
+      for (var i = 0; i < 128; i++) {
         if (a.draw() != b.draw()) diff++;
       }
       expect(diff, greaterThan(0));
@@ -83,6 +83,9 @@ void main() {
         expect(counts[kind], anyOf(equals(1), equals(0)),
             reason: 'Flower $kind may be the reserved dead tile');
       }
+      // Guard against silent changes to the tile kind definitions.
+      expect(Tile.playTiles.length, 34);
+      expect(Tile.flowerTiles.length, 8);
       // Total drawn = 143 (144 minus the reserved last dead tile).
       expect(all.length, 143);
     });

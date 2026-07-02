@@ -1,0 +1,100 @@
+# Code Review Findings — Not Applied
+
+Findings from the static code review that were **not** applied, with reasons.
+Reviewed 2026-07-03 against the actual codebase.
+
+## Findings deliberately not fixed (valid but out of scope / design preference)
+
+### Bot strategy
+- **Unconditional chow claim (no threshold)**: The bot always takes any available
+  chow without comparing against a Pass baseline. This is a strategy quality issue,
+  not a bug. The infinity contamination fix (applied) improves chow selection, but
+  adding a threshold would change bot behavior and break golden replays. Deferred
+  to a future bot-tuning pass.
+
+- **receivedEvents exposed as public mutable List**: Wrapping in
+  `UnmodifiableListView` requires adding `dart:collection` import and changes the
+  test API (tests read `bot.receivedEvents`). Minor encapsulation improvement;
+  deferred to avoid test churn.
+
+### Engine design opinions (would require broader changes)
+- **View fields are mutable lists/maps**: The `View` class exposes mutable
+  `List`/`Map` fields. Wrapping in `List.unmodifiable` would be safe (nothing
+  mutates them post-construction) but adds overhead on every View creation
+  (once per turn per player). Deferred — it's a design improvement, not a bug.
+
+- **allMelds leaks concealed kong tile faces**: `View.allMelds` includes other
+  seats' concealed kongs with full tile data. In real mahjong, concealed kongs
+  should be face-down to opponents. This is a multiplayer information-leakage
+  concern that belongs in Block 5 (host assembly + per-seat view redaction),
+  not in the current single-hand engine. Noted as a known limitation.
+
+- **session.dart re-exports wall.dart (Wall/Rng)**: The barrel exposes engine
+  internals that session consumers shouldn't need. Removing the re-export is
+  clean but could break external imports. Deferred — it's an API surface
+  opinion, not a bug.
+
+- **Player.requestAction has no timeout parameter**: The session `await`s
+  `requestAction` with no timeout. A non-responsive player hangs the session.
+  Adding a `Duration? timeout` parameter to the `Player` interface is a
+  significant API change affecting all implementations (bots, CLI, net).
+  Deferred to Block 5 where the host needs it for remote clients.
+
+- **_broadcast mid-mutation safety**: `_broadcast` calls `Player.notify`
+  synchronously while session state may be partially mutated. This is a real
+  concern but all current `Player` implementations only record events for later
+  processing — none re-enter the session. Documented as a contract requirement
+  rather than enforcing it programmatically.
+
+### Test improvements (style/enhancement, not bugs)
+- **Replace `_eq` helper with `orderedEquals` in claims_test.dart**: Style
+  preference. The existing `_eq` works correctly. Not worth the churn.
+
+- **golden_replay_test.dart fromJson field-level validation**: Adding
+  `requireString` helpers and per-field validation is verbose. The golden
+  fixtures are maintained by us and are stable. The existing direct casts
+  produce adequate error messages for our purposes.
+
+- **_mapEq robustness in ScoreResult**: The current implementation is correct
+  for standard Dart maps. Adding a comment about key subset equivalence is
+  sufficient (applied).
+
+- **wall_test.dart stricter distribution validation**: The current
+  `anyOf(equals(4), equals(3))` check is permissive but sufficient. A stricter
+  "exactly one tile kind is the reserved dead tile" check adds complexity for
+  marginal value.
+
+### Scratch.dart (example file)
+- **Comment clarification on 5 melds + 1 pair**: The example file is a playground.
+  The comment is slightly misleading but the code works. Low priority for an
+  example file. The `decomps.first` guard was applied (the real bug).
+
+### CLI
+- **readLineSync blocking the event loop**: Known limitation, already
+  documented in decisions.md. The CLI is a v1 single-player tool. Changing to
+  async line reading is a significant refactor. Not applicable for v1.
+
+- **Drawn tile marker marks all copies**: The `*` marker is applied to all
+  tiles matching `drawnTile` type. Since identical tiles are indistinguishable,
+  this is cosmetically fine for the CLI — the user knows they drew a tile of
+  that type. Not a real bug.
+
+- **renderDiscardMenu sort contract**: The sort is already consistent between
+  render and caller. Adding a comment was suggested but the code is correct.
+  Low priority documentation.
+
+### Protocol
+- **Full wire protocol validation (try/catch for all casts)**: The reviewer
+  suggests wrapping all `as String`, `as int` casts in validation. For v1
+  over localhost, the num.toInt() fix (applied) covers the real crash risk.
+  Full validation is a Block 5 concern when handling untrusted remote input.
+
+- **_decodeMeld kong variant encoding**: Already documented as a known
+  limitation (B1 from the previous review). Would need engine changes to store
+  `KongVariant` in `Meld`. Not actionable without engine API change.
+
+### HandResult / Events
+- **HandEnded deep immutability (ScoreResult maps)**: ScoreResult's maps are
+  mutable. Making them unmodifiable at construction is a valid improvement but
+  requires changing the ScoreResult constructor. The maps are never mutated
+  in practice. Low priority.

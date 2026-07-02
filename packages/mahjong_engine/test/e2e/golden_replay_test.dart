@@ -132,8 +132,12 @@ class _ExpectedSpec {
 /// Load all golden fixtures from the golden/ directory.
 List<GoldenFixture> _loadGoldens() {
   final dir = Directory('test/e2e/golden');
+  if (!dir.existsSync()) {
+    throw StateError('Golden fixture directory not found: ${dir.path}');
+  }
+  final files = dir.listSync()..sort((a, b) => a.path.compareTo(b.path));
   final fixtures = <GoldenFixture>[];
-  for (final file in dir.listSync()) {
+  for (final file in files) {
     if (file.path.endsWith('.json')) {
       final json =
           jsonDecode(File(file.path).readAsStringSync()) as Map<String, dynamic>;
@@ -145,6 +149,9 @@ List<GoldenFixture> _loadGoldens() {
 
 void main() {
   final fixtures = _loadGoldens();
+  if (fixtures.isEmpty) {
+    throw StateError('No golden fixtures found in test/e2e/golden');
+  }
   final huDetector = const HuDetector();
   const scorer = Scorer(base: 1);
 

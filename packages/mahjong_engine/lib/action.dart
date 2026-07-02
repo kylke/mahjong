@@ -22,6 +22,8 @@ class Draw extends Action {
   const Draw();
   @override String get tag => 'Draw';
   @override String toString() => 'Draw';
+  @override bool operator ==(Object other) => other is Draw;
+  @override int get hashCode => tag.hashCode;
 }
 
 class Discard extends Action {
@@ -38,7 +40,7 @@ class ClaimChow extends Action {
   final Tile tile;
   /// The three tiles forming the chow, including [tile]. In sorted order.
   final List<Tile> meld;
-  ClaimChow(this.tile, List<Tile> meld) : meld = List.unmodifiable(meld);
+  ClaimChow(this.tile, List<Tile> meld) : meld = List.unmodifiable(List.of(meld));
   @override String get tag => 'ClaimChow';
   @override String toString() => 'ClaimChow($tile, $meld)';
   @override bool operator ==(Object other) =>
@@ -96,10 +98,14 @@ class Hu extends Action {
   const Hu();
   @override String get tag => 'Hu';
   @override String toString() => 'Hu';
+  @override bool operator ==(Object other) => other is Hu;
+  @override int get hashCode => tag.hashCode;
 }
 
 class Pass extends Action {
   const Pass();
   @override String get tag => 'Pass';
   @override String toString() => 'Pass';
+  @override bool operator ==(Object other) => other is Pass;
+  @override int get hashCode => tag.hashCode;
 }

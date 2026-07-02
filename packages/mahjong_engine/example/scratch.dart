@@ -53,7 +53,9 @@ void main() {
     winType: WinType.selfDraw,
     lianZhuangTai: 0,
     hand: hand,
-    decomposition: decomps.first,
+    decomposition: decomps.isEmpty
+        ? throw StateError('No winning decompositions found for this hand')
+        : decomps.first,
   );
   final result = scorer.score(ctx);
   print('Score:');

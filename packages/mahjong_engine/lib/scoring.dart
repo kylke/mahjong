@@ -30,6 +30,9 @@ class WinContext {
 /// The score of a winning hand.
 class ScoreResult {
   /// Breakdown of tai by pattern name (e.g. {'自摸': 1, '門清': 1, ...}).
+  ///
+  /// NOTE: [taiBreakdown] reports raw (pre-cap) tai values. [totalTai] is
+  /// post-cap. Consumers should rely on [totalTai], not sum(breakdown.values).
   final Map<String, int> taiBreakdown;
 
   /// Total tai after summing all contributions and applying the 10-tai cap.
@@ -112,15 +115,16 @@ class Scorer {
 
     // Use the provided decomposition, or compute one if omitted.
     final decomp = ctx.decomposition ?? _huDetector.decompositions(hand).firstOrNull;
+    if (decomp == null) {
+      throw StateError('No valid hand decomposition found for winning hand');
+    }
 
     // Collect all triplet tiles from the decomposition (which includes both
     // melded melds and concealed melds — don't double-count by iterating
     // hand.melds separately).
     final tripletTiles = <Tile>[];
-    if (decomp != null) {
-      for (final m in decomp.melds) {
-        if (m.isTriplet) tripletTiles.add(m.tripletTile!);
-      }
+    for (final m in decomp.melds) {
+      if (m.isTriplet) tripletTiles.add(m.tripletTile!);
     }
 
     // --- Per-tile / per-situation tai (from mahjong_rules.md §8.2) --------
@@ -187,6 +191,8 @@ class Scorer {
       var exponent = tai;
       if (payerIsDealer) exponent += 1;
       if (winnerIsDealer) exponent += 1;
+      // winner and payer are always different seats, so both flags
+      // are never simultaneously true; dealerFactor maxes at +1.
       return unit * (1 << exponent);
     }
 
@@ -201,7 +207,9 @@ class Scorer {
         break;
       case WinType.dealIn:
         final discarder = ctx.discarderSeat;
-        if (discarder == null) break;
+        if (discarder == null) {
+          throw StateError('dealIn win requires a discarderSeat');
+        }
         final amount = unitFor(discarder == dealer, winner == dealer);
         payments.update(discarder, (v) => v - amount);
         payments.update(winner, (v) => v + amount);

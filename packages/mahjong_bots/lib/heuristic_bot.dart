@@ -94,19 +94,16 @@ class HeuristicBot implements Player {
 
     // 4. ClaimChow — if it reduces isolation (from previous player only).
     if (claims.canChow) {
-      // Pick the chow meld that leaves the remaining hand most connected
-      // (highest isolation sum = most neighbors = best).
       ClaimChow? bestChow;
       var bestScore = double.negativeInfinity;
       for (final meld in claims.chowMelds) {
-        // Simulate: remove the two held tiles used in the chow.
         final heldCopy = [...view.concealed];
         for (final t in meld) {
           if (t != tile) {
             heldCopy.remove(t);
           }
         }
-        final score = _isolationSum(heldCopy);
+        final score = _chowScore(heldCopy);
         if (score > bestScore) {
           bestScore = score;
           bestChow = ClaimChow(tile, meld);
@@ -133,22 +130,21 @@ class HeuristicBot implements Player {
       throw StateError('Cannot pick discard from empty hand');
     }
 
-    // Count tiles by kind for neighbor lookup.
     final counts = <Tile, int>{};
     for (final t in concealed) {
       counts[t] = (counts[t] ?? 0) + 1;
     }
 
-    var bestTile = concealed.first;
+    final sorted = [...concealed]..sort();
+    var bestTile = sorted.first;
     var bestScore = double.infinity;
 
-    for (final t in concealed) {
+    for (final t in sorted) {
       final score = _isolationScore(t, counts);
       if (score < bestScore) {
         bestScore = score;
         bestTile = t;
       } else if (score == bestScore) {
-        // Tie-break: seeded RNG.
         if (_rng.nextInt(2) == 0) {
           bestTile = t;
         }
@@ -198,18 +194,18 @@ class HeuristicBot implements Player {
     return -1.0;
   }
 
-  /// Sum of isolation scores for all tiles in [concealed]. Used to compare
-  /// chow options (lower = more isolated hand = worse, so we pick the chow
-  /// that results in the lowest sum, meaning we removed the most connected
-  /// tiles).
-  double _isolationSum(List<Tile> concealed) {
+  /// Score for comparing chow options: sum of neighbor counts for suit tiles
+  /// only, ignoring keepers and pairs (which produce infinity in
+  /// [_isolationScore]). Higher = more connected hand = better chow choice.
+  double _chowScore(List<Tile> concealed) {
     final counts = <Tile, int>{};
     for (final t in concealed) {
       counts[t] = (counts[t] ?? 0) + 1;
     }
     var sum = 0.0;
     for (final t in concealed) {
-      sum += _isolationScore(t, counts);
+      final score = _isolationScore(t, counts);
+      if (score.isFinite) sum += score;
     }
     return sum;
   }
