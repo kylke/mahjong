@@ -106,7 +106,7 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 
 ## Test inventory
 
-Current test files and what they cover (132 tests total):
+Current test files and what they cover (133 tests total):
 
 ### `mahjong_engine` (105 tests)
 | File | Type | Tests | What it covers |
@@ -143,10 +143,10 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
 
-### `mahjong_net` (4 tests)
+### `mahjong_net` (5 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
-| `test/e2e/loopback_game_test.dart` | e2e | 4 | Protocol round-trip (View encode/decode, all Action types), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
+| `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
 
 ## CI command
 

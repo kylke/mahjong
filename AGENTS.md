@@ -14,7 +14,7 @@ Read these files **in this order** before writing any code:
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 6):** Rules engine, game session, heuristic bots, CLI, networking transport. 132 tests passing across 5 packages. `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 6):** Rules engine, game session, heuristic bots, CLI, networking transport. 133 tests passing across 5 packages. `dart analyze` clean.
 
 **Not yet implemented (Block 5, app):**
 - Block 5 — `mahjong_host`: host assembly (bots + local human + net humans)

@@ -10,11 +10,11 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 12 tests |
 | 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 6 tests |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
-| 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 4 tests |
+| 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 5 tests |
 | 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Not started |
 | — | `apps/mahjong_app` | Flutter app skeleton | Not started |
 
-**132 tests passing**, `dart analyze` clean across all packages.
+**133 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 

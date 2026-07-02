@@ -16,6 +16,9 @@
 - No unit tests for bot internal heuristic logic (e2e only)
 - `HostServer.start` binds to `127.0.0.1` (loopback only) — needs `0.0.0.0` for LAN hosting in Block 5
 - mDNS advertiser uses `127.0.0.1` in A records — needs the device's LAN IP for real LAN discovery
+- mDNS advertiser and browser both bind to port 5353 — can't run on same machine without reuseAddress
+- `_decodeMeld` can't distinguish added kong (加槓) from melded kong (大明槓) — `Meld` stores only `concealed` bool, not `KongVariant`. Doesn't affect scoring or gameplay.
+- `ViewEvent`/`GameEventMessage` have no `==` — `View` and `GameEvent` lack value equality. Tests use field-by-field comparison.
 - Runtime invariant assertions in `GameSession` (`_assertEffectiveSize`) catch tile-count bugs automatically during every test
 
 Locked decisions are settled. Open questions need an answer before the relevant block ships. Deferred items are intentionally out of v1.
@@ -91,3 +94,4 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-07-01 | Doc audit for AI onboarding: created `AGENTS.md` (AI entry point), created root `README.md`, fixed stale conventions (git initialized, branch/commit guidance, regen_goldens status), added current-status section to decisions.md, cleaned up TODO file, added setup instructions (`dart pub get`) to docs. |
 | 2026-07-02 | Block 4 (Networking Transport) implemented: `mahjong_net` package with `protocol.dart` (newline-delimited JSON for ServerEvent/ClientAction), `host_server.dart` (TCP server with per-seat connection management + buffered action completer), `client_transport.dart` (TCP client), `mdns.dart` (hand-rolled UDP mDNS advertiser/browser, zero deps). Q9 resolved: hand-roll mDNS. 4 e2e tests (protocol round-trip, loopback TCP, full hand over loopback). 132 tests total passing. |
 | 2026-07-02 | Doc review after Block 4: fixed 11 discrepancies — protocol API (two encode functions not one generic), HostServer (onConnection stream not ServerEvent stream, no events getter), bind address (127.0.0.1 not [::]), e2e test description (RemotePlayer/_FirstTileDiscarderBot not FakeClient/HeuristicBot), tile serialization (shortName only not id), architecture net layout (added barrel), conventions net boundary (added barrel + deps), Block 5 NetClientPlayer (wraps HostServer not ClientTransport), Block 5 LocalHumanPlayer (specify callback signatures), decisions known limitations (added HostServer bind + mDNS A record + invariant assertions). |
+| 2026-07-02 | Block 4 static code review: B1 _decodeMeld can't distinguish added vs melded kong (Meld stores only concealed bool — documented, doesn't affect scoring), B2 ViewEvent/GameEventMessage == broken (View/GameEvent lack value equality — removed ==, tests use field comparison), B3 MdnsAdvertiser sent two concatenated DNS packets (merged into single message with ANCOUNT=2). Added meld round-trip test (6 meld types). 133 tests total passing. |
