@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:mahjong_engine/action.dart';
+import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/hu.dart';
 import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
@@ -77,6 +78,40 @@ void main() {
         expect(decoded, isA<ActionMessage>());
         expect((decoded as ActionMessage).action, action);
       }
+    });
+
+    test('protocol round-trip: meld encode/decode via View', () {
+      final melds = <Meld>[
+        Meld.chow([Tile.man1, Tile.man2, Tile.man3]),
+        Meld.pung(Tile.zhong, concealed: false),
+        Meld.pung(Tile.east, concealed: true),
+        Meld.kong(Tile.fa, KongVariant.concealed),
+        Meld.kong(Tile.bai, KongVariant.melded),
+        Meld.kong(Tile.north, KongVariant.added),
+      ];
+
+      final view = View(
+        seat: Seat.east,
+        concealed: [Tile.man5, Tile.man6],
+        melds: melds,
+        flowers: [],
+        discards: {Seat.east: [], Seat.south: [], Seat.west: [], Seat.north: []},
+        allMelds: {Seat.east: melds, Seat.south: [], Seat.west: [], Seat.north: []},
+        wallRemaining: 50,
+        currentTurn: Seat.east,
+      );
+
+      final encoded = encode(ViewEvent(view));
+      final decoded = decodeServerEvent(encoded) as ViewEvent;
+      final dv = decoded.view;
+
+      expect(dv.melds.length, melds.length);
+      for (var i = 0; i < melds.length; i++) {
+        expect(dv.melds[i].kind, melds[i].kind, reason: 'kind mismatch at $i');
+        expect(dv.melds[i].concealed, melds[i].concealed, reason: 'concealed mismatch at $i');
+        expect(dv.melds[i].tiles, melds[i].tiles, reason: 'tiles mismatch at $i');
+      }
+      expect(dv.allMelds[Seat.east]!.length, melds.length);
     });
 
     test('HostServer + ClientTransport over loopback TCP', () async {

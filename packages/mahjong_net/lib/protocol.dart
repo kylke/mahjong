@@ -43,11 +43,6 @@ class ViewEvent extends ServerEvent {
   String get type => 'view';
   @override
   Map<String, dynamic> toJson() => {'type': type, 'view': _encodeView(view)};
-
-  @override
-  bool operator ==(Object other) => other is ViewEvent && view == other.view;
-  @override
-  int get hashCode => Object.hash(type, view);
 }
 
 class GameEventMessage extends ServerEvent {
@@ -58,11 +53,6 @@ class GameEventMessage extends ServerEvent {
   String get type => 'event';
   @override
   Map<String, dynamic> toJson() => {'type': type, 'event': _encodeGameEvent(event)};
-
-  @override
-  bool operator ==(Object other) => other is GameEventMessage && event == other.event;
-  @override
-  int get hashCode => Object.hash(type, event);
 }
 
 class ResultEvent extends ServerEvent {
@@ -121,7 +111,7 @@ class ActionMessage extends ClientAction {
   int get hashCode => Object.hash(type, action);
 }
 
-// ---- Encode / decode ------------------------------------------------------
+// ---- Encode / decode (public for testing) --------------------------------
 
 String encode(ServerEvent event) => jsonEncode(event.toJson());
 String encodeClientAction(ClientAction action) => jsonEncode(action.toJson());
@@ -178,6 +168,10 @@ Meld _decodeMeld(Map<String, dynamic> json) {
     case MeldKind.pung:
       return Meld.pung(tiles.first, concealed: concealed);
     case MeldKind.kong:
+      // Meld stores only concealed bool, not KongVariant. An added kong
+      // (加槓) and a melded kong (大明槓) both have concealed=false and
+      // are indistinguishable after construction. We decode as melded
+      // since the distinction doesn't affect scoring or gameplay.
       final variant = concealed ? KongVariant.concealed : KongVariant.melded;
       return Meld.kong(tiles.first, variant);
   }

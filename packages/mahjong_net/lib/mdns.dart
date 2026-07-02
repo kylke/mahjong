@@ -40,12 +40,8 @@ class MdnsAdvertiser {
 
   void _sendResponse() {
     if (_socket == null) return;
-    final name = _serviceName;
-    final port = _port;
-
-    final srv = _encodeSrvRecord(name, port);
-    final a = _encodeARecord(name);
-    _socket!.send(Uint8List.fromList([...srv, ...a]),
+    final packet = _encodeServiceResponse(_serviceName, _port);
+    _socket!.send(Uint8List.fromList(packet),
         InternetAddress(_mdnsAddress), _mdnsPort);
   }
 
@@ -141,11 +137,12 @@ List<int> _encodePtrQuery(String serviceName) {
   return buf;
 }
 
-List<int> _encodeSrvRecord(String serviceName, int port) {
+List<int> _encodeServiceResponse(String serviceName, int port) {
   final buf = <int>[];
-  // Header: response, 1 answer
-  buf.addAll([0, 0, 0x84, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
-  // Answer: SRV record
+  // Header: response (AA=1), 2 answers (SRV + A)
+  buf.addAll([0, 0, 0x84, 0, 0, 2, 0, 0, 0, 0, 0, 0]);
+
+  // Answer 1: SRV record for serviceName
   _encodeName(buf, serviceName);
   buf.addAll([0, 33]); // type SRV
   buf.addAll([0, 1]); // class IN
@@ -156,14 +153,8 @@ List<int> _encodeSrvRecord(String serviceName, int port) {
   _encodeName(srvData, 'mahjong-host.local');
   buf.addAll([(srvData.length >> 8) & 0xff, srvData.length & 0xff]);
   buf.addAll(srvData);
-  return buf;
-}
 
-List<int> _encodeARecord(String serviceName) {
-  final buf = <int>[];
-  // Header: response, 1 answer
-  buf.addAll([0, 0, 0x84, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
-  // Answer: A record for mahjong-host.local
+  // Answer 2: A record for mahjong-host.local
   _encodeName(buf, 'mahjong-host.local');
   buf.addAll([0, 1]); // type A
   buf.addAll([0, 1]); // class IN
@@ -171,6 +162,7 @@ List<int> _encodeARecord(String serviceName) {
   buf.addAll([0, 4]); // RDLENGTH 4
   // Use 127.0.0.1 for loopback testing; real usage would use the device's LAN IP.
   buf.addAll([127, 0, 0, 1]);
+
   return buf;
 }
 
