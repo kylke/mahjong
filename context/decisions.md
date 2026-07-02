@@ -1,24 +1,32 @@
 # Decisions Log
 
-## Current status (2026-07-02)
+## Current status (2026-07-03)
 
-**Done:** Blocks 1, 2, 3, 4, 6 — rules engine, game session, heuristic bots, CLI, networking transport. 132 tests passing across 5 packages. `dart analyze` clean. Git repo on `main`.
+**Done:** Blocks 1, 2, 3, 4, 6 — rules engine, game session, heuristic bots, CLI, networking transport. 136 tests passing across 5 packages. `dart analyze` clean. Git repo on `main`.
 
 **Next:** Block 5 — `mahjong_host` (host assembly: bots + local human + net humans). The package does not exist yet; see `blocks.md` § Block 5 for the spec.
 
-**Open questions needing answers before Block 4/5:** Q5 (robbing kong scope — default: added kong only), Q8 (no late-join in v1 — confirmed), Q9 (mDNS package choice — default: published package behind interface).
+**Open questions needing answers before Block 4/5:** Q5 (robbing kong scope — default: added kong only), Q8 (no late-join in v1 — confirmed), Q9 (mDNS package choice — resolved: hand-roll).
 
 **Known limitations (from code reviews):**
 - Sequential claim asking (not simultaneous) — known, documented in `_resolveClaims` comment
 - `HeuristicBot.receivedEvents` grows unbounded — fine for single-hand, clear when Block 5 reuses bots
+- `HeuristicBot.receivedEvents` is a public mutable list — minor encapsulation gap, deferred to avoid test churn
 - `CliPlayer` uses `readLineSync` (blocking) — acceptable for v1 CLI
 - No fuzz tests yet (described in `testing.md` but not implemented)
 - No unit tests for bot internal heuristic logic (e2e only)
 - `HostServer.start` binds to `127.0.0.1` (loopback only) — needs `0.0.0.0` for LAN hosting in Block 5
 - mDNS advertiser uses `127.0.0.1` in A records — needs the device's LAN IP for real LAN discovery
-- mDNS advertiser and browser both bind to port 5353 — can't run on same machine without reuseAddress
 - `_decodeMeld` can't distinguish added kong (加槓) from melded kong (大明槓) — `Meld` stores only `concealed` bool, not `KongVariant`. Doesn't affect scoring or gameplay.
 - `ViewEvent`/`GameEventMessage` have no `==` — `View` and `GameEvent` lack value equality. Tests use field-by-field comparison.
+- `View` fields are mutable lists/maps — nothing mutates them post-construction, but not defensively wrapped. Design improvement, not a bug.
+- `View.allMelds` includes other seats' concealed kongs with full tile data — multiplayer information-leakage concern for Block 5 (per-seat view redaction).
+- `session.dart` re-exports `wall.dart` (`Wall`/`Rng`) — API surface wider than needed, deferred.
+- `Player.requestAction` has no timeout parameter — a non-responsive player hangs the session. Deferred to Block 5.
+- `_broadcast` calls `Player.notify` synchronously while session state may be partially mutated — all current implementations only record events, none re-enter the session. Documented as a contract requirement.
+- `ScoreResult` maps (`taiBreakdown`, `payments`) are mutable — never mutated in practice, but shared by reference in `HandEnded` events. Low priority.
+- Bot chow claiming has no threshold — always takes any available chow without comparing against a Pass baseline. Strategy quality issue, not a bug. Deferred to bot-tuning pass.
+- Wire protocol uses direct casts (`as String`, `as int`) without full validation — adequate for v1 localhost; full validation is a Block 5 concern for untrusted remote input.
 - Runtime invariant assertions in `GameSession` (`_assertEffectiveSize`) catch tile-count bugs automatically during every test
 
 Locked decisions are settled. Open questions need an answer before the relevant block ships. Deferred items are intentionally out of v1.
@@ -95,3 +103,4 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-07-02 | Block 4 (Networking Transport) implemented: `mahjong_net` package with `protocol.dart` (newline-delimited JSON for ServerEvent/ClientAction), `host_server.dart` (TCP server with per-seat connection management + buffered action completer), `client_transport.dart` (TCP client), `mdns.dart` (hand-rolled UDP mDNS advertiser/browser, zero deps). Q9 resolved: hand-roll mDNS. 4 e2e tests (protocol round-trip, loopback TCP, full hand over loopback). 132 tests total passing. |
 | 2026-07-02 | Doc review after Block 4: fixed 11 discrepancies — protocol API (two encode functions not one generic), HostServer (onConnection stream not ServerEvent stream, no events getter), bind address (127.0.0.1 not [::]), e2e test description (RemotePlayer/_FirstTileDiscarderBot not FakeClient/HeuristicBot), tile serialization (shortName only not id), architecture net layout (added barrel), conventions net boundary (added barrel + deps), Block 5 NetClientPlayer (wraps HostServer not ClientTransport), Block 5 LocalHumanPlayer (specify callback signatures), decisions known limitations (added HostServer bind + mDNS A record + invariant assertions). |
 | 2026-07-02 | Block 4 static code review: B1 _decodeMeld can't distinguish added vs melded kong (Meld stores only concealed bool — documented, doesn't affect scoring), B2 ViewEvent/GameEventMessage == broken (View/GameEvent lack value equality — removed ==, tests use field comparison), B3 MdnsAdvertiser sent two concatenated DNS packets (merged into single message with ANCOUNT=2). Added meld round-trip test (6 meld types). 133 tests total passing. |
+| 2026-07-03 | Comprehensive static code review (all packages): fixed critical bugs — ClaimKong missing `_skipDraw=true` (double-draw), bot infinity contamination in chow selection (`_isolationSum` returned infinity for any hand with a pair, making all chow comparisons meaningless — replaced with `_chowScore`), client_transport socket leak on reconnect + isConnected stale + close() didn't cancel subscription, host_server concurrent nextAction stranded completer + no disconnected flag + assignSeat leaked old socket, mDNS missing PTR record + no SO_REUSEADDR + no cycle guard in _readName + no bounds checks, protocol `.cast<String,int>()` crashed on JSON doubles, scoring null decomposition + null discarder silently produced wrong results. Engine: defensive copies in ClaimChow + Hand constructor, Draw/Hu/Pass ==/hashCode, removePung concealed guard, hu.dart chow suit boundary check, wall tile count assertion, tiles.dart Season/Flower comment fix. CLI: try/catch, payments safe, bot seeds from main seed, seed validation, claim menu null guard, kong O(n), invalid input re-prompt, unavailable claim messages. Tests: golden sort/exists, action equality/toString for all types, seat previous complete, tiles byShortName seasons + byId range + hashCode consistency + suit boundaries, wall full 128-draw determinism + tile kind guards, four_bots multi-seed invariants, hu_test comment cleanup, scoring_test title fix + stale comment fix, cli_piped break on exit + stdin close + stderr capture. Tooling: check.sh nullglob + apps dart test, .gitignore Flutter/secrets, scripted_player defensive copy, HandResult assertions, HuDeclared assertion, scratch.dart guard. 136 tests total passing. |

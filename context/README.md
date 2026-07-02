@@ -28,6 +28,7 @@ A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and
 - **Testing strategy**: [`testing.md`](./testing.md) — golden-replay approach, fixtures, CI commands.
 - **Conventions**: [`conventions.md`](./conventions.md) — naming, RNG/determinism, action vocabulary, code style.
 - **Decisions log**: [`decisions.md`](./decisions.md) — locked choices + open questions.
+- **Review findings not applied**: [`review_not_applied.md`](./review_not_applied.md) — code review findings deliberately not fixed, with reasons.
 
 ## Non-goals (v1)
 
@@ -59,4 +60,4 @@ for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 
 ## Current status
 
-Blocks 1, 2, 3, 6 are done (rules engine, game session, bots, CLI — 125 tests passing). Blocks 4 (networking) and 5 (host assembly) are next. See [`decisions.md`](./decisions.md) § "Current status" for details.
+Blocks 1, 2, 3, 4, 6 are done (rules engine, game session, bots, CLI, networking transport — 136 tests passing). Block 5 (host assembly) and the Flutter app skeleton are next. See [`decisions.md`](./decisions.md) § "Current status" for details.

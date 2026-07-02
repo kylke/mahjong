@@ -33,17 +33,15 @@ Defined in `mahjong_engine` and re-exported by upper layers. Do **not** define p
 
 ```dart
 sealed class Action {}
-class Draw extends Action {}
+class Draw extends Action {}          // has == / hashCode
 class Discard extends Action { final Tile tile; }
-class ClaimChow extends Action { final Tile tile; final List<Tile> meld; }
+class ClaimChow extends Action { final Tile tile; final List<Tile> meld; }  // defensive copy of meld
 class ClaimPung extends Action { final Tile tile; }
 class ClaimKong extends Action { final Tile tile; }    // from discard (大明槓)
 class DeclareKong extends Action { final Tile tile; }  // from own hand (暗槓)
 class AddKong extends Action { final Tile tile; }      // 加槓 (pung → kong)
-class Hu extends Action {}
-class Pass extends Action {}
-
-enum KongVariant { concealed, melded, added }   // 暗槓 大明槓 加槓
+class Hu extends Action {}             // has == / hashCode
+class Pass extends Action {}           // has == / hashCode
 ```
 
 `KongVariant` is used when constructing a `Meld.kong(tile, variant)`. The action classes themselves don't carry the variant — the engine infers it from context (concealed kong → `DeclareKong`, discard claim → `ClaimKong`, pung promotion → `AddKong`).

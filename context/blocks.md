@@ -186,9 +186,10 @@ Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clien
   - Service type: `_mahjong._tcp`
 
 ### E2E test
-`test/e2e/loopback_game_test.dart` (4 tests):
+`test/e2e/loopback_game_test.dart` (5 tests):
 - Protocol round-trip: encode/decode a `View` with all fields, assert equality.
 - Protocol round-trip: encode/decode all 9 `Action` types, assert equality.
+- Protocol round-trip: encode/decode 6 `Meld` types (chow, concealed pung, exposed pung, concealed kong, melded kong, added kong) via View serialization.
 - Loopback TCP: `HostServer` + `ClientTransport` send/receive `RejectedEvent`.
 - Full hand over loopback: 1 local bot (`_FirstTileDiscarderBot` for east) + 3 remote `RemotePlayer` adapters (south/west/north). `RemotePlayer` sends `ViewEvent` to the client via `HostServer.sendTo`, awaits the client's action via `HostServer.actionFor`. The client side (in `ClientTransport`'s event listener) decides an action and sends it back. Assert:
   - All clients received `GameEventMessage`s for every `GameEvent`.

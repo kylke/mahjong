@@ -106,20 +106,20 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 
 ## Test inventory
 
-Current test files and what they cover (133 tests total):
+Current test files and what they cover (136 tests total):
 
-### `mahjong_engine` (105 tests)
+### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
-| `test/unit/tiles_test.dart` | unit | 15 | Tile equality, classification, suit/number, seat matching, flower matching (spring/summer/autumn/winter + plum/orchid/bamboo/chrysanthemum), byId/byShortName |
-| `test/unit/seat_test.dart` | unit | 3 | Seat.next, Seat.previous, counter-clockwise order |
-| `test/unit/wall_test.dart` | unit | 9 | Wall construction, seeded shuffle, draw/drawDead, exhaustion, tile counts, Rng determinism |
-| `test/unit/action_test.dart` | unit | 3 | Action tags, Discard/ClaimChow equality, toString |
-| `test/unit/hand_test.dart` | unit | 12 | Meld construction (chow/pung/kong), Pair, Hand add/remove/effectiveSize/isConcealed/copy/removePung |
-| `test/unit/claims_test.dart` | unit | 14 | claimsFor pung/kong/chow/boundary, canHu with HuDetector, canDeclareKong, canAddKong |
-| `test/unit/hu_test.dart` | unit | 12 | Winning hand detection, melded+pung, too many melds, all-pungs, multi-decomp, 2-kong hands, effectiveSize invariants |
-| `test/unit/scoring_test.dart` | unit | 37 | Self-draw/deal-in tai, flowers (matching/non-matching/season), seat-wind pung, dragon pung, 連莊, 10-tai cap (over + exact boundary), payments (all dealer combos), conservation |
-| `test/e2e/golden_replay_test.dart` | e2e | 4 | Auto-discovers golden JSON files, constructs hands, runs hu+scoring, asserts breakdown/payments/conservation |
+| `test/unit/tiles_test.dart` | unit | 19 | Tile equality, hashCode consistency, classification, suit/number (all suit tiles + boundaries), seat matching, flower matching (spring/summer/autumn/winter + plum/orchid/bamboo/chrysanthemum), byId round-trip + out-of-range, byShortName round-trip (incl. seasons) + unknown name |
+| `test/unit/seat_test.dart` | unit | 3 | Seat.next, Seat.previous (all 4 seats), counter-clockwise order |
+| `test/unit/wall_test.dart` | unit | 10 | Wall construction, seeded shuffle (full 128-draw determinism), different seeds diverge, draw/drawDead, exhaustion, tile counts (with tile kind length guards), Rng determinism |
+| `test/unit/action_test.dart` | unit | 6 | Action tags (explicit values), tile-based action equality (ClaimPung/ClaimKong/DeclareKong/AddKong + cross-type), ClaimChow equality (positive + negative + length-mismatch), tagless action equality (Draw/Hu/Pass + cross-type), toString for all 9 action types |
+| `test/unit/hand_test.dart` | unit | 15 | Meld construction (chow/pung/kong), Pair, Hand add/remove/effectiveSize/isConcealed/copy/removePung |
+| `test/unit/claims_test.dart` | unit | 19 | claimsFor pung/kong/chow/boundary, canHu with HuDetector, canDeclareKong, canAddKong |
+| `test/unit/hu_test.dart` | unit | 13 | Winning hand detection, melded+pung, too many melds, all-pungs, multi-decomp, 2-kong hands, effectiveSize invariants (after-draw + winning) |
+| `test/unit/scoring_test.dart` | unit | 22 | Self-draw/deal-in tai, flowers (matching/non-matching/season), seat-wind pung, dragon pung, 連莊, 10-tai cap (over + exact boundary), payments (all dealer combos), conservation, ScoreResult equality |
+| `test/e2e/golden_replay_test.dart` | e2e | 5 | Auto-discovers golden JSON files (sorted, dir-exists guard, empty guard), constructs hands, runs hu+scoring, asserts breakdown/payments/conservation |
 
 Golden fixtures (4 files in `test/e2e/golden/`):
 - `hand_basic_selfdraw.json` — concealed self-draw win with 中 pung
@@ -131,12 +131,12 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/scripted_hand_test.dart` | e2e | 12 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, claimant doesn't draw after pung, invalid claim throws, flower replacement, wall exhaustion |
-| `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (exists for future scripted-replay tests; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
+| `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
-### `mahjong_bots` (6 tests)
+### `mahjong_bots` (5 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
-| `test/e2e/four_bots_test.dart` | e2e | 6 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0, tai ≤ 10, different seeds, stress (5 games) |
+| `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
 
 ### `mahjong_cli` (2 tests)
 | File | Type | Tests | What it covers |

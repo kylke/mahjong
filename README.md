@@ -6,15 +6,15 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 
 | Block | Package | Description | Status |
 |---|---|---|---|
-| 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer | Done — 105 tests |
+| 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer | Done — 112 tests |
 | 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 12 tests |
-| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 6 tests |
+| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 5 tests |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
 | 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 5 tests |
 | 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Not started |
 | — | `apps/mahjong_app` | Flutter app skeleton | Not started |
 
-**133 tests passing**, `dart analyze` clean across all packages.
+**136 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 
