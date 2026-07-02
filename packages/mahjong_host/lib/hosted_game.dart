@@ -44,7 +44,7 @@ class HostedGame {
   HostedGame({
     required Map<Seat, SeatConfig> seats,
     this.hostServer,
-  }) : _seats = seats;
+  }) : _seats = Map.of(seats);
 
   List<Player> _buildPlayers() {
     final players = <Player>[];

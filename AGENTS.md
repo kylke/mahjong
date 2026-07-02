@@ -14,13 +14,12 @@ Read these files **in this order** before writing any code:
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 6):** Rules engine, game session, heuristic bots, CLI, networking transport. 136 tests passing across 5 packages. `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 5, 6):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly. 145 tests passing across 6 packages. `dart analyze` clean.
 
-**Not yet implemented (Block 5, app):**
-- Block 5 — `mahjong_host`: host assembly (bots + local human + net humans)
+**Not yet implemented:**
 - Flutter app skeleton — `apps/mahjong_app/`
 
-The packages `mahjong_host` and `apps/mahjong_app/` do **not exist yet**. Their specs in `blocks.md` describe what to create.
+The `apps/mahjong_app/` directory does **not exist yet**. Its spec in `blocks.md` describes what to create.
 
 ## Setup
 
@@ -41,6 +40,7 @@ cd packages/mahjong_session && dart test
 cd packages/mahjong_bots && dart test
 cd packages/mahjong_cli && dart test
 cd packages/mahjong_net && dart test
+cd packages/mahjong_host && dart test
 
 # Unit tests only (fast)
 cd packages/mahjong_engine && dart test test/unit/
@@ -71,7 +71,8 @@ You are East (莊家/dealer), playing against 3 heuristic bots. Type a number to
 
 ## Before committing
 
-1. Run `./tool/check.sh` — must pass with zero warnings.
-2. Commit message style: `block-N: description` or `fix: description`.
-3. Never commit secrets, credentials, or `.env` files.
-4. `pubspec.lock` files **are** checked in — don't delete or regenerate them.
+1. **Run a code review** — before any commit, review all changed files for bugs, edge cases, and design issues. Fix findings that make sense. Document findings deliberately not fixed in [`context/review_not_applied.md`](./context/review_not_applied.md) with reasons.
+2. Run `./tool/check.sh` — must pass with zero warnings.
+3. Commit message style: `block-N: description` or `fix: description`.
+4. Never commit secrets, credentials, or `.env` files.
+5. `pubspec.lock` files **are** checked in — don't delete or regenerate them.

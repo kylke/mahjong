@@ -202,9 +202,7 @@ Real `HostServer` + real `ClientTransport` over real loopback TCP, real JSON ser
 
 ---
 
-## Block 5 — Host Assembly (`mahjong_host`)
-
-> **Not yet implemented.** The `mahjong_host` package does not exist yet. Create it from scratch: `packages/mahjong_host/` with `pubspec.yaml`, `analysis_options.yaml`, `lib/`, `test/e2e/`.
+## Block 5 — Host Assembly (`mahjong_host`)  [done]
 
 ### Responsibility
 Glue layer. A host device fills 4 seats with a mix of: local bots (`HeuristicBot`), a local human (`LocalHumanPlayer`), and remote humans (`NetClientPlayer` over `HostServer`). Run a full hand.

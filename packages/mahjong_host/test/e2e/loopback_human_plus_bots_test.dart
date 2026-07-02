@@ -5,7 +5,6 @@ import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/hu.dart';
 import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
-import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_host/hosted_game.dart';
 import 'package:mahjong_net/client_transport.dart';
 import 'package:mahjong_net/host_server.dart';
@@ -43,7 +42,6 @@ void main() {
     test('payments sum to zero and tai ≤ 10 when someone wins', () async {
       for (final seed in [42, 100, 999]) {
         final harness = await _LoopbackHarness.create();
-        addTearDown(harness.dispose);
 
         final game = HostedGame(seats: {
           Seat.east: BotSeat(seed + 1),
@@ -64,6 +62,8 @@ void main() {
           expect(result.scoreResult!.totalTai, lessThanOrEqualTo(10),
               reason: 'Tai must be capped at 10 (seed $seed)');
         }
+
+        await harness.dispose();
       }
     });
 
@@ -155,7 +155,11 @@ class _LoopbackHarness {
     final connSub = host.onConnection.listen(sockets.add);
     final client = ClientTransport();
     await client.connect('127.0.0.1', host.port);
+    var waitAttempts = 0;
     while (sockets.isEmpty) {
+      if (waitAttempts++ > 500) {
+        throw TimeoutException('Connection was not accepted within 5s');
+      }
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     host.assignSeat(Seat.south, sockets.first);

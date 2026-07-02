@@ -106,7 +106,7 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 
 ## Test inventory
 
-Current test files and what they cover (136 tests total):
+Current test files and what they cover (145 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -147,6 +147,12 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
+
+### `mahjong_host` (9 tests)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/e2e/human_plus_bots_test.dart` | e2e | 4 | In-process 1 scripted human (LocalHumanPlayer) + 3 bots — terminates, payments sum to 0 + tai ≤ 10 across 3 seeds, human receives HandStarted/HandEnded events, determinism |
+| `test/e2e/loopback_human_plus_bots_test.dart` | e2e | 5 | 1 remote human over TCP (NetClientPlayer) + 3 bots — terminates, payments/tai across 3 seeds, client receives ViewEvents + GameEventMessages, throws if RemoteHumanSeat has no HostServer, throws if no connected client |
 
 ## CI command
 

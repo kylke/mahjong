@@ -91,8 +91,9 @@ mahjong/
     mahjong_host/                     Block 5
       lib/
         hosted_game.dart
-        net_client_player.dart        adapts ClientTransport → Player
-        local_human_player.dart       adapts a local controller → Player
+        net_client_player.dart        adapts HostServer → Player
+        local_human_player.dart       adapts callbacks → Player
+        mahjong_host.dart              barrel export
       test/e2e/...
       pubspec.yaml
     mahjong_cli/                      Block 6

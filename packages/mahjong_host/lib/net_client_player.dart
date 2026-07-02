@@ -34,7 +34,11 @@ class NetClientPlayer implements Player {
       onTimeout: () => throw TimeoutException(
           'Client $seat did not respond to requestAction within $_timeout'),
     );
-    return (clientAction as ActionMessage).action;
+    if (clientAction is ActionMessage) {
+      return clientAction.action;
+    }
+    throw StateError(
+        'Client $seat sent unexpected message: $clientAction');
   }
 
   @override
