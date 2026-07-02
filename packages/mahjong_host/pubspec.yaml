@@ -1,0 +1,20 @@
+name: mahjong_host
+description: Host assembly for Taiwanese Mahjong (Block 5).
+publish: none
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  mahjong_engine:
+    path: ../mahjong_engine
+  mahjong_session:
+    path: ../mahjong_session
+  mahjong_bots:
+    path: ../mahjong_bots
+  mahjong_net:
+    path: ../mahjong_net
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0

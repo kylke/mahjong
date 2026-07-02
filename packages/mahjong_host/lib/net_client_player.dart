@@ -1,0 +1,44 @@
+import 'dart:async';
+
+import 'package:mahjong_engine/action.dart';
+import 'package:mahjong_engine/seat.dart';
+import 'package:mahjong_net/host_server.dart';
+import 'package:mahjong_net/protocol.dart';
+import 'package:mahjong_session/events.dart';
+import 'package:mahjong_session/player.dart';
+import 'package:mahjong_session/view.dart';
+
+/// Host-side [Player] adapter that bridges a remote client over [HostServer].
+///
+/// `requestAction(view)` sends a [ViewEvent] to the remote client via
+/// [HostServer.sendTo] and awaits the client's [Action] via
+/// [HostServer.actionFor]. `notify(event)` sends a [GameEventMessage] via
+/// [HostServer.sendTo].
+///
+/// The remote client must be connected and assigned to [seat] on the
+/// [HostServer] before this adapter is used.
+class NetClientPlayer implements Player {
+  @override
+  final Seat seat;
+  final HostServer _host;
+  final Duration _timeout;
+
+  NetClientPlayer(this.seat, this._host, {Duration? timeout})
+      : _timeout = timeout ?? const Duration(seconds: 30);
+
+  @override
+  Future<Action> requestAction(View view) async {
+    _host.sendTo(seat, ViewEvent(view));
+    final clientAction = await _host.actionFor(seat).timeout(
+      _timeout,
+      onTimeout: () => throw TimeoutException(
+          'Client $seat did not respond to requestAction within $_timeout'),
+    );
+    return (clientAction as ActionMessage).action;
+  }
+
+  @override
+  void notify(GameEvent event) {
+    _host.sendTo(seat, GameEventMessage(event));
+  }
+}
