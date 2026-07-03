@@ -8,12 +8,18 @@
 │   ├─ LocalGameController   (in-process: vs bots / hot-seat)│
 │   └─ LanClientController   (connects to a LAN host)       │
 ├──────────────────────────────────────────────────────────┤
+│  Block 9: CLI Host Mode (mahjong_cli + mahjong_host)     │
+│   hosts networked games: local human + remote + bots     │
+├──────────────────────────────────────────────────────────┤
+│  Block 8: CLI Client Mode (mahjong_cli + mahjong_net)    │
+│   connects to a LAN host, plays interactively via stdin  │
+├──────────────────────────────────────────────────────────┤
 │  Block 5: HostedGame assembly                            │
 │   mixes bots + local human + net humans into one session │
 ├──────────────────────────────────────────────────────────┤
-│  Block 4: Networking Transport (mahjong_net)             │
-│   ├─ HostServer   (TCP + mDNS advertise)                 │
-│   └─ ClientTransport                                     │
+│  Block 4+7: Networking Transport (mahjong_net)           │
+│   ├─ HostServer   (TCP + mDNS advertise, 0.0.0.0 bind)   │
+│   └─ ClientTransport + mDNS browse                       │
 ├──────────────────────────────────────────────────────────┤
 │  Block 3: Bot Players (mahjong_bots)                     │
 │   implements Player interface; heuristic AI              │
@@ -78,15 +84,17 @@ mahjong/
       test/
         e2e/four_bots_test.dart
       pubspec.yaml
-    mahjong_net/                      Block 4
+    mahjong_net/                      Block 4 + Block 7
       lib/
         protocol.dart                 ServerEvent/ClientAction JSON serialization
         host_server.dart              TCP server with per-seat connections
         client_transport.dart         TCP client
         mdns.dart                     LAN discovery (raw UDP multicast)
+        network_util.dart             getLocalLanIp() — LAN IP detection (Block 7)
         mahjong_net.dart              barrel export
       test/
         e2e/loopback_game_test.dart
+        e2e/lan_transport_test.dart   Block 7 — LAN bind + mDNS IP + getLocalLanIp
       pubspec.yaml
     mahjong_host/                     Block 5
       lib/
@@ -96,15 +104,21 @@ mahjong/
         mahjong_host.dart              barrel export
       test/e2e/...
       pubspec.yaml
-    mahjong_cli/                      Block 6
+    mahjong_cli/                      Block 6 + Block 8 + Block 9
       bin/
-        mahjong_cli.dart              main entry (1 human + 3 bots)
+        mahjong_cli.dart              main entry with subcommands: [seed], host, join
       lib/
-        cli_player.dart               stdin/stdout Player implementation
+        cli_player.dart               stdin/stdout Player implementation (local mode)
         cli_view.dart                 hand rendering + menu formatting
+        cli_io.dart                   shared promptAction + printEvent (Block 8)
+        cli_client_session.dart       CLI client over ClientTransport (Block 8)
+        cli_host_session.dart         CLI host via HostedGame + HostServer (Block 9)
         mahjong_cli.dart              barrel export
       test/
         e2e/cli_piped_test.dart
+        e2e/cli_io_test.dart          Block 8 — promptAction + printEvent unit tests
+        e2e/cli_client_test.dart      Block 8 — loopback CliClientSession integration
+        e2e/cli_host_test.dart        Block 9 — subprocess host + client loopback
       pubspec.yaml
   apps/
     mahjong_app/                      Flutter app (skeleton only in v1)
@@ -122,11 +136,13 @@ mahjong_session       ← mahjong_engine
 mahjong_bots          ← mahjong_session
 mahjong_net           ← mahjong_session (uses Action/Event types)
 mahjong_host          ← mahjong_session + mahjong_bots + mahjong_net
-mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (composes session directly; will switch to mahjong_host once Block 5 lands)
+mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (local mode)
+                       + mahjong_net (Block 8: client mode)
+                       + mahjong_host (Block 9: host mode)
 mahjong_app           ← mahjong_host (and Flutter SDK)
 ```
 
-No package depends on Flutter except `mahjong_app`. `mahjong_cli` is a pure Dart console app so it can run on the desktop for development/sanity checks.
+No package depends on Flutter except `mahjong_app`. `mahjong_cli` is a pure Dart console app so it can run on the desktop for development/sanity checks and LAN multiplayer.
 
 ## The Player interface (the seam)
 
@@ -143,8 +159,8 @@ abstract class Player {
 Implementations:
 - `HeuristicBot` — pure, async-completes immediately (Block 3).
 - `ScriptedPlayer` — replays a golden action list (used in tests).
-- `CliPlayer` — reads actions from stdin, renders to stdout (Block 6).
-- `LocalHumanPlayer` — bridges to a local UI controller via callbacks (Block 5 / app).
+- `CliPlayer` — reads actions from stdin, renders to stdout (Block 6). Delegates to shared `promptAction`/`printEvent` functions (Block 8).
+- `LocalHumanPlayer` — bridges to a local UI controller via callbacks (Block 5 / app). CLI host mode uses this with `promptAction`/`printEvent` callbacks (Block 9).
 - `NetClientPlayer` — host-side adapter wrapping `HostServer` + `Seat`; sends views and awaits actions over TCP (Block 5).
 
 This seam is why the session can be tested with 4 scripted players, then 4 bots, then a mix — all without changing session code.

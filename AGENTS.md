@@ -7,7 +7,7 @@ Read these files **in this order** before writing any code:
 1. **`context/README.md`** — Project overview and locked decisions
 2. **`context/mahjong_rules.md`** — Canonical game rules (bilingual EN + 繁中). If code and rules disagree, rules win.
 3. **`context/architecture.md`** — Layered design, package layout, dependency graph, the `Player` seam
-4. **`context/blocks.md`** — Specs for each block. Blocks 1-3 and 6 are **done**. Blocks 4 and 5 are **not yet implemented** — their specs describe what to build.
+4. **`context/blocks.md`** — Specs for each block. Blocks 1-6 are **done**. Blocks 7-9 (networked CLI) are **planned but not yet implemented** — their specs describe what to build. The Flutter app skeleton is also unimplemented.
 5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
 6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
 7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log
@@ -17,6 +17,7 @@ Read these files **in this order** before writing any code:
 **Done (Blocks 1, 2, 3, 4, 5, 6):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly. 145 tests passing across 6 packages. `dart analyze` clean.
 
 **Not yet implemented:**
+- Blocks 7, 8, 9 — LAN transport fixes, CLI client mode, CLI host mode (networked CLI multiplayer)
 - Flutter app skeleton — `apps/mahjong_app/`
 
 The `apps/mahjong_app/` directory does **not exist yet**. Its spec in `blocks.md` describes what to create.
@@ -53,11 +54,19 @@ cd packages/mahjong_engine && dart test test/e2e/
 
 ```bash
 cd packages/mahjong_cli
-dart run bin/mahjong_cli.dart          # default seed 42
-dart run bin/mahjong_cli.dart 999      # different deal
+dart run bin/mahjong_cli.dart          # default seed 42, local mode (1 human + 3 bots)
+dart run bin/mahjong_cli.dart 999      # different deal, local mode
+
+# Networked mode (Blocks 8-9, not yet implemented):
+dart run bin/mahjong_cli.dart host --humans 2 [--seed 42] [--port 0]
+dart run bin/mahjong_cli.dart join [--host 192.168.1.50] [--port 54321]
 ```
 
-You are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c` for chow, `s` to skip a claim.
+Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c` for chow, `s` to skip a claim.
+
+Host mode: you host a game with 1–4 humans (rest filled by bots). Other players connect via `join` from their machines on the same LAN. You are always East (dealer).
+
+Client mode: connect to a host on your LAN. Without `--host`, browse for games via mDNS and pick from a list.
 
 ## Key conventions
 

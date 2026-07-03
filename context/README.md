@@ -61,4 +61,4 @@ for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 
 ## Current status
 
-Blocks 1, 2, 3, 4, 5, 6 are done (rules engine, game session, bots, CLI, networking transport, host assembly — 145 tests passing). The Flutter app skeleton is next. See [`decisions.md`](./decisions.md) § "Current status" for details.
+Blocks 1, 2, 3, 4, 5, 6 are done (rules engine, game session, bots, CLI, networking transport, host assembly — 145 tests passing). Blocks 7, 8, 9 (LAN transport fixes, CLI client mode, CLI host mode) are planned next, followed by the Flutter app skeleton. See [`decisions.md`](./decisions.md) § "Current status" for details.

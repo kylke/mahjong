@@ -2,7 +2,7 @@
 
 Each block is a self-contained package with its **own end-to-end test** that exercises the block's public surface without mocks of its internals. Blocks compose upward; no block depends on a later one.
 
-Build order is **1 → 2 → 3 → 6 (early) → 4 → 5 → app skeleton**. Rationale: 6 is small and gives a playable sanity check before networking complexity.
+Build order is **1 → 2 → 3 → 6 (early) → 4 → 5 → 7 → 8 → 9 → app skeleton**. Rationale: 6 is small and gives a playable sanity check before networking complexity. Blocks 7–9 extend the CLI for LAN multiplayer.
 
 ---
 
@@ -137,9 +137,10 @@ A `dart run` console app so a human can play one hand against 3 bots before any 
 Spawns the real binary, drives it through real stdin/stdout, and verifies clean completion. Guards the I/O glue without re-testing engine logic (already covered by Blocks 1–3).
 
 ### Implementation notes
-- CLI depends on `mahjong_engine` + `mahjong_session` + `mahjong_bots` directly (not `mahjong_host`, which doesn't exist yet). `bin/mahjong_cli.dart` composes `GameSession` with 1 `CliPlayer` (East) + 3 `HeuristicBot`s.
+- CLI depends on `mahjong_engine` + `mahjong_session` + `mahjong_bots` directly (not `mahjong_host`). `bin/mahjong_cli.dart` composes `GameSession` with 1 `CliPlayer` (East) + 3 `HeuristicBot`s.
 - `CliPlayer` implements the `Player` seam directly (no `LocalHumanPlayer` adapter yet).
 - `View.lastDrawnTile` is used to mark the drawn tile; the marker also works on the dealer's first turn (the 17th tile from dealing).
+- **Blocks 8–9 extend the CLI**: Block 8 adds `mahjong_net` dep + client mode + extracts shared IO into `cli_io.dart`. Block 9 adds `mahjong_host` dep + host mode + subcommands. The local-only mode (`dart run bin/mahjong_cli.dart [seed]`) remains backward-compatible.
 
 ---
 
@@ -167,7 +168,7 @@ Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clien
   - `ServerEvent decodeServerEvent(String)` / `ClientAction decodeClientAction(String)` — JSON decode
   - Tile serialization: by `Tile.shortName` (string). Melds by their tiles + kind + concealed flag. Seats by name string. `ClaimOptions` by its boolean flags + chow melds.
 - `class HostServer` — TCP server accepting up to 3 client connections:
-  - `start({required int port})` — binds to `127.0.0.1:port` (use `0` for ephemeral; will need `0.0.0.0` for LAN hosting in Block 5)
+  - `start({required int port, InternetAddress? address})` — binds to `address:port` (default `InternetAddress.anyIPv4` for LAN; pass `InternetAddress.loopbackIPv4` for tests; use port `0` for ephemeral)
   - `Stream<Socket> onConnection` — stream of incoming TCP socket connections
   - `void sendTo(Seat seat, ServerEvent event)` — send to one client
   - `void broadcast(ServerEvent event)` — send to all connected clients
@@ -229,6 +230,119 @@ Test #1 proves blocks 1+2+3 compose. Test #2 proves 1+2+3+4+5 compose over a rea
 
 ---
 
+## Block 7 — LAN Transport Fixes (`mahjong_net`)  [planned]
+
+### Responsibility
+Make the networking layer work on a real LAN instead of loopback only. This is a small, focused block that unblocks Blocks 8 and 9.
+
+### Changes
+- `HostServer.start({required int port, InternetAddress? address})` — default `InternetAddress.anyIPv4` (`0.0.0.0`) so the host accepts connections from other machines on the LAN. Existing loopback tests pass `InternetAddress.loopbackIPv4` explicitly.
+- New `lib/network_util.dart`:
+  - `Future<String?> getLocalLanIp()` — enumerates `NetworkInterface.list(type: InternetAddressType.IPv4)`, skips loopback, returns the first non-loopback IPv4 address (or `null` if none found).
+- `MdnsAdvertiser.advertise(String serviceName, int port, {String? hostIp})` — uses the provided `hostIp` or calls `getLocalLanIp()`; stops hardcoding `127.0.0.1` in the A record. Throws `StateError` if no LAN IP is found and none is provided.
+
+### Public surface additions
+- `network_util.dart` — `Future<String?> getLocalLanIp()`
+
+### E2E test
+`test/e2e/lan_transport_test.dart` (3 tests):
+- `HostServer` binds to `anyIPv4`, client connects via loopback → connection succeeds and message round-trip works.
+- `MdnsAdvertiser` response packet (captured via loopback UDP) contains the provided `hostIp` in the A record, not `127.0.0.1`.
+- `getLocalLanIp()` returns a non-loopback address or `null` without crashing (no assumption about machine network config).
+
+### Why this is a real e2e test
+Binds to a real `anyIPv4` socket and verifies a real client can connect. The mDNS test parses the raw UDP packet bytes to confirm the A record IP. No mocks of the network layer.
+
+---
+
+## Block 8 — CLI Client Mode (`mahjong_cli` + `mahjong_net`)  [planned]
+
+### Responsibility
+A CLI player that connects to a remote host via `ClientTransport` and plays interactively. Also extracts shared IO logic from `CliPlayer` so it can be reused by both local and client modes.
+
+### Changes
+- Add `mahjong_net` dependency to `mahjong_cli/pubspec.yaml`.
+- Extract `CliPlayer`'s rendering/prompting logic into `lib/cli_io.dart`:
+  - `Future<Action> promptAction(View view, Stdin stdin, IOSink stdout)` — renders hand + menu via `CliView`, reads stdin, returns `Action`. This is the existing `requestAction` logic, lifted out of the `Player` interface so it can be called from any context.
+  - `void printEvent(GameEvent event, Seat mySeat, IOSink stdout)` — the existing `notify` logic, lifted out.
+- `CliPlayer.requestAction` delegates to `promptAction`; `CliPlayer.notify` delegates to `printEvent` (backward compat — existing tests pass unchanged).
+- New `lib/cli_client_session.dart`:
+  - `CliClientSession({required ClientTransport transport, required Seat seat, Stdin? stdin, IOSink? stdout})`
+  - `Future<void> run()` — event loop over `transport.events`:
+    - `ViewEvent` → `promptAction(view)` → `transport.send(ActionMessage(action))`
+    - `GameEventMessage` → `printEvent(event, seat, stdout)`
+    - `RejectedEvent` → print rejection message; the next `ViewEvent` will re-prompt
+    - `ResultEvent` → print result summary, return (ends session)
+  - Handles both own-turn (discard/kong/hu) and claim-window scenarios via `promptAction`.
+- New `join` subcommand in `bin/mahjong_cli.dart`:
+  - `dart run bin/mahjong_cli.dart join [--host <IP>] [--port <P>]`
+  - With `--host`: direct connect to the given IP + port.
+  - Without `--host`: interactive mDNS browse — `MdnsBrowser.browse('_mahjong._tcp')`, list found services with an index, prompt the user to pick one, connect.
+  - After connecting, wait for the first `ViewEvent` to learn the assigned seat, then start `CliClientSession.run()`.
+
+### Public surface additions
+- `cli_io.dart` — `promptAction`, `printEvent` (shared IO functions)
+- `cli_client_session.dart` — `CliClientSession`
+
+### E2E tests
+`test/e2e/cli_io_test.dart` (unit-level, no subprocess):
+- `promptAction` with piped stdin returns the correct `Action` for: discard (number input), claim window (pass/hu/pung/chow), kong menu.
+- `printEvent` produces expected output lines for key `GameEvent` variants.
+
+`test/e2e/cli_client_test.dart` (loopback integration):
+- Start a `HostedGame` with 1 `RemoteHumanSeat` + 3 `BotSeat` over loopback TCP.
+- Connect a `CliClientSession` with piped stdin/stdout.
+- Feed discard commands (`'0'` repeatedly) via stdin.
+- Assert: game completes, stdout contains `Game Over`, no stderr output.
+
+### Why these are real e2e tests
+The unit test verifies the extracted IO functions in isolation with piped streams. The loopback test connects a real `CliClientSession` to a real `HostedGame` over real TCP — no mocks of the transport or session.
+
+---
+
+## Block 9 — CLI Host Mode (`mahjong_cli` + `mahjong_host`)  [planned]
+
+### Responsibility
+Host a networked game from the CLI with a flexible mix of local human + remote humans + bots (1–4 humans, rest bots). This is the final block that makes the CLI playable over LAN between multiple machines.
+
+### Changes
+- Add `mahjong_host` dependency to `mahjong_cli/pubspec.yaml`.
+- New `lib/cli_host_session.dart`:
+  - `CliHostSession({required int humanCount, required int seed, int? port, Stdin? stdin, IOSink? stdout})`
+  - `humanCount` (1–4): total number of human players including the host. Remaining seats are `BotSeat`.
+  - Starts `HostServer` on `0.0.0.0:port` (ephemeral if `port` is null or 0).
+  - Advertises via `MdnsAdvertiser` with `getLocalLanIp()`.
+  - Prints the host IP + port + expected number of remote clients.
+  - Waits for `humanCount - 1` remote connections via `HostServer.onConnection`, assigns seats South → West → North in connection order.
+  - Host is always East (dealer/莊家).
+  - Builds `SeatConfig` map:
+    - East = `LocalHumanSeat` (callbacks delegate to `promptAction` / `printEvent` from Block 8)
+    - South / West / North = `RemoteHumanSeat` (for remote humans) or `BotSeat(seed + N)` (for bots)
+  - Calls `HostedGame.runHand(dealerSeat: Seat.east, lianZhuangTai: 0, seed: seed)`.
+  - Prints result summary, closes server + mDNS.
+- Rewrite `bin/mahjong_cli.dart` with subcommands:
+  - `dart run bin/mahjong_cli.dart [seed]` — local-only mode (backward compat: 1 human + 3 bots, composes `GameSession` directly as today)
+  - `dart run bin/mahjong_cli.dart host --humans <N> [--seed <S>] [--port <P>]` — host mode via `CliHostSession`
+  - `dart run bin/mahjong_cli.dart join [--host <IP>] [--port <P>]` — client mode via `CliClientSession` (from Block 8)
+- Argument parsing: manual (no args library — keep deps minimal, match current style).
+
+### Public surface additions
+- `cli_host_session.dart` — `CliHostSession`
+
+### E2E tests
+`test/e2e/cli_host_test.dart` (subprocess loopback integration):
+- Spawn host CLI subprocess (`host --humans 2 --seed 42 --port 0`).
+- Parse the printed port from host stdout.
+- Spawn 1 client CLI subprocess (`join --host 127.0.0.1 --port <discovered>`).
+- Feed both stdins with discard commands (`'0'` repeatedly).
+- Assert: both subprocesses exit 0, both stdouts contain `Game Over`.
+- Existing `cli_piped_test.dart` still passes (local-only mode unchanged).
+
+### Why this is a real e2e test
+Spawns real CLI subprocesses for both host and client, connects them over real loopback TCP, drives both via real stdin/stdout. No mocks of the transport, session, or host assembly.
+
+---
+
 ## Cross-block dependencies (recap)
 
 ```
@@ -238,6 +352,9 @@ Block 3  →  Block 2
 Block 6  →  Blocks 1, 2, 3 (and a local human adapter)
 Block 4  →  Block 2 (uses Action/Event types)
 Block 5  →  Blocks 2, 3, 4
+Block 7  →  Block 4 (extends HostServer + mDNS for LAN)
+Block 8  →  Blocks 4, 5 (CLI client via ClientTransport + HostedGame for tests)
+Block 9  →  Blocks 5, 7, 8 (CLI host via HostedGame + HostServer + shared IO from Block 8)
 App      →  Block 5
 ```
 
@@ -249,4 +366,7 @@ App      →  Block 5
 4. **Block 6** (CLI) — small, high-value: you can now actually play vs bots.
 5. Block 4 + loopback e2e.
 6. Block 5 + both e2e tests.
-7. Flutter app skeleton (`apps/mahjong_app/`) — single screen hosting `LocalGameController` with 3 bots + the local human. UI polish is later.
+7. Block 7 + LAN transport fixes e2e.
+8. Block 8 + CLI client mode e2e.
+9. Block 9 + CLI host mode e2e.
+10. Flutter app skeleton (`apps/mahjong_app/`) — single screen hosting `LocalGameController` with 3 bots + the local human. UI polish is later.
