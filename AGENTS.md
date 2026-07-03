@@ -7,17 +7,17 @@ Read these files **in this order** before writing any code:
 1. **`context/README.md`** — Project overview and locked decisions
 2. **`context/mahjong_rules.md`** — Canonical game rules (bilingual EN + 繁中). If code and rules disagree, rules win.
 3. **`context/architecture.md`** — Layered design, package layout, dependency graph, the `Player` seam
-4. **`context/blocks.md`** — Specs for each block. Blocks 1-6 are **done**. Blocks 7-9 (networked CLI) are **planned but not yet implemented** — their specs describe what to build. The Flutter app skeleton is also unimplemented.
+4. **`context/blocks.md`** — Specs for each block. Blocks 1-7 are **done**. Blocks 8-9 (networked CLI) are **planned but not yet implemented** — their specs describe what to build. The Flutter app skeleton is also unimplemented.
 5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
 6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
 7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 5, 6):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly. 145 tests passing across 6 packages. `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 5, 6, 7):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes. 149 tests passing across 6 packages. `dart analyze` clean.
 
 **Not yet implemented:**
-- Blocks 7, 8, 9 — LAN transport fixes, CLI client mode, CLI host mode (networked CLI multiplayer)
+- Blocks 8, 9 — CLI client mode, CLI host mode (networked CLI multiplayer)
 - Flutter app skeleton — `apps/mahjong_app/`
 
 The `apps/mahjong_app/` directory does **not exist yet**. Its spec in `blocks.md` describes what to create.
@@ -62,7 +62,7 @@ dart run bin/mahjong_cli.dart host --humans 2 [--seed 42] [--port 0]
 dart run bin/mahjong_cli.dart join [--host 192.168.1.50] [--port 54321]
 ```
 
-Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c` for chow, `s` to skip a claim.
+Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c0`/`c1`/etc for chow (indexed by available meld), `s` to skip a claim.
 
 Host mode: you host a game with 1–4 humans (rest filled by bots). Other players connect via `join` from their machines on the same LAN. You are always East (dealer).
 

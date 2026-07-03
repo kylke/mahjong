@@ -10,11 +10,14 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 12 tests |
 | 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 5 tests |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
-| 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 5 tests |
+| 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 9 tests |
 | 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 9 tests |
+| 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind, real LAN IP) | Done — 4 tests |
+| 8 | `mahjong_cli` | CLI client mode (connect to host) | Planned |
+| 9 | `mahjong_cli` | CLI host mode (host networked game) | Planned |
 | — | `apps/mahjong_app` | Flutter app skeleton | Not started |
 
-**145 tests passing**, `dart analyze` clean across all packages.
+**149 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 
@@ -52,7 +55,7 @@ All design docs are in [`context/`](./context/):
 ├───────────────────────────────────┤
 │  Block 5: HostedGame assembly     │
 ├───────────────────────────────────┤
-│  Block 4: Networking (mahjong_net)│
+│  Block 4+7: Networking (net)      │
 ├───────────────────────────────────┤
 │  Block 3: Bot Players             │
 ├───────────────────────────────────┤

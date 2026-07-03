@@ -104,21 +104,21 @@ mahjong/
         mahjong_host.dart              barrel export
       test/e2e/...
       pubspec.yaml
-    mahjong_cli/                      Block 6 + Block 8 + Block 9
+    mahjong_cli/                      Block 6 (done) + Blocks 8, 9 (planned)
       bin/
-        mahjong_cli.dart              main entry with subcommands: [seed], host, join
+        mahjong_cli.dart              main entry: [seed] (done); host/join (Block 9, planned)
       lib/
         cli_player.dart               stdin/stdout Player implementation (local mode)
         cli_view.dart                 hand rendering + menu formatting
-        cli_io.dart                   shared promptAction + printEvent (Block 8)
-        cli_client_session.dart       CLI client over ClientTransport (Block 8)
-        cli_host_session.dart         CLI host via HostedGame + HostServer (Block 9)
+        cli_io.dart                   shared promptAction + printEvent (Block 8, planned)
+        cli_client_session.dart       CLI client over ClientTransport (Block 8, planned)
+        cli_host_session.dart         CLI host via HostedGame + HostServer (Block 9, planned)
         mahjong_cli.dart              barrel export
       test/
         e2e/cli_piped_test.dart
-        e2e/cli_io_test.dart          Block 8 — promptAction + printEvent unit tests
-        e2e/cli_client_test.dart      Block 8 — loopback CliClientSession integration
-        e2e/cli_host_test.dart        Block 9 — subprocess host + client loopback
+        e2e/cli_io_test.dart          Block 8 (planned)
+        e2e/cli_client_test.dart      Block 8 (planned)
+        e2e/cli_host_test.dart        Block 9 (planned)
       pubspec.yaml
   apps/
     mahjong_app/                      Flutter app (skeleton only in v1)
@@ -134,7 +134,7 @@ mahjong/
 mahjong_engine        ← no deps
 mahjong_session       ← mahjong_engine
 mahjong_bots          ← mahjong_session
-mahjong_net           ← mahjong_session (uses Action/Event types)
+mahjong_net           ← mahjong_engine + mahjong_session (uses Action/Event/View types)
 mahjong_host          ← mahjong_session + mahjong_bots + mahjong_net
 mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (local mode)
                        + mahjong_net (Block 8: client mode)

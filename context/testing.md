@@ -103,13 +103,13 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 | 4 Net | loopback host + 3 fake clients | protocol + transport compose |
 | 5 Host | 1 scripted human + 3 bots (in-process) | blocks 1+2+3 compose |
 | 5 Host | 1 scripted human over loopback + 3 bots | blocks 1+2+3+4+5 compose over real TCP |
-| 7 Net (planned) | anyIPv4 bind + mDNS IP + getLocalLanIp | transport works on real LAN, mDNS advertises correct IP |
+| 7 Net | anyIPv4 bind + mDNS IP + getLocalLanIp | transport works on real LAN, mDNS advertises correct IP |
 | 8 CLI (planned) | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
 | 9 CLI (planned) | subprocess host + client loopback | full networked CLI: host + client subprocesses over TCP |
 
 ## Test inventory
 
-Current test files and what they cover (145 tests total):
+Current test files and what they cover (149 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -149,11 +149,11 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/cli_client_test.dart` | e2e | 1 (planned) | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, piped stdin, game completes with "Game Over" |
 | `test/e2e/cli_host_test.dart` | e2e | 1 (planned) | Block 9 — subprocess host CLI (--humans 2) + 1 client CLI subprocess over loopback, both exit 0 with "Game Over" |
 
-### `mahjong_net` (5 tests, +3 planned)
+### `mahjong_net` (9 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
-| `test/e2e/lan_transport_test.dart` | e2e | 3 (planned) | Block 7 — HostServer binds anyIPv4 + client connects, mDNS A record contains advertised IP, getLocalLanIp returns non-loopback or null |
+| `test/e2e/lan_transport_test.dart` | e2e | 4 | Block 7 — HostServer binds anyIPv4 + client connects, mDNS A record contains advertised hostIp (via encodeServiceResponse), MdnsAdvertiser rejects invalid hostIp, getLocalLanIp returns non-loopback or null |
 
 ### `mahjong_host` (9 tests)
 | File | Type | Tests | What it covers |

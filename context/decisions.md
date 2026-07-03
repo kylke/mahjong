@@ -2,9 +2,9 @@
 
 ## Current status (2026-07-03)
 
-**Done:** Blocks 1, 2, 3, 4, 5, 6 — rules engine, game session, heuristic bots, CLI, networking transport, host assembly. 145 tests passing across 6 packages. `dart analyze` clean. Git repo on `main`.
+**Done:** Blocks 1, 2, 3, 4, 5, 6, 7 — rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes. 149 tests passing across 6 packages. `dart analyze` clean. Git repo on `main`.
 
-**Next:** Blocks 7, 8, 9 — LAN transport fixes, CLI client mode, CLI host mode. These extend the CLI for LAN multiplayer (2–4 humans + bots). After that: Flutter app skeleton — `apps/mahjong_app/`. The directory does not exist yet.
+**Next:** Blocks 8, 9 — CLI client mode, CLI host mode (networked CLI multiplayer). After that: Flutter app skeleton — `apps/mahjong_app/`. The directory does not exist yet.
 
 **Open questions needing answers before Block 4/5:** Q5 (robbing kong scope — default: added kong only), Q8 (no late-join in v1 — confirmed), Q9 (mDNS package choice — resolved: hand-roll).
 
@@ -15,14 +15,14 @@
 - `CliPlayer` uses `readLineSync` (blocking) — acceptable for v1 CLI
 - No fuzz tests yet (described in `testing.md` but not implemented)
 - No unit tests for bot internal heuristic logic (e2e only)
-- `HostServer.start` binds to `127.0.0.1` (loopback only) — **Block 7 will fix** to `0.0.0.0` with optional `address` parameter
-- mDNS advertiser uses `127.0.0.1` in A records — **Block 7 will fix** with `getLocalLanIp()` or provided `hostIp`
+- ~~`HostServer.start` binds to `127.0.0.1` (loopback only)~~ — **Fixed in Block 7**: now defaults to `InternetAddress.anyIPv4` (`0.0.0.0`) with optional `address` parameter
+- ~~mDNS advertiser uses `127.0.0.1` in A records~~ — **Fixed in Block 7**: `MdnsAdvertiser.advertise` accepts `hostIp` param, uses `getLocalLanIp()` if not provided
 - `_decodeMeld` can't distinguish added kong (加槓) from melded kong (大明槓) — `Meld` stores only `concealed` bool, not `KongVariant`. Doesn't affect scoring or gameplay.
 - `ViewEvent`/`GameEventMessage` have no `==` — `View` and `GameEvent` lack value equality. Tests use field-by-field comparison.
 - `View` fields are mutable lists/maps — nothing mutates them post-construction, but not defensively wrapped. Design improvement, not a bug.
 - `View.allMelds` includes other seats' concealed kongs with full tile data — multiplayer information-leakage concern for Block 5 (per-seat view redaction).
 - `session.dart` re-exports `wall.dart` (`Wall`/`Rng`) — API surface wider than needed, deferred.
-- `Player.requestAction` has no timeout parameter — a non-responsive player hangs the session. Deferred to Block 5.
+- `Player.requestAction` has no timeout parameter — the `Player` interface itself has no timeout, but `NetClientPlayer` (Block 5) wraps `actionFor` with a 30s timeout for remote clients. A non-responsive local player still hangs the session. Deferred to when the Flutter app needs it.
 - `_broadcast` calls `Player.notify` synchronously while session state may be partially mutated — all current implementations only record events, none re-enter the session. Documented as a contract requirement.
 - `ScoreResult` maps (`taiBreakdown`, `payments`) are mutable — never mutated in practice, but shared by reference in `HandEnded` events. Low priority.
 - Bot chow claiming has no threshold — always takes any available chow without comparing against a Pass baseline. Strategy quality issue, not a bug. Deferred to bot-tuning pass.
@@ -107,3 +107,4 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-07-03 | Block 5 (Host Assembly) implemented: `mahjong_host` package with `HostedGame` (assembles GameSession from per-seat SeatConfig — BotSeat/LocalHumanSeat/RemoteHumanSeat), `NetClientPlayer` (host-side Player adapter wrapping HostServer+Seat, sends ViewEvent + awaits ActionMessage with timeout), `LocalHumanPlayer` (callback-based Player adapter for local UI). 9 e2e tests (4 in-process: terminates, payments/tai across 3 seeds, events, determinism; 5 loopback: terminates, payments/tai across 3 seeds, client receives events, throws if no HostServer, throws if no connected client). 145 tests total passing across 6 packages. |
 | 2026-07-03 | Adopted `ocr` (OpenCodeReview CLI) as the canonical pre-commit code review tool. Command: `ocr review --audience agent` (summary-only, built-in rules). Findings fixed in code; findings deliberately not fixed documented in `review_not_applied.md` with dated sections per review run. Updated `AGENTS.md` and `README.md` with the workflow. |
 | 2026-07-03 | Planned Blocks 7–9 (networked CLI): Block 7 (LAN transport fixes — HostServer binds 0.0.0.0, mDNS advertises real LAN IP, getLocalLanIp utility), Block 8 (CLI client mode — CliClientSession over ClientTransport, interactive mDNS browse, shared cli_io.dart extracted from CliPlayer), Block 9 (CLI host mode — CliHostSession via HostedGame + HostServer, flexible 1–4 humans + bots, subcommands host/join/[seed]). Documented in blocks.md, architecture.md, conventions.md, testing.md, decisions.md, AGENTS.md, README.md. Host is always East (dealer). Seats assigned South→West→North in connection order. Local-only mode backward-compatible. |
+| 2026-07-03 | Block 7 (LAN Transport Fixes) implemented: `HostServer.start` now accepts optional `address` param (defaults `anyIPv4`/`0.0.0.0`). New `network_util.dart` with `getLocalLanIp()` (filters loopback + link-local). `MdnsAdvertiser.advertise` accepts `hostIp` param (uses `getLocalLanIp()` if not provided, stops hardcoding `127.0.0.1`). Fixed mDNS header bug (QDCOUNT/ANCOUNT were swapped). Improved mDNS parser: two-pass (collect A records, then resolve SRV targets to IPs). 4 new tests (anyIPv4 bind, A record contains hostIp, invalid hostIp rejected, getLocalLanIp). `ocr review` findings fixed: link-local filtering, A record bounds check, `late final`→`late`, test timeouts. 149 tests total passing across 6 packages. |

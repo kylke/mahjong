@@ -118,7 +118,7 @@ A `dart run` console app so a human can play one hand against 3 bots before any 
   萬: m1 m2 m3 m5 m5
   筒: p5 p5 p5
   條: s7 s8 s9
-  字: 中 中 中 發 西 西 北
+  字: 中 中 中 發 W W N
   花: f春
   ```
 - The tile just drawn is marked with `*`, e.g. `s8*`; a legend `(* = tile you just drew)` is printed below the hand.
@@ -181,8 +181,8 @@ Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clien
   - `Stream<ServerEvent> events` — stream of events received from the host
   - `void close()` — disconnect
 - `mdns.dart` — mDNS advertise + browse using raw `dart:io` UDP:
-  - `class MdnsAdvertiser` — `advertise(String serviceName, int port)`; `stop()`
-  - `class MdnsBrowser` — `Stream<MdnsService> browse(String serviceName)`; `stop()`
+  - `class MdnsAdvertiser` — `Future<void> advertise(String serviceName, int port, {String? hostIp})` (Block 7 added `hostIp`); `stop()`
+  - `class MdnsBrowser` — `Stream<MdnsService> get services`; `Future<void> browse(String serviceName)`; `stop()`
   - `MdnsService { String name, String host, int port }`
   - Service type: `_mahjong._tcp`
 
@@ -209,7 +209,7 @@ Real `HostServer` + real `ClientTransport` over real loopback TCP, real JSON ser
 Glue layer. A host device fills 4 seats with a mix of: local bots (`HeuristicBot`), a local human (`LocalHumanPlayer`), and remote humans (`NetClientPlayer` over `HostServer`). Run a full hand.
 
 ### Public surface
-- `class HostedGame` — constructor takes a `SeatConfig` (per-seat: `bot(seed)` / `localHuman` / `remoteHuman`). Method `Future<HandResult> runHand()`. Internally builds the `GameSession` with the right `Player` impls, starts `HostServer` if any remote seat, and returns the result.
+- `class HostedGame` — constructor takes a `Map<Seat, SeatConfig>` where `SeatConfig` is a sealed class with variants: `BotSeat(int seed)`, `LocalHumanSeat(Future<Action> Function(View) requestAction, void Function(GameEvent) onEvent)`, `RemoteHumanSeat()`. Method `Future<HandResult> runHand()`. Internally builds the `GameSession` with the right `Player` impls, starts `HostServer` if any remote seat, and returns the result.
 - `class NetClientPlayer implements Player` — host-side adapter that wraps a `HostServer` + `Seat`. `requestAction(view)` sends a `ViewEvent` to the remote client via `HostServer.sendTo` and awaits the client's `Action` via `HostServer.actionFor`. `notify(event)` sends a `GameEventMessage` via `HostServer.sendTo`.
 - `class LocalHumanPlayer implements Player` — adapts a local UI controller to `Player`. Constructor takes `Future<Action> Function(View)` (the UI's action callback) and `void Function(GameEvent)` (the event notification callback). `requestAction` delegates to the action callback; `notify` delegates to the event callback. Used by the CLI and, later, the Flutter app.
 
@@ -230,7 +230,7 @@ Test #1 proves blocks 1+2+3 compose. Test #2 proves 1+2+3+4+5 compose over a rea
 
 ---
 
-## Block 7 — LAN Transport Fixes (`mahjong_net`)  [planned]
+## Block 7 — LAN Transport Fixes (`mahjong_net`)  [done]
 
 ### Responsibility
 Make the networking layer work on a real LAN instead of loopback only. This is a small, focused block that unblocks Blocks 8 and 9.
@@ -245,9 +245,10 @@ Make the networking layer work on a real LAN instead of loopback only. This is a
 - `network_util.dart` — `Future<String?> getLocalLanIp()`
 
 ### E2E test
-`test/e2e/lan_transport_test.dart` (3 tests):
+`test/e2e/lan_transport_test.dart` (4 tests):
 - `HostServer` binds to `anyIPv4`, client connects via loopback → connection succeeds and message round-trip works.
-- `MdnsAdvertiser` response packet (captured via loopback UDP) contains the provided `hostIp` in the A record, not `127.0.0.1`.
+- `MdnsAdvertiser` response packet (via `encodeServiceResponse`) contains the provided `hostIp` in the A record, not `127.0.0.1`.
+- `MdnsAdvertiser` rejects an invalid `hostIp` (e.g. `'not-an-ip'`) with `ArgumentError`.
 - `getLocalLanIp()` returns a non-loopback address or `null` without crashing (no assumption about machine network config).
 
 ### Why this is a real e2e test
