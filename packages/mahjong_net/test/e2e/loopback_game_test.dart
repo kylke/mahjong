@@ -95,8 +95,18 @@ void main() {
         concealed: [Tile.man5, Tile.man6],
         melds: melds,
         flowers: [],
-        discards: {Seat.east: [], Seat.south: [], Seat.west: [], Seat.north: []},
-        allMelds: {Seat.east: melds, Seat.south: [], Seat.west: [], Seat.north: []},
+        discards: {
+          Seat.east: [],
+          Seat.south: [],
+          Seat.west: [],
+          Seat.north: []
+        },
+        allMelds: {
+          Seat.east: melds,
+          Seat.south: [],
+          Seat.west: [],
+          Seat.north: []
+        },
         wallRemaining: 50,
         currentTurn: Seat.east,
       );
@@ -108,15 +118,17 @@ void main() {
       expect(dv.melds.length, melds.length);
       for (var i = 0; i < melds.length; i++) {
         expect(dv.melds[i].kind, melds[i].kind, reason: 'kind mismatch at $i');
-        expect(dv.melds[i].concealed, melds[i].concealed, reason: 'concealed mismatch at $i');
-        expect(dv.melds[i].tiles, melds[i].tiles, reason: 'tiles mismatch at $i');
+        expect(dv.melds[i].concealed, melds[i].concealed,
+            reason: 'concealed mismatch at $i');
+        expect(dv.melds[i].tiles, melds[i].tiles,
+            reason: 'tiles mismatch at $i');
       }
       expect(dv.allMelds[Seat.east]!.length, melds.length);
     });
 
     test('HostServer + ClientTransport over loopback TCP', () async {
       final host = HostServer();
-      await host.start(port: 0);
+      await host.start(port: 0, address: InternetAddress.loopbackIPv4);
       expect(host.port, greaterThan(0));
 
       final client = ClientTransport();
@@ -145,9 +157,10 @@ void main() {
       await host.close();
     });
 
-    test('full hand over loopback: 1 bot host + 3 remote scripted clients', () async {
+    test('full hand over loopback: 1 bot host + 3 remote scripted clients',
+        () async {
       final host = HostServer();
-      await host.start(port: 0);
+      await host.start(port: 0, address: InternetAddress.loopbackIPv4);
 
       final sockets = <Socket>[];
       host.onConnection.listen(sockets.add);
@@ -193,17 +206,21 @@ void main() {
         },
       );
 
-      expect(result.winType, anyOf(
-        equals(WinType.selfDraw),
-        equals(WinType.dealIn),
-        equals(WinType.draw),
-      ));
+      expect(
+          result.winType,
+          anyOf(
+            equals(WinType.selfDraw),
+            equals(WinType.dealIn),
+            equals(WinType.draw),
+          ));
 
       for (final p in remotePlayers.values) {
         expect(p.receivedEvents.whereType<ViewEvent>(), isNotEmpty,
-            reason: 'Each remote player should have received at least one ViewEvent');
+            reason:
+                'Each remote player should have received at least one ViewEvent');
         expect(p.receivedEvents.whereType<GameEventMessage>(), isNotEmpty,
-            reason: 'Each remote player should have received GameEvent messages');
+            reason:
+                'Each remote player should have received GameEvent messages');
       }
 
       for (final t in transports.values) {
@@ -244,9 +261,10 @@ class RemotePlayer implements Player {
   Future<Action> requestAction(View view) async {
     _host.sendTo(seat, ViewEvent(view));
     final clientAction = await _host.actionFor(seat).timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => throw TimeoutException('Client $seat did not respond to requestAction'),
-    );
+          const Duration(seconds: 5),
+          onTimeout: () => throw TimeoutException(
+              'Client $seat did not respond to requestAction'),
+        );
     return (clientAction as ActionMessage).action;
   }
 

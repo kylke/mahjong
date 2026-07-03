@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:convert';
 
+import 'package:mahjong_net/network_util.dart';
+
 const _mdnsAddress = '224.0.0.251';
 const _mdnsPort = 5353;
 
@@ -12,7 +14,8 @@ class MdnsService {
   final String host;
   final int port;
 
-  const MdnsService({required this.name, required this.host, required this.port});
+  const MdnsService(
+      {required this.name, required this.host, required this.port});
 
   @override
   String toString() => 'MdnsService($name @ $host:$port)';
@@ -25,17 +28,28 @@ class MdnsService {
 class MdnsAdvertiser {
   RawDatagramSocket? _socket;
   Timer? _timer;
-  late final String _serviceName;
-  late final int _port;
+  late String _serviceName;
+  late int _port;
+  late String _hostIp;
 
   /// Start advertising [serviceName] on [port].
   ///
   /// [serviceName] should be like `_mahjong._tcp` (without the local domain).
-  Future<void> advertise(String serviceName, int port) async {
+  ///
+  /// [hostIp] is the IPv4 address advertised in the A record. If not provided,
+  /// [getLocalLanIp] is called to auto-detect the machine's LAN IP. Throws
+  /// a [StateError] if no LAN IP is found and [hostIp] is not provided.
+  Future<void> advertise(String serviceName, int port, {String? hostIp}) async {
     _serviceName = serviceName;
     _port = port;
-    _socket = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4, _mdnsPort,
+    _hostIp = hostIp ?? await getLocalLanIp() ?? '';
+    if (_hostIp.isEmpty) {
+      throw StateError(
+        'No LAN IP found for mDNS advertising. '
+        'Provide hostIp explicitly or ensure a network interface is available.',
+      );
+    }
+    _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, _mdnsPort,
         reuseAddress: true, reusePort: true);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _sendResponse());
     _sendResponse();
@@ -43,9 +57,9 @@ class MdnsAdvertiser {
 
   void _sendResponse() {
     if (_socket == null) return;
-    final packet = _encodeServiceResponse(_serviceName, _port);
-    _socket!.send(Uint8List.fromList(packet),
-        InternetAddress(_mdnsAddress), _mdnsPort);
+    final packet = encodeServiceResponse(_serviceName, _port, _hostIp);
+    _socket!.send(
+        Uint8List.fromList(packet), InternetAddress(_mdnsAddress), _mdnsPort);
   }
 
   /// Stop advertising.
@@ -63,7 +77,8 @@ class MdnsAdvertiser {
 /// the [services] stream.
 class MdnsBrowser {
   RawDatagramSocket? _socket;
-  final StreamController<MdnsService> _controller = StreamController.broadcast();
+  final StreamController<MdnsService> _controller =
+      StreamController.broadcast();
   final Set<String> _seen = {};
   Timer? _queryTimer;
 
@@ -72,8 +87,7 @@ class MdnsBrowser {
 
   /// Start browsing for [serviceName].
   Future<void> browse(String serviceName) async {
-    _socket = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4, _mdnsPort,
+    _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, _mdnsPort,
         reuseAddress: true, reusePort: true);
 
     _socket!.listen((event) {
@@ -86,12 +100,14 @@ class MdnsBrowser {
     });
 
     _sendQuery(serviceName);
-    _queryTimer = Timer.periodic(const Duration(seconds: 5), (_) => _sendQuery(serviceName));
+    _queryTimer = Timer.periodic(
+        const Duration(seconds: 5), (_) => _sendQuery(serviceName));
   }
 
   void _sendQuery(String serviceName) {
     final query = _encodePtrQuery(serviceName);
-    _socket?.send(Uint8List.fromList(query), InternetAddress(_mdnsAddress), _mdnsPort);
+    _socket?.send(
+        Uint8List.fromList(query), InternetAddress(_mdnsAddress), _mdnsPort);
   }
 
   void _parseResponse(Uint8List data, String serviceName) {
@@ -144,10 +160,10 @@ List<int> _encodePtrQuery(String serviceName) {
   return buf;
 }
 
-List<int> _encodeServiceResponse(String serviceName, int port) {
+List<int> encodeServiceResponse(String serviceName, int port, String hostIp) {
   final buf = <int>[];
-  // Header: response (AA=1), 3 answers (PTR + SRV + A)
-  buf.addAll([0, 0, 0x84, 0, 0, 3, 0, 0, 0, 0, 0, 0]);
+  // Header: ID=0, flags=0x8400 (QR=1, AA=1), QDCOUNT=0, ANCOUNT=3, NSCOUNT=0, ARCOUNT=0
+  buf.addAll([0, 0, 0x84, 0, 0, 0, 0, 3, 0, 0, 0, 0]);
 
   // Answer 1: PTR record mapping serviceName -> mahjong-host.local
   _encodeName(buf, serviceName);
@@ -177,8 +193,17 @@ List<int> _encodeServiceResponse(String serviceName, int port) {
   buf.addAll([0, 1]); // class IN
   buf.addAll([0, 0, 0, 60]); // TTL 60s
   buf.addAll([0, 4]); // RDLENGTH 4
-  // Use 127.0.0.1 for loopback testing; real usage would use the device's LAN IP.
-  buf.addAll([127, 0, 0, 1]);
+  final ipParts = hostIp.split('.');
+  if (ipParts.length != 4) {
+    throw ArgumentError('Invalid IPv4 address: $hostIp');
+  }
+  for (final part in ipParts) {
+    final octet = int.tryParse(part);
+    if (octet == null || octet < 0 || octet > 255) {
+      throw ArgumentError('Invalid IPv4 octet: $part');
+    }
+    buf.add(octet);
+  }
 
   return buf;
 }
@@ -207,13 +232,38 @@ List<_MdnsRecord> _parseMdnsResponse(Uint8List data) {
     i += 4; // type + class
   }
 
-  // Parse answers
+  // First pass: collect A records (hostname → IP) for resolving SRV targets.
+  final aRecords = <String, String>{};
   final ancount = (data[6] << 8) | data[7];
+  var j = i;
+  for (var a = 0; a < ancount; a++) {
+    final nameStart = j;
+    final name = _readName(data, nameStart, {});
+    j = _skipName(data, nameStart);
+    if (j + 10 > data.length) break;
+    final type = (data[j] << 8) | data[j + 1];
+    j += 2;
+    j += 2; // class
+    j += 4; // TTL
+    final rdlength = (data[j] << 8) | data[j + 1];
+    j += 2;
+    final rdataStart = j;
+
+    if (type == 1 && rdlength == 4 && rdataStart + 4 <= data.length) {
+      // A record: 4 bytes of IPv4 address
+      final ip = '${data[rdataStart]}.${data[rdataStart + 1]}.'
+          '${data[rdataStart + 2]}.${data[rdataStart + 3]}';
+      aRecords[name] = ip;
+    }
+    j = rdataStart + rdlength;
+  }
+
+  // Second pass: collect SRV records, resolving hostnames via A records.
   for (var a = 0; a < ancount; a++) {
     final nameStart = i;
     final name = _readName(data, nameStart, {});
     i = _skipName(data, nameStart);
-    if (i + 10 > data.length) break; // not enough bytes for type+class+ttl+rdlen
+    if (i + 10 > data.length) break;
     final type = (data[i] << 8) | data[i + 1];
     i += 2;
     i += 2; // class
@@ -228,8 +278,9 @@ List<_MdnsRecord> _parseMdnsResponse(Uint8List data) {
       if (i + 2 > data.length) break;
       final port = (data[i] << 8) | data[i + 1];
       i += 2;
-      final host = _readName(data, i, {});
-      records.add(_MdnsRecord(name: name, host: host, port: port));
+      final hostName = _readName(data, i, {});
+      final resolvedHost = aRecords[hostName] ?? hostName;
+      records.add(_MdnsRecord(name: name, host: resolvedHost, port: port));
     }
 
     i = rdataStart + rdlength;

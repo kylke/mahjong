@@ -21,8 +21,15 @@ class HostServer {
   Stream<Socket> get onConnection => _serverSocket ?? const Stream.empty();
 
   /// Start listening for TCP connections on [port]. Use 0 for an ephemeral port.
-  Future<void> start({required int port}) async {
-    _serverSocket = await ServerSocket.bind('127.0.0.1', port);
+  ///
+  /// [address] defaults to [InternetAddress.anyIPv4] (`0.0.0.0`) so the host
+  /// accepts connections from other machines on the LAN. Pass
+  /// [InternetAddress.loopbackIPv4] for loopback-only tests.
+  Future<void> start({required int port, InternetAddress? address}) async {
+    _serverSocket = await ServerSocket.bind(
+      address ?? InternetAddress.anyIPv4,
+      port,
+    );
     _port = _serverSocket!.port;
   }
 

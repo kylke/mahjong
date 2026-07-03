@@ -26,17 +26,21 @@ void main() {
         Seat.north: BotSeat(4),
       }, hostServer: harness.host);
 
-      final result = await game.runHand(
-        dealerSeat: Seat.east,
-        lianZhuangTai: 0,
-        seed: 42,
-      ).timeout(const Duration(seconds: 30));
+      final result = await game
+          .runHand(
+            dealerSeat: Seat.east,
+            lianZhuangTai: 0,
+            seed: 42,
+          )
+          .timeout(const Duration(seconds: 30));
 
-      expect(result.winType, anyOf(
-        equals(WinType.selfDraw),
-        equals(WinType.dealIn),
-        equals(WinType.draw),
-      ));
+      expect(
+          result.winType,
+          anyOf(
+            equals(WinType.selfDraw),
+            equals(WinType.dealIn),
+            equals(WinType.draw),
+          ));
     });
 
     test('payments sum to zero and tai ≤ 10 when someone wins', () async {
@@ -50,14 +54,17 @@ void main() {
           Seat.north: BotSeat(seed + 4),
         }, hostServer: harness.host);
 
-        final result = await game.runHand(
-          dealerSeat: Seat.east,
-          lianZhuangTai: 0,
-          seed: seed,
-        ).timeout(const Duration(seconds: 30));
+        final result = await game
+            .runHand(
+              dealerSeat: Seat.east,
+              lianZhuangTai: 0,
+              seed: seed,
+            )
+            .timeout(const Duration(seconds: 30));
 
         if (result.winner != null && result.scoreResult != null) {
-          final sum = result.scoreResult!.payments.values.fold(0, (s, v) => s + v);
+          final sum =
+              result.scoreResult!.payments.values.fold(0, (s, v) => s + v);
           expect(sum, 0, reason: 'Payments must sum to zero (seed $seed)');
           expect(result.scoreResult!.totalTai, lessThanOrEqualTo(10),
               reason: 'Tai must be capped at 10 (seed $seed)');
@@ -78,11 +85,13 @@ void main() {
         Seat.north: BotSeat(4),
       }, hostServer: harness.host);
 
-      await game.runHand(
-        dealerSeat: Seat.east,
-        lianZhuangTai: 0,
-        seed: 42,
-      ).timeout(const Duration(seconds: 30));
+      await game
+          .runHand(
+            dealerSeat: Seat.east,
+            lianZhuangTai: 0,
+            seed: 42,
+          )
+          .timeout(const Duration(seconds: 30));
 
       expect(harness.receivedEvents.whereType<ViewEvent>(), isNotEmpty,
           reason: 'Client should receive at least one ViewEvent');
@@ -106,7 +115,7 @@ void main() {
 
     test('throws if RemoteHumanSeat has no connected client', () async {
       final host = HostServer();
-      await host.start(port: 0);
+      await host.start(port: 0, address: InternetAddress.loopbackIPv4);
       addTearDown(host.close);
 
       final game = HostedGame(seats: {
@@ -149,7 +158,7 @@ class _LoopbackHarness {
 
   static Future<_LoopbackHarness> create() async {
     final host = HostServer();
-    await host.start(port: 0);
+    await host.start(port: 0, address: InternetAddress.loopbackIPv4);
 
     final sockets = <Socket>[];
     final connSub = host.onConnection.listen(sockets.add);

@@ -32,6 +32,19 @@ Findings that **are** fixed go in the change log in `decisions.md`, not here.
 
 No findings — documentation-only change, `ocr review` had no code findings.
 
+### 2026-07-03 — pre-commit (Block 7: LAN transport fixes)
+
+Findings fixed:
+- `network_util.dart`: link-local addresses (169.254.x.x) now filtered out.
+- `mdns.dart`: A record bounds check added (`rdataStart + 4 <= data.length`).
+- `mdns.dart`: `MdnsAdvertiser` `late final` → `late` so `advertise` can be called after `stop()`.
+- `lan_transport_test.dart`: timeout added to `host.onConnection.first`.
+- `lan_transport_test.dart`: `print` added when `getLocalLanIp` returns null.
+
+Findings not fixed:
+- **`network_util.dart` — interface preference (virtual adapters)**: On machines with Docker/VMware/VPN interfaces, `getLocalLanIp` may return a virtual adapter IP. The reviewer suggests filtering by interface name or preferring physical adapters. Reason not fixed: Dart's `NetworkInterface` doesn't expose reliable adapter type info, and name-based filtering is platform-specific. Deferred — the caller can provide `hostIp` explicitly if auto-detection picks the wrong interface.
+- **`mdns.dart` — parse Additional Records (ARCOUNT) section for A records**: The first pass only scans the Answers section. Other mDNS implementations may put A records in the Additional section. Reason not fixed: We only parse our own self-generated packets (which always put A records in Answers). Full third-party mDNS compatibility is deferred until we test against real mDNS responders.
+
 ## Archived (pre-ocr)
 
 Findings from the static code review (2026-07-03) that were not applied. These predate
