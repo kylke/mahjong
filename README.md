@@ -13,11 +13,11 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 9 tests |
 | 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 9 tests |
 | 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind, real LAN IP) | Done — 4 tests |
-| 8 | `mahjong_cli` | CLI client mode (connect to host) | Planned |
+| 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 10 tests |
 | 9 | `mahjong_cli` | CLI host mode (host networked game) | Planned |
 | — | `apps/mahjong_app` | Flutter app skeleton | Not started |
 
-**149 tests passing**, `dart analyze` clean across all packages.
+**159 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 

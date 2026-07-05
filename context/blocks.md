@@ -256,7 +256,7 @@ Binds to a real `anyIPv4` socket and verifies a real client can connect. The mDN
 
 ---
 
-## Block 8 — CLI Client Mode (`mahjong_cli` + `mahjong_net`)  [planned]
+## Block 8 — CLI Client Mode (`mahjong_cli` + `mahjong_net`)  [done]
 
 ### Responsibility
 A CLI player that connects to a remote host via `ClientTransport` and plays interactively. Also extracts shared IO logic from `CliPlayer` so it can be reused by both local and client modes.
@@ -264,15 +264,15 @@ A CLI player that connects to a remote host via `ClientTransport` and plays inte
 ### Changes
 - Add `mahjong_net` dependency to `mahjong_cli/pubspec.yaml`.
 - Extract `CliPlayer`'s rendering/prompting logic into `lib/cli_io.dart`:
-  - `Future<Action> promptAction(View view, Stdin stdin, IOSink stdout)` — renders hand + menu via `CliView`, reads stdin, returns `Action`. This is the existing `requestAction` logic, lifted out of the `Player` interface so it can be called from any context.
+  - `Future<Action> promptAction(View view, Seat seat, Stdin stdin, IOSink stdout)` — renders hand + menu via `CliView`, reads stdin, returns `Action`. This is the existing `requestAction` logic, lifted out of the `Player` interface so it can be called from any context. The `seat` parameter is used for turn labels ("Your turn" vs "Waiting") and event filtering.
   - `void printEvent(GameEvent event, Seat mySeat, IOSink stdout)` — the existing `notify` logic, lifted out.
 - `CliPlayer.requestAction` delegates to `promptAction`; `CliPlayer.notify` delegates to `printEvent` (backward compat — existing tests pass unchanged).
 - New `lib/cli_client_session.dart`:
   - `CliClientSession({required ClientTransport transport, required Seat seat, Stdin? stdin, IOSink? stdout})`
   - `Future<void> run()` — event loop over `transport.events`:
-    - `ViewEvent` → `promptAction(view)` → `transport.send(ActionMessage(action))`
-    - `GameEventMessage` → `printEvent(event, seat, stdout)`
-    - `RejectedEvent` → print rejection message; the next `ViewEvent` will re-prompt
+    - `ViewEvent` → `promptAction(view, seat, stdin, stdout)` → `transport.send(ActionMessage(action))`
+    - `GameEventMessage` → `printEvent(event, seat, stdout)`; if the event is `HandEnded`, also prints the result summary and returns (ends session)
+    - `RejectedEvent` → print rejection message; the next `ViewEvent` from the host will re-prompt
     - `ResultEvent` → print result summary, return (ends session)
   - Handles both own-turn (discard/kong/hu) and claim-window scenarios via `promptAction`.
 - New `join` subcommand in `bin/mahjong_cli.dart`:
@@ -286,15 +286,14 @@ A CLI player that connects to a remote host via `ClientTransport` and plays inte
 - `cli_client_session.dart` — `CliClientSession`
 
 ### E2E tests
-`test/e2e/cli_io_test.dart` (unit-level, no subprocess):
-- `promptAction` with piped stdin returns the correct `Action` for: discard (number input), claim window (pass/hu/pung/chow), kong menu.
-- `printEvent` produces expected output lines for key `GameEvent` variants.
+`test/e2e/cli_io_test.dart` (9 unit tests, no subprocess):
+- `promptAction` with piped stdin returns the correct `Action` for: discard (number input), claim window (pass/pung/chow), hu on winning hand.
+- `printEvent` produces expected output for: `HandStarted` header, `Discarded` by opponent, `Discarded` by self (suppressed), `HandEnded` result.
 
-`test/e2e/cli_client_test.dart` (loopback integration):
+`test/e2e/cli_client_test.dart` (1 loopback integration test):
 - Start a `HostedGame` with 1 `RemoteHumanSeat` + 3 `BotSeat` over loopback TCP.
-- Connect a `CliClientSession` with piped stdin/stdout.
-- Feed discard commands (`'0'` repeatedly) via stdin.
-- Assert: game completes, stdout contains `Game Over`, no stderr output.
+- Connect a `CliClientSession` with auto-discard stdin (`'0'` on every prompt).
+- Assert: game completes, stdout contains `Game Over`, `result.winType` is valid.
 
 ### Why these are real e2e tests
 The unit test verifies the extracted IO functions in isolation with piped streams. The loopback test connects a real `CliClientSession` to a real `HostedGame` over real TCP — no mocks of the transport or session.

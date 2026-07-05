@@ -104,20 +104,20 @@ mahjong/
         mahjong_host.dart              barrel export
       test/e2e/...
       pubspec.yaml
-    mahjong_cli/                      Block 6 (done) + Blocks 8, 9 (planned)
+    mahjong_cli/                      Block 6 (done) + Block 8 (done) + Block 9 (planned)
       bin/
-        mahjong_cli.dart              main entry: [seed] (done); host/join (Block 9, planned)
+        mahjong_cli.dart              main entry: [seed] (done), join (done); host (Block 9, planned)
       lib/
         cli_player.dart               stdin/stdout Player implementation (local mode)
         cli_view.dart                 hand rendering + menu formatting
-        cli_io.dart                   shared promptAction + printEvent (Block 8, planned)
-        cli_client_session.dart       CLI client over ClientTransport (Block 8, planned)
+        cli_io.dart                   shared promptAction + printEvent (Block 8, done)
+        cli_client_session.dart       CLI client over ClientTransport (Block 8, done)
         cli_host_session.dart         CLI host via HostedGame + HostServer (Block 9, planned)
         mahjong_cli.dart              barrel export
       test/
         e2e/cli_piped_test.dart
-        e2e/cli_io_test.dart          Block 8 (planned)
-        e2e/cli_client_test.dart      Block 8 (planned)
+        e2e/cli_io_test.dart          Block 8 (done)
+        e2e/cli_client_test.dart      Block 8 (done)
         e2e/cli_host_test.dart        Block 9 (planned)
       pubspec.yaml
   apps/
@@ -138,7 +138,7 @@ mahjong_net           ← mahjong_engine + mahjong_session (uses Action/Event/Vi
 mahjong_host          ← mahjong_session + mahjong_bots + mahjong_net
 mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (local mode)
                        + mahjong_net (Block 8: client mode)
-                       + mahjong_host (Block 9: host mode)
+                       + mahjong_host dev dep (Block 8 tests; Block 9 will add as regular dep for host mode)
 mahjong_app           ← mahjong_host (and Flutter SDK)
 ```
 

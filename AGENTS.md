@@ -7,17 +7,17 @@ Read these files **in this order** before writing any code:
 1. **`context/README.md`** — Project overview and locked decisions
 2. **`context/mahjong_rules.md`** — Canonical game rules (bilingual EN + 繁中). If code and rules disagree, rules win.
 3. **`context/architecture.md`** — Layered design, package layout, dependency graph, the `Player` seam
-4. **`context/blocks.md`** — Specs for each block. Blocks 1-7 are **done**. Blocks 8-9 (networked CLI) are **planned but not yet implemented** — their specs describe what to build. The Flutter app skeleton is also unimplemented.
+4. **`context/blocks.md`** — Specs for each block. Blocks 1-8 are **done**. Block 9 (CLI host mode) is **planned but not yet implemented**. The Flutter app skeleton is also unimplemented.
 5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
 6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
 7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 5, 6, 7):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes. 149 tests passing across 6 packages. `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode. 159 tests passing across 6 packages. `dart analyze` clean.
 
 **Not yet implemented:**
-- Blocks 8, 9 — CLI client mode, CLI host mode (networked CLI multiplayer)
+- Block 9 — CLI host mode (networked CLI multiplayer)
 - Flutter app skeleton — `apps/mahjong_app/`
 
 The `apps/mahjong_app/` directory does **not exist yet**. Its spec in `blocks.md` describes what to create.
@@ -57,9 +57,12 @@ cd packages/mahjong_cli
 dart run bin/mahjong_cli.dart          # default seed 42, local mode (1 human + 3 bots)
 dart run bin/mahjong_cli.dart 999      # different deal, local mode
 
-# Networked mode (Blocks 8-9, not yet implemented):
-dart run bin/mahjong_cli.dart host --humans 2 [--seed 42] [--port 0]
+# Networked client mode (Block 8, implemented):
 dart run bin/mahjong_cli.dart join [--host 192.168.1.50] [--port 54321]
+# Without --host, browses for games via mDNS
+
+# Networked host mode (Block 9, not yet implemented):
+dart run bin/mahjong_cli.dart host --humans 2 [--seed 42] [--port 0]
 ```
 
 Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c0`/`c1`/etc for chow (indexed by available meld), `s` to skip a claim.

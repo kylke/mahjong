@@ -104,12 +104,12 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 | 5 Host | 1 scripted human + 3 bots (in-process) | blocks 1+2+3 compose |
 | 5 Host | 1 scripted human over loopback + 3 bots | blocks 1+2+3+4+5 compose over real TCP |
 | 7 Net | anyIPv4 bind + mDNS IP + getLocalLanIp | transport works on real LAN, mDNS advertises correct IP |
-| 8 CLI (planned) | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
+| 8 CLI | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
 | 9 CLI (planned) | subprocess host + client loopback | full networked CLI: host + client subprocesses over TCP |
 
 ## Test inventory
 
-Current test files and what they cover (149 tests total):
+Current test files and what they cover (159 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -141,12 +141,12 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 |---|---|---|---|
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
 
-### `mahjong_cli` (2 tests, +5 planned)
+### `mahjong_cli` (12 tests, +1 planned)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
-| `test/e2e/cli_io_test.dart` | unit | 3 (planned) | Block 8 — promptAction with piped stdin (discard, claim, kong), printEvent output for key GameEvent variants |
-| `test/e2e/cli_client_test.dart` | e2e | 1 (planned) | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, piped stdin, game completes with "Game Over" |
+| `test/e2e/cli_io_test.dart` | unit | 9 | Block 8 — promptAction with piped stdin (discard, pass, pung, chow, hu), printEvent output for HandStarted/Discarded/Discarded-suppressed/HandEnded |
+| `test/e2e/cli_client_test.dart` | e2e | 1 | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, auto-discard stdin, game completes with "Game Over" |
 | `test/e2e/cli_host_test.dart` | e2e | 1 (planned) | Block 9 — subprocess host CLI (--humans 2) + 1 client CLI subprocess over loopback, both exit 0 with "Game Over" |
 
 ### `mahjong_net` (9 tests)
@@ -199,8 +199,8 @@ If you change a package, run tests for it **and all packages that depend on it**
 | `mahjong_session` | `mahjong_session`, `mahjong_bots`, `mahjong_cli` |
 | `mahjong_bots` | `mahjong_bots`, `mahjong_cli` |
 | `mahjong_cli` | `mahjong_cli` |
-| `mahjong_net` | `mahjong_net`, `mahjong_host`, `mahjong_cli` (Block 8+ adds CLI net deps) |
-| `mahjong_host` | `mahjong_host`, `mahjong_cli` (Block 9 adds CLI host dep) |
+| `mahjong_net` | `mahjong_net`, `mahjong_host`, `mahjong_cli` |
+| `mahjong_host` | `mahjong_host`, `mahjong_cli` (dev dep for tests) |
 
 This mirrors the dependency graph in `architecture.md` — test downstream consumers when an upstream package changes.
 
