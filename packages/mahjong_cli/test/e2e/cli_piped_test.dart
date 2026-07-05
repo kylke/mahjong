@@ -58,8 +58,7 @@ void main() {
       final output = stdoutBuf.join('\n');
       expect(output, contains('Game Over'),
           reason: 'CLI should print game over summary');
-      expect(stderrBuf, isEmpty,
-          reason: 'CLI should not write to stderr');
+      expect(stderrBuf, isEmpty, reason: 'CLI should not write to stderr');
     });
 
     test('piped stdin: always discard tile 0, process completes', () async {

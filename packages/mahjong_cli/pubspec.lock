@@ -159,6 +159,20 @@ packages:
       relative: true
     source: path
     version: "0.0.0"
+  mahjong_host:
+    dependency: "direct dev"
+    description:
+      path: "../mahjong_host"
+      relative: true
+    source: path
+    version: "0.0.0"
+  mahjong_net:
+    dependency: "direct main"
+    description:
+      path: "../mahjong_net"
+      relative: true
+    source: path
+    version: "0.0.0"
   mahjong_session:
     dependency: "direct main"
     description:

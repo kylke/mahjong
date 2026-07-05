@@ -6,30 +6,46 @@ import 'package:mahjong_session/view.dart';
 class CliView {
   /// Render a player's concealed hand grouped by suit then honors.
   /// If [drawnTile] is set, it's marked with `*` to indicate the newly drawn tile.
-  static String renderHand(List<Tile> concealed, List<Meld> melds, List<Tile> flowers, {Tile? drawnTile}) {
+  static String renderHand(
+      List<Tile> concealed, List<Meld> melds, List<Tile> flowers,
+      {Tile? drawnTile}) {
     final buf = StringBuffer();
 
     // Group concealed tiles by category.
-    final manzu = concealed.where((t) => t.isSuit && t.suit == Suit.manzu).toList()..sort();
-    final pinzu = concealed.where((t) => t.isSuit && t.suit == Suit.pinzu).toList()..sort();
-    final souzu = concealed.where((t) => t.isSuit && t.suit == Suit.souzu).toList()..sort();
+    final manzu = concealed
+        .where((t) => t.isSuit && t.suit == Suit.manzu)
+        .toList()
+      ..sort();
+    final pinzu = concealed
+        .where((t) => t.isSuit && t.suit == Suit.pinzu)
+        .toList()
+      ..sort();
+    final souzu = concealed
+        .where((t) => t.isSuit && t.suit == Suit.souzu)
+        .toList()
+      ..sort();
     final honors = concealed.where((t) => t.isHonor).toList()..sort();
 
     if (manzu.isNotEmpty) {
-      buf.writeln('  萬: ${manzu.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
+      buf.writeln(
+          '  萬: ${manzu.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
     }
     if (pinzu.isNotEmpty) {
-      buf.writeln('  筒: ${pinzu.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
+      buf.writeln(
+          '  筒: ${pinzu.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
     }
     if (souzu.isNotEmpty) {
-      buf.writeln('  條: ${souzu.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
+      buf.writeln(
+          '  條: ${souzu.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
     }
     if (honors.isNotEmpty) {
-      buf.writeln('  字: ${honors.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
+      buf.writeln(
+          '  字: ${honors.map((t) => _tileLabelWithMarker(t, drawnTile)).join(' ')}');
     }
 
     if (melds.isNotEmpty) {
-      buf.writeln('  Melds: ${melds.map((m) => '(${m.tiles.map(_tileLabel).join(' ')})').join(' ')}');
+      buf.writeln(
+          '  Melds: ${melds.map((m) => '(${m.tiles.map(_tileLabel).join(' ')})').join(' ')}');
     }
 
     if (flowers.isNotEmpty) {
@@ -44,7 +60,8 @@ class CliView {
   }
 
   /// Render the discard menu for the player's own turn.
-  static String renderDiscardMenu(List<Tile> concealed, bool canHu, bool canKong) {
+  static String renderDiscardMenu(
+      List<Tile> concealed, bool canHu, bool canKong) {
     final buf = StringBuffer();
     buf.writeln('Your turn. Choose an action:');
 
@@ -112,7 +129,8 @@ class CliView {
     for (final t in concealed) {
       counts[t] = (counts[t] ?? 0) + 1;
     }
-    final kongable = counts.entries.where((e) => e.value == 4).map((e) => e.key).toList();
+    final kongable =
+        counts.entries.where((e) => e.value == 4).map((e) => e.key).toList();
     for (var i = 0; i < kongable.length; i++) {
       buf.writeln('  $i) kong ${_tileLabel(kongable[i])}');
     }

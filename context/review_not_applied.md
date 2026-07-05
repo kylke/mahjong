@@ -45,6 +45,19 @@ Findings not fixed:
 - **`network_util.dart` — interface preference (virtual adapters)**: On machines with Docker/VMware/VPN interfaces, `getLocalLanIp` may return a virtual adapter IP. The reviewer suggests filtering by interface name or preferring physical adapters. Reason not fixed: Dart's `NetworkInterface` doesn't expose reliable adapter type info, and name-based filtering is platform-specific. Deferred — the caller can provide `hostIp` explicitly if auto-detection picks the wrong interface.
 - **`mdns.dart` — parse Additional Records (ARCOUNT) section for A records**: The first pass only scans the Answers section. Other mDNS implementations may put A records in the Additional section. Reason not fixed: We only parse our own self-generated packets (which always put A records in Answers). Full third-party mDNS compatibility is deferred until we test against real mDNS responders.
 
+### 2026-07-05 — pre-commit (Block 8: CLI client mode)
+
+Findings fixed:
+- `bin/mahjong_cli.dart`: removed dead `Completer` in `_browseMdns`, added `onError` handler.
+- `bin/mahjong_cli.dart`: added `finally` cleanup for `transport.close()` on error path.
+- `cli_io.dart`: replaced recursive `promptAction` call on invalid input with a `while (true)` loop (prevents stack overflow).
+- `cli_client_test.dart`: replaced busy-wait polling with `host.onConnection.first.timeout(...)`, added `addTearDown` for resource cleanup.
+
+Findings not fixed:
+- **`cli_io.dart` — `_readKongAction` discards first tile on invalid input**: The reviewer suggests re-prompting instead of auto-discarding. Reason not fixed: this behavior is inherited from the original `CliPlayer` (Block 6) and changing it would alter the CLI's existing behavior. The existing `cli_piped_test.dart` tests rely on this fallback. Deferred to a future UX improvement pass.
+- **`cli_client_session.dart` — `RejectedEvent` does not re-prompt**: When a rejection occurs, the client only prints the reason and waits for the next `ViewEvent` from the host. The host currently always sends a new `ViewEvent` after a rejection (it re-calls `requestAction`), so this works in practice. Reason not fixed: the host-side `NetClientPlayer` always re-sends a view after a rejection, so re-prompting from the client side would duplicate the prompt. Documented as a contract dependency.
+- **`cli_client_session.dart` — no try-catch around `await for` loop**: Stream errors from `transport.events` propagate uncaught. Reason not fixed: the caller in `bin/mahjong_cli.dart` wraps `session.run()` in a try-catch, so errors are handled. Adding a second catch here would mask the error from the caller. The current design lets the caller decide how to handle errors.
+
 ## Archived (pre-ocr)
 
 Findings from the static code review (2026-07-03) that were not applied. These predate

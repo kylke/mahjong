@@ -52,7 +52,8 @@ class GameEventMessage extends ServerEvent {
   @override
   String get type => 'event';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'event': _encodeGameEvent(event)};
+  Map<String, dynamic> toJson() =>
+      {'type': type, 'event': _encodeGameEvent(event)};
 }
 
 class ResultEvent extends ServerEvent {
@@ -62,10 +63,12 @@ class ResultEvent extends ServerEvent {
   @override
   String get type => 'result';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'result': _encodeHandResult(result)};
+  Map<String, dynamic> toJson() =>
+      {'type': type, 'result': _encodeHandResult(result)};
 
   @override
-  bool operator ==(Object other) => other is ResultEvent && result == other.result;
+  bool operator ==(Object other) =>
+      other is ResultEvent && result == other.result;
   @override
   int get hashCode => Object.hash(type, result);
 }
@@ -80,7 +83,8 @@ class RejectedEvent extends ServerEvent {
   Map<String, dynamic> toJson() => {'type': type, 'reason': reason};
 
   @override
-  bool operator ==(Object other) => other is RejectedEvent && reason == other.reason;
+  bool operator ==(Object other) =>
+      other is RejectedEvent && reason == other.reason;
   @override
   int get hashCode => Object.hash(type, reason);
 }
@@ -103,10 +107,12 @@ class ActionMessage extends ClientAction {
   @override
   String get type => 'action';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'action': _encodeAction(action)};
+  Map<String, dynamic> toJson() =>
+      {'type': type, 'action': _encodeAction(action)};
 
   @override
-  bool operator ==(Object other) => other is ActionMessage && action == other.action;
+  bool operator ==(Object other) =>
+      other is ActionMessage && action == other.action;
   @override
   int get hashCode => Object.hash(type, action);
 }
@@ -123,9 +129,11 @@ ServerEvent decodeServerEvent(String line) {
     case 'view':
       return ViewEvent(_decodeView(json['view'] as Map<String, dynamic>));
     case 'event':
-      return GameEventMessage(_decodeGameEvent(json['event'] as Map<String, dynamic>));
+      return GameEventMessage(
+          _decodeGameEvent(json['event'] as Map<String, dynamic>));
     case 'result':
-      return ResultEvent(_decodeHandResult(json['result'] as Map<String, dynamic>));
+      return ResultEvent(
+          _decodeHandResult(json['result'] as Map<String, dynamic>));
     case 'rejected':
       return RejectedEvent(json['reason'] as String);
     default:
@@ -138,7 +146,8 @@ ClientAction decodeClientAction(String line) {
   final type = json['type'] as String;
   switch (type) {
     case 'action':
-      return ActionMessage(_decodeAction(json['action'] as Map<String, dynamic>));
+      return ActionMessage(
+          _decodeAction(json['action'] as Map<String, dynamic>));
     default:
       throw FormatException('Unknown ClientAction type: $type');
   }
@@ -160,7 +169,8 @@ Map<String, dynamic> _encodeMeld(Meld m) => {
 
 Meld _decodeMeld(Map<String, dynamic> json) {
   final kind = MeldKind.values.byName(json['kind'] as String);
-  final tiles = (json['tiles'] as List).map((e) => _decodeTile(e as String)).toList();
+  final tiles =
+      (json['tiles'] as List).map((e) => _decodeTile(e as String)).toList();
   final concealed = json['concealed'] as bool;
   switch (kind) {
     case MeldKind.chow:
@@ -202,39 +212,52 @@ Map<String, dynamic> _encodeView(View v) => {
       'concealed': v.concealed.map(_encodeTile).toList(),
       'melds': v.melds.map(_encodeMeld).toList(),
       'flowers': v.flowers.map(_encodeTile).toList(),
-      'discards': v.discards.map((k, l) => MapEntry(k.name, l.map(_encodeTile).toList())),
-      'allMelds': v.allMelds.map((k, l) => MapEntry(k.name, l.map(_encodeMeld).toList())),
+      'discards': v.discards
+          .map((k, l) => MapEntry(k.name, l.map(_encodeTile).toList())),
+      'allMelds': v.allMelds
+          .map((k, l) => MapEntry(k.name, l.map(_encodeMeld).toList())),
       'wallRemaining': v.wallRemaining,
       'currentTurn': _encodeSeat(v.currentTurn),
       'lastDiscard': v.lastDiscard != null ? _encodeTile(v.lastDiscard!) : null,
       'discarder': v.discarder != null ? _encodeSeat(v.discarder!) : null,
       'claims': v.claims != null ? _encodeClaimOptions(v.claims!) : null,
-      'lastDrawnTile': v.lastDrawnTile != null ? _encodeTile(v.lastDrawnTile!) : null,
+      'lastDrawnTile':
+          v.lastDrawnTile != null ? _encodeTile(v.lastDrawnTile!) : null,
       'isMyTurn': v.isMyTurn,
       'isClaimWindow': v.isClaimWindow,
     };
 
 View _decodeView(Map<String, dynamic> j) => View(
       seat: _decodeSeat(j['seat'] as String),
-      concealed: (j['concealed'] as List).map((e) => _decodeTile(e as String)).toList(),
+      concealed: (j['concealed'] as List)
+          .map((e) => _decodeTile(e as String))
+          .toList(),
       melds: (j['melds'] as List)
           .map((e) => _decodeMeld(e as Map<String, dynamic>))
           .toList(),
-      flowers: (j['flowers'] as List).map((e) => _decodeTile(e as String)).toList(),
+      flowers:
+          (j['flowers'] as List).map((e) => _decodeTile(e as String)).toList(),
       discards: (j['discards'] as Map<String, dynamic>).map((k, v) => MapEntry(
-          _decodeSeat(k), (v as List).map((e) => _decodeTile(e as String)).toList())),
+          _decodeSeat(k),
+          (v as List).map((e) => _decodeTile(e as String)).toList())),
       allMelds: (j['allMelds'] as Map<String, dynamic>).map((k, v) => MapEntry(
           _decodeSeat(k),
-          (v as List).map((e) => _decodeMeld(e as Map<String, dynamic>)).toList())),
+          (v as List)
+              .map((e) => _decodeMeld(e as Map<String, dynamic>))
+              .toList())),
       wallRemaining: j['wallRemaining'] as int,
       currentTurn: _decodeSeat(j['currentTurn'] as String),
-      lastDiscard: j['lastDiscard'] != null ? _decodeTile(j['lastDiscard'] as String) : null,
-      discarder: j['discarder'] != null ? _decodeSeat(j['discarder'] as String) : null,
+      lastDiscard: j['lastDiscard'] != null
+          ? _decodeTile(j['lastDiscard'] as String)
+          : null,
+      discarder:
+          j['discarder'] != null ? _decodeSeat(j['discarder'] as String) : null,
       claims: j['claims'] != null
           ? _decodeClaimOptions(j['claims'] as Map<String, dynamic>)
           : null,
-      lastDrawnTile:
-          j['lastDrawnTile'] != null ? _decodeTile(j['lastDrawnTile'] as String) : null,
+      lastDrawnTile: j['lastDrawnTile'] != null
+          ? _decodeTile(j['lastDrawnTile'] as String)
+          : null,
       isMyTurn: j['isMyTurn'] as bool,
       isClaimWindow: j['isClaimWindow'] as bool,
     );
@@ -248,7 +271,11 @@ Map<String, dynamic> _encodeAction(Action a) {
     case Discard():
       return {'tag': a.tag, 'tile': _encodeTile(a.tile)};
     case ClaimChow():
-      return {'tag': a.tag, 'tile': _encodeTile(a.tile), 'meld': a.meld.map(_encodeTile).toList()};
+      return {
+        'tag': a.tag,
+        'tile': _encodeTile(a.tile),
+        'meld': a.meld.map(_encodeTile).toList()
+      };
     case ClaimPung():
       return {'tag': a.tag, 'tile': _encodeTile(a.tile)};
     case ClaimKong():
@@ -273,7 +300,8 @@ Action _decodeAction(Map<String, dynamic> j) {
       return Discard(_decodeTile(j['tile'] as String));
     case 'ClaimChow':
       final tile = _decodeTile(j['tile'] as String);
-      final meld = (j['meld'] as List).map((e) => _decodeTile(e as String)).toList();
+      final meld =
+          (j['meld'] as List).map((e) => _decodeTile(e as String)).toList();
       return ClaimChow(tile, meld);
     case 'ClaimPung':
       return ClaimPung(_decodeTile(j['tile'] as String));
@@ -307,7 +335,11 @@ Map<String, dynamic> _encodeGameEvent(GameEvent e) {
     case Drawn():
       return {'tag': 'Drawn', 'seat': _encodeSeat(e.seat)};
     case Discarded():
-      return {'tag': 'Discarded', 'seat': _encodeSeat(e.seat), 'tile': _encodeTile(e.tile)};
+      return {
+        'tag': 'Discarded',
+        'seat': _encodeSeat(e.seat),
+        'tile': _encodeTile(e.tile)
+      };
     case ClaimMade():
       return {
         'tag': 'ClaimMade',
@@ -343,26 +375,33 @@ GameEvent _decodeGameEvent(Map<String, dynamic> j) {
   final tag = j['tag'] as String;
   switch (tag) {
     case 'HandStarted':
-      return HandStarted(_decodeSeat(j['dealerSeat'] as String), j['lianZhuangTai'] as int);
+      return HandStarted(
+          _decodeSeat(j['dealerSeat'] as String), j['lianZhuangTai'] as int);
     case 'TurnStarted':
       return TurnStarted(_decodeSeat(j['seat'] as String));
     case 'Drawn':
       return Drawn(_decodeSeat(j['seat'] as String));
     case 'Discarded':
-      return Discarded(_decodeSeat(j['seat'] as String), _decodeTile(j['tile'] as String));
+      return Discarded(
+          _decodeSeat(j['seat'] as String), _decodeTile(j['tile'] as String));
     case 'ClaimMade':
       return ClaimMade(_decodeSeat(j['seat'] as String),
           _decodeAction(j['claim'] as Map<String, dynamic>));
     case 'FlowerDrawn':
-      return FlowerDrawn(_decodeSeat(j['seat'] as String), _decodeTile(j['flower'] as String));
+      return FlowerDrawn(
+          _decodeSeat(j['seat'] as String), _decodeTile(j['flower'] as String));
     case 'KongDeclared':
-      return KongDeclared(_decodeSeat(j['seat'] as String), _decodeTile(j['tile'] as String),
+      return KongDeclared(
+          _decodeSeat(j['seat'] as String),
+          _decodeTile(j['tile'] as String),
           KongVariant.values.byName(j['variant'] as String));
     case 'HuDeclared':
       return HuDeclared(
           _decodeSeat(j['seat'] as String),
           WinType.values.byName(j['winType'] as String),
-          j['discarder'] != null ? _decodeSeat(j['discarder'] as String) : null);
+          j['discarder'] != null
+              ? _decodeSeat(j['discarder'] as String)
+              : null);
     case 'HandEnded':
       return HandEnded(_decodeHandResult(j['result'] as Map<String, dynamic>));
     default:
@@ -375,7 +414,8 @@ GameEvent _decodeGameEvent(Map<String, dynamic> j) {
 Map<String, dynamic> _encodeHandResult(HandResult r) => {
       'winner': r.winner != null ? _encodeSeat(r.winner!) : null,
       'winType': r.winType.name,
-      'scoreResult': r.scoreResult != null ? _encodeScoreResult(r.scoreResult!) : null,
+      'scoreResult':
+          r.scoreResult != null ? _encodeScoreResult(r.scoreResult!) : null,
       'nextDealer': _encodeSeat(r.nextDealer),
       'nextLianZhuangTai': r.nextLianZhuangTai,
     };
@@ -383,8 +423,9 @@ Map<String, dynamic> _encodeHandResult(HandResult r) => {
 HandResult _decodeHandResult(Map<String, dynamic> j) => HandResult(
       winner: j['winner'] != null ? _decodeSeat(j['winner'] as String) : null,
       winType: WinType.values.byName(j['winType'] as String),
-      scoreResult:
-          j['scoreResult'] != null ? _decodeScoreResult(j['scoreResult'] as Map<String, dynamic>) : null,
+      scoreResult: j['scoreResult'] != null
+          ? _decodeScoreResult(j['scoreResult'] as Map<String, dynamic>)
+          : null,
       nextDealer: _decodeSeat(j['nextDealer'] as String),
       nextLianZhuangTai: j['nextLianZhuangTai'] as int,
     );
