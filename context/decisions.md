@@ -12,7 +12,7 @@
 - Sequential claim asking (not simultaneous) — known, documented in `_resolveClaims` comment
 - `HeuristicBot.receivedEvents` grows unbounded — fine for single-hand, clear when Block 5 reuses bots
 - `HeuristicBot.receivedEvents` is a public mutable list — minor encapsulation gap, deferred to avoid test churn
-- `CliPlayer` uses `readLineSync` (blocking) — acceptable for v1 CLI
+- `CliPlayer` uses `readLineSync` (blocking) — acceptable for v1 CLI local mode and client mode. In host mode with remote clients, `readLineSync` blocks the event loop, preventing the host from processing remote client actions simultaneously. The 2-human loopback test is skipped for this reason; the 2-human case is tested via `cli_client_test.dart` instead. Will be fixed when host mode uses async stdin reading.
 - No fuzz tests yet (described in `testing.md` but not implemented)
 - No unit tests for bot internal heuristic logic (e2e only)
 - ~~`HostServer.start` binds to `127.0.0.1` (loopback only)~~ — **Fixed in Block 7**: now defaults to `InternetAddress.anyIPv4` (`0.0.0.0`) with optional `address` parameter

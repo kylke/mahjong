@@ -137,10 +137,10 @@ A `dart run` console app so a human can play one hand against 3 bots before any 
 Spawns the real binary, drives it through real stdin/stdout, and verifies clean completion. Guards the I/O glue without re-testing engine logic (already covered by Blocks 1–3).
 
 ### Implementation notes
-- CLI depends on `mahjong_engine` + `mahjong_session` + `mahjong_bots` directly (not `mahjong_host`). `bin/mahjong_cli.dart` composes `GameSession` with 1 `CliPlayer` (East) + 3 `HeuristicBot`s.
-- `CliPlayer` implements the `Player` seam directly (no `LocalHumanPlayer` adapter yet).
+- CLI depends on `mahjong_engine` + `mahjong_session` + `mahjong_bots` (local mode), `mahjong_net` (Block 8: client mode), and `mahjong_host` (Block 9: host mode). The local-only mode (`dart run bin/mahjong_cli.dart [seed]`) composes `GameSession` directly with 1 `CliPlayer` (East) + 3 `HeuristicBot`s.
+- `CliPlayer` implements the `Player` seam directly; Blocks 8-9 extracted shared IO into `cli_io.dart` and added client/host modes.
 - `View.lastDrawnTile` is used to mark the drawn tile; the marker also works on the dealer's first turn (the 17th tile from dealing).
-- **Blocks 8–9 extend the CLI**: Block 8 adds `mahjong_net` dep + client mode + extracts shared IO into `cli_io.dart`. Block 9 adds `mahjong_host` dep + host mode + subcommands. The local-only mode (`dart run bin/mahjong_cli.dart [seed]`) remains backward-compatible.
+- **Known limitation**: `readLineSync` (used in `cli_io.dart`) blocks the event loop. This is fine for local mode and client mode, but in host mode with remote clients it prevents the host from processing remote actions while waiting for local input. The 2-human host subprocess test is skipped for this reason; the 2-human loopback case is tested via `cli_client_test.dart` instead.
 
 ---
 

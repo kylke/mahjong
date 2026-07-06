@@ -200,7 +200,7 @@ If you change a package, run tests for it **and all packages that depend on it**
 | `mahjong_bots` | `mahjong_bots`, `mahjong_cli` |
 | `mahjong_cli` | `mahjong_cli` |
 | `mahjong_net` | `mahjong_net`, `mahjong_host`, `mahjong_cli` |
-| `mahjong_host` | `mahjong_host`, `mahjong_cli` (dev dep for tests) |
+| `mahjong_host` | `mahjong_host`, `mahjong_cli` |
 
 This mirrors the dependency graph in `architecture.md` — test downstream consumers when an upstream package changes.
 
