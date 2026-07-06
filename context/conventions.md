@@ -86,14 +86,14 @@ The networking protocol serializes exactly these types (plus `GameEvent` types).
 - `mahjong_bots` exports: `heuristic_bot` (via the `bots.dart` barrel; `Rng` is re-exported from `mahjong_engine`).
 - `mahjong_net` exports: `protocol`, `host_server`, `client_transport`, `mdns`, `network_util` (via the `mahjong_net.dart` barrel). Depends on `mahjong_engine` and `mahjong_session` (uses `Action`, `View`, `GameEvent`, `HandResult` types for serialization).
 - `mahjong_host` exports: `hosted_game`, `net_client_player`, `local_human_player` (via the `mahjong_host.dart` barrel). Depends on `mahjong_session`, `mahjong_bots`, `mahjong_net`.
-- `mahjong_cli` is an executable package (`bin/mahjong_cli.dart`). Its barrel `lib/mahjong_cli.dart` exports `cli_player.dart` (`CliPlayer`), `cli_view.dart` (`CliView`), `cli_io.dart` (`promptAction`, `printEvent`), and `cli_client_session.dart` (`CliClientSession`). Block 9 will add `cli_host_session.dart` (`CliHostSession`). It depends on `mahjong_engine`, `mahjong_session`, and `mahjong_bots` (local mode); `mahjong_net` (Block 8: client mode); `mahjong_host` as a dev dependency (Block 8 tests). Block 9 will add `mahjong_host` as a regular dependency for host mode.
+- `mahjong_cli` is an executable package (`bin/mahjong_cli.dart`). Its barrel `lib/mahjong_cli.dart` exports `cli_player.dart` (`CliPlayer`), `cli_view.dart` (`CliView`), `cli_io.dart` (`promptAction`, `printEvent`), `cli_client_session.dart` (`CliClientSession`), and `cli_host_session.dart` (`CliHostSession`). It depends on `mahjong_engine`, `mahjong_session`, `mahjong_bots` (local mode); `mahjong_net` (Block 8: client mode); `mahjong_host` (Block 9: host mode).
 
 ## Flutter / IO boundary
 
 - `mahjong_engine` and `mahjong_session` must not import `dart:html`, `dart:io`, `package:flutter/*`, or any UI library.
 - `mahjong_bots` must not import `dart:io` or Flutter (pure logic).
 - `mahjong_net` is the first package allowed to import `dart:io` (for sockets).
-- `mahjong_cli` imports `dart:io` (stdin/stdout) and depends on `mahjong_session` + `mahjong_bots` (local mode). Block 8 added `mahjong_net` for client mode. Block 9 will add `mahjong_host` for host mode. The CLI binary currently supports two subcommands: `[seed]` (local-only) and `join` (networked client). Block 9 will add `host` (networked host).
+- `mahjong_cli` imports `dart:io` (stdin/stdout) and depends on `mahjong_session` + `mahjong_bots` (local mode). Block 8 added `mahjong_net` for client mode. Block 9 added `mahjong_host` for host mode. The CLI binary supports three subcommands: `[seed]` (local-only), `join` (networked client), and `host` (networked host).
 - `mahjong_app` is the only package that imports Flutter.
 - This boundary is enforced by `dart analyze` + import lint rules (add `import_lint` or a custom lint if desired; at minimum, code review enforces it).
 
