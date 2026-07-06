@@ -28,9 +28,22 @@ for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 # Run all tests + analyze
 ./tool/check.sh
 
-# Play the CLI (you are East, vs 3 bots)
+# Play the CLI locally (you are East, vs 3 bots)
 cd packages/mahjong_cli
 dart run bin/mahjong_cli.dart 42
+
+# Host a networked game (1 host + 1 remote human, 2 bots)
+# On machine A:
+dart run bin/mahjong_cli.dart host --humans 2 --seed 42
+
+# On machine B (same LAN, use the IP/port printed by the host):
+dart run bin/mahjong_cli.dart join --host 192.168.1.50 --port 54321
+
+# Or browse for games via mDNS (no --host needed):
+dart run bin/mahjong_cli.dart join
+
+# Host with 4 humans (no bots):
+dart run bin/mahjong_cli.dart host --humans 4
 ```
 
 ## Documentation
