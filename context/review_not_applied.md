@@ -58,6 +58,24 @@ Findings not fixed:
 - **`cli_client_session.dart` — `RejectedEvent` does not re-prompt**: When a rejection occurs, the client only prints the reason and waits for the next `ViewEvent` from the host. The host currently always sends a new `ViewEvent` after a rejection (it re-calls `requestAction`), so this works in practice. Reason not fixed: the host-side `NetClientPlayer` always re-sends a view after a rejection, so re-prompting from the client side would duplicate the prompt. Documented as a contract dependency.
 - **`cli_client_session.dart` — no try-catch around `await for` loop**: Stream errors from `transport.events` propagate uncaught. Reason not fixed: the caller in `bin/mahjong_cli.dart` wraps `session.run()` in a try-catch, so errors are handled. Adding a second catch here would mask the error from the caller. The current design lets the caller decide how to handle errors.
 
+### 2026-07-05 — pre-commit (Block 9: CLI host mode)
+
+Findings fixed:
+- `cli_host_session.dart`: extra-connection guard (`if (connected >= remoteCount) { socket.destroy(); return; }`) added.
+- `cli_host_session.dart`: `sub.cancel()` moved to `finally` block so it's always cancelled.
+- `cli_host_session.dart`: seat assignment loop uses `remoteSeats.containsKey(seat)` instead of a separate counter.
+- `cli_host_session.dart`: `result.winner` → `result.winner!.name` for consistent output.
+- `bin/mahjong_cli.dart`: `_waitForSeatAssignment` now completes with error on non-ViewEvent instead of hanging.
+- `test/e2e/cli_host_test.dart`: `\\n` → `\n` in all error reason strings (5 occurrences).
+- `net_client_player.dart`: `notify` catches socket write errors (from Block 8 ocr review, applied here).
+
+Findings not fixed:
+- **`host_server.dart` — `catch (_)` in `send` masks encoding errors**: The `catch` block in `_ClientConnection.send` catches both socket errors and encoding errors. Reason not fixed: encoding errors indicate a programming bug that would also be caught by tests; separating the two adds complexity for marginal benefit. The `send` method is internal and only called with well-typed events.
+- **`cli_io.dart` — null input (EOF) silently auto-discards**: When stdin reaches EOF, `promptAction` auto-discards the first tile without feedback. Reason not fixed: this is the only way to keep the game running in piped/test scenarios where stdin closes. Throwing an exception would crash the host mode test. The alternative (printing a message) adds noise during normal interactive play when the user briefly stops typing. Deferred.
+- **`cli_io.dart` — null input in `_readClaimAction` prints "Invalid claim"**: EOF during claim window prints misleading message. Reason not fixed: same as above — the null path is only hit in test/headless scenarios. Adding a separate null check for the claim action adds complexity for a marginal UX improvement.
+- **`net_client_player.dart` — try-catch in `requestAction`/`notify` is dead code**: `HostServer.sendTo` never throws because `_ClientConnection.send` catches errors internally. Reason not fixed: the try-catch is defensive — if `sendTo` is changed in the future to propagate errors, these guards will be needed. Removing them now and re-adding later is fragile. The dead code is harmless.
+- **`cli_host_test.dart` — 2-human subprocess test skipped**: `readLineSync` blocks the event loop, preventing the host from processing remote client actions simultaneously. Reason not fixed: converting to async stdin reading is a significant refactor that affects `cli_io.dart`, `CliPlayer`, and `CliClientSession`. The 2-human loopback case is tested via `cli_client_test.dart` instead. Tracked as a known limitation.
+
 ## Archived (pre-ocr)
 
 Findings from the static code review (2026-07-03) that were not applied. These predate

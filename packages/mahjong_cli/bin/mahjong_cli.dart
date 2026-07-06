@@ -9,11 +9,17 @@ import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_session/game_session.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_cli/cli_client_session.dart';
+import 'package:mahjong_cli/cli_host_session.dart';
 import 'package:mahjong_cli/cli_player.dart';
 
 void main(List<String> args) async {
   if (args.isNotEmpty && args.first == 'join') {
     await _runClient(args.sublist(1));
+    return;
+  }
+
+  if (args.isNotEmpty && args.first == 'host') {
+    await _runHost(args.sublist(1));
     return;
   }
 
@@ -72,6 +78,48 @@ Future<void> _runLocal(List<String> args) async {
 
   stdout.writeln(
       'Next dealer: ${result.nextDealer}, 連莊: ${result.nextLianZhuangTai}');
+}
+
+Future<void> _runHost(List<String> args) async {
+  var humans = 2;
+  var seed = 42;
+  int? port;
+
+  for (var i = 0; i < args.length; i++) {
+    if (args[i] == '--humans' && i + 1 < args.length) {
+      humans = int.tryParse(args[++i]) ?? 2;
+    } else if (args[i] == '--seed' && i + 1 < args.length) {
+      seed = int.tryParse(args[++i]) ?? 42;
+    } else if (args[i] == '--port' && i + 1 < args.length) {
+      port = int.tryParse(args[++i]);
+    }
+  }
+
+  if (humans < 1 || humans > 4) {
+    stderr.writeln('Humans must be 1-4, got $humans.');
+    exit(1);
+  }
+  if (seed < 0) {
+    stderr.writeln('Seed must be non-negative, got $seed.');
+    exit(1);
+  }
+
+  final session = CliHostSession(
+    humanCount: humans,
+    seed: seed,
+    port: port,
+    stdin: stdin,
+    stdout: stdout,
+  );
+
+  try {
+    await session.run();
+  } catch (e) {
+    stderr.writeln('Error: $e');
+    exit(1);
+  }
+
+  exit(0);
 }
 
 Future<void> _runClient(List<String> args) async {
@@ -168,10 +216,19 @@ Future<List<MdnsService>> _browseMdns() async {
 }
 
 Future<Seat> _waitForSeatAssignment(ClientTransport transport) async {
-  final firstEvent =
-      await transport.events.first.timeout(const Duration(seconds: 10));
-  if (firstEvent is ViewEvent) {
-    return firstEvent.view.seat;
+  final completer = Completer<Seat>();
+  final sub = transport.events.listen((event) {
+    if (completer.isCompleted) return;
+    if (event is ViewEvent) {
+      completer.complete(event.view.seat);
+    } else {
+      completer.completeError(
+          StateError('Expected ViewEvent, got ${event.runtimeType}'));
+    }
+  });
+  try {
+    return await completer.future.timeout(const Duration(seconds: 10));
+  } finally {
+    await sub.cancel();
   }
-  throw StateError('Expected ViewEvent as first message, got $firstEvent');
 }

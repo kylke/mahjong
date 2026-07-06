@@ -95,7 +95,12 @@ class _ClientConnection {
   }
 
   void send(ServerEvent event) {
-    _socket.writeln(encode(event));
+    if (_disconnected) return;
+    try {
+      _socket.writeln(encode(event));
+    } catch (_) {
+      _disconnected = true;
+    }
   }
 
   Future<ClientAction> nextAction() {
@@ -141,6 +146,7 @@ class _ClientConnection {
       _completer!.completeError(e);
       _completer = null;
     }
+    _disconnected = true;
   }
 
   void close() {

@@ -28,21 +28,28 @@ class NetClientPlayer implements Player {
 
   @override
   Future<Action> requestAction(View view) async {
-    _host.sendTo(seat, ViewEvent(view));
+    try {
+      _host.sendTo(seat, ViewEvent(view));
+    } catch (_) {
+      throw StateError('Client $seat disconnected');
+    }
     final clientAction = await _host.actionFor(seat).timeout(
-      _timeout,
-      onTimeout: () => throw TimeoutException(
-          'Client $seat did not respond to requestAction within $_timeout'),
-    );
+          _timeout,
+          onTimeout: () => throw TimeoutException(
+              'Client $seat did not respond to requestAction within $_timeout'),
+        );
     if (clientAction is ActionMessage) {
       return clientAction.action;
     }
-    throw StateError(
-        'Client $seat sent unexpected message: $clientAction');
+    throw StateError('Client $seat sent unexpected message: $clientAction');
   }
 
   @override
   void notify(GameEvent event) {
-    _host.sendTo(seat, GameEventMessage(event));
+    try {
+      _host.sendTo(seat, GameEventMessage(event));
+    } catch (_) {
+      // Client may have disconnected; ignore write errors on notify.
+    }
   }
 }

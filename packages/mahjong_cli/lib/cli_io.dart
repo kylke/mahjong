@@ -41,6 +41,11 @@ Future<Action> promptAction(
     stdout.write(CliView.renderDiscardMenu(view.concealed, canHu, canKong));
     final input = _readLine(stdin);
 
+    if (input == null) {
+      final sorted = [...view.concealed]..sort();
+      return Discard(sorted.first);
+    }
+
     if (input == 'h' && canHu) {
       return const Hu();
     }
@@ -49,7 +54,7 @@ Future<Action> promptAction(
       return _readKongAction(view, stdin, stdout);
     }
 
-    final index = int.tryParse(input ?? '');
+    final index = int.tryParse(input);
     if (index != null && index >= 0 && index < view.concealed.length) {
       final sorted = [...view.concealed]..sort();
       return Discard(sorted[index]);

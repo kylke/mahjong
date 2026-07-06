@@ -64,8 +64,7 @@ class HostedGame {
           ));
         case RemoteHumanSeat():
           if (hostServer == null) {
-            throw StateError(
-                'RemoteHumanSeat at $seat requires a HostServer');
+            throw StateError('RemoteHumanSeat at $seat requires a HostServer');
           }
           if (!hostServer!.hasClient(seat)) {
             throw StateError(

@@ -14,9 +14,9 @@ dependencies:
     path: ../mahjong_bots
   mahjong_net:
     path: ../mahjong_net
+  mahjong_host:
+    path: ../mahjong_host
 
 dev_dependencies:
   test: ^1.25.0
   lints: ^5.0.0
-  mahjong_host:
-    path: ../mahjong_host

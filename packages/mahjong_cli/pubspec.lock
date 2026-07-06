@@ -160,7 +160,7 @@ packages:
     source: path
     version: "0.0.0"
   mahjong_host:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       path: "../mahjong_host"
       relative: true
