@@ -74,7 +74,20 @@ Findings not fixed:
 - **`cli_io.dart` — null input (EOF) silently auto-discards**: When stdin reaches EOF, `promptAction` auto-discards the first tile without feedback. Reason not fixed: this is the only way to keep the game running in piped/test scenarios where stdin closes. Throwing an exception would crash the host mode test. The alternative (printing a message) adds noise during normal interactive play when the user briefly stops typing. Deferred.
 - **`cli_io.dart` — null input in `_readClaimAction` prints "Invalid claim"**: EOF during claim window prints misleading message. Reason not fixed: same as above — the null path is only hit in test/headless scenarios. Adding a separate null check for the claim action adds complexity for a marginal UX improvement.
 - **`net_client_player.dart` — try-catch in `requestAction`/`notify` is dead code**: `HostServer.sendTo` never throws because `_ClientConnection.send` catches errors internally. Reason not fixed: the try-catch is defensive — if `sendTo` is changed in the future to propagate errors, these guards will be needed. Removing them now and re-adding later is fragile. The dead code is harmless.
-- **`cli_host_test.dart` — 2-human subprocess test skipped**: `readLineSync` blocks the event loop, preventing the host from processing remote client actions simultaneously. Reason not fixed: converting to async stdin reading is a significant refactor that affects `cli_io.dart`, `CliPlayer`, and `CliClientSession`. The 2-human loopback case is tested via `cli_client_test.dart` instead. Tracked as a known limitation.
+
+### 2026-07-05 — pre-commit (fix: async LineReader replaces readLineSync)
+
+Findings fixed:
+- `cli_io.dart`: replaced `readLineSync` with async `LineReader` (`_StdinLineReader`, `_BufferedLineReader`, `_StreamLineReader`).
+- `cli_client_session.dart`: removed `_waitForSeatAssignment` (was stealing events from broadcast stream); seat now detected from first `ViewEvent` in event loop.
+- `cli_client_session.dart`: `stdin.close()` in `finally` block.
+- All `LineReader` implementations: trim input lines, resolve pending completers on close/done/error.
+- `cli_host_test.dart`: un-skipped the 2-human subprocess test — now passes.
+- `cli_client_test.dart`: replaced `Timer.periodic` with `LineReader.fromLines(List.filled(500, '0'))`.
+
+Findings not fixed:
+- **`cli_player.dart` — `stdin` parameter silently ignored when `reader` is also passed**: The `CliPlayer` constructor accepts both `Stdin? stdin` and `LineReader? reader`, but `stdin` is only used when `reader` is null. Reason not fixed: the `stdin` parameter exists for backward compatibility with Block 6 tests; adding an assertion would be clean but is minor. Deferred.
+- **`host_server.dart` — `catch (_)` in `send` masks encoding errors**: Same finding as Block 9 review (see above). Reason not fixed: same rationale.
 
 ## Archived (pre-ocr)
 
@@ -146,9 +159,7 @@ the `ocr` workflow and are grouped thematically.
   example file. The `decomps.first` guard was applied (the real bug).
 
 ### CLI
-- **readLineSync blocking the event loop**: Known limitation, already
-  documented in decisions.md. The CLI is a v1 single-player tool. Changing to
-  async line reading is a significant refactor. Not applicable for v1.
+- ~~**readLineSync blocking the event loop**~~ — **Fixed**: replaced with async `LineReader` abstraction. See "2026-07-05 — pre-commit (fix: async LineReader)" section above.
 
 - **Drawn tile marker marks all copies**: The `*` marker is applied to all
   tiles matching `drawnTile` type. Since identical tiles are indistinguishable,
