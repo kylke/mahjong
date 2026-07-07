@@ -195,9 +195,9 @@ If you change a package, run tests for it **and all packages that depend on it**
 
 | Changed package | Run tests in |
 |---|---|
-| `mahjong_engine` | `mahjong_engine`, `mahjong_session`, `mahjong_bots`, `mahjong_cli` |
-| `mahjong_session` | `mahjong_session`, `mahjong_bots`, `mahjong_cli` |
-| `mahjong_bots` | `mahjong_bots`, `mahjong_cli` |
+| `mahjong_engine` | `mahjong_engine`, `mahjong_session`, `mahjong_bots`, `mahjong_cli`, `mahjong_net`, `mahjong_host` |
+| `mahjong_session` | `mahjong_session`, `mahjong_bots`, `mahjong_cli`, `mahjong_net`, `mahjong_host` |
+| `mahjong_bots` | `mahjong_bots`, `mahjong_cli`, `mahjong_host` |
 | `mahjong_cli` | `mahjong_cli` |
 | `mahjong_net` | `mahjong_net`, `mahjong_host`, `mahjong_cli` |
 | `mahjong_host` | `mahjong_host`, `mahjong_cli` |

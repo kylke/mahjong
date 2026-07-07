@@ -123,7 +123,7 @@ A `dart run` console app so a human can play one hand against 3 bots before any 
   ```
 - The tile just drawn is marked with `*`, e.g. `s8*`; a legend `(* = tile you just drew)` is printed below the hand.
 - On own turn: show numbered discard menu + special actions (`k) kong`, `h) hu`).
-- When an opponent's discard is claimable: prompt `c) chow  p) pung  g) kong  h) hu  s) skip`.
+- When an opponent's discard is claimable: prompt `h) hu  p) pung  g) kong  c0) chow  c1) chow  ...  s) skip` (chow options indexed by available meld).
 - Bot turns print a one-line log: `南 bot: discarded p3`.
 - On hand end: print `Game Over` summary (winner, tai breakdown, payments).
 
@@ -264,11 +264,11 @@ A CLI player that connects to a remote host via `ClientTransport` and plays inte
 ### Changes
 - Add `mahjong_net` dependency to `mahjong_cli/pubspec.yaml`.
 - Extract `CliPlayer`'s rendering/prompting logic into `lib/cli_io.dart`:
-  - `Future<Action> promptAction(View view, Seat seat, Stdin stdin, IOSink stdout)` — renders hand + menu via `CliView`, reads stdin, returns `Action`. This is the existing `requestAction` logic, lifted out of the `Player` interface so it can be called from any context. The `seat` parameter is used for turn labels ("Your turn" vs "Waiting") and event filtering.
+  - `Future<Action> promptAction(View view, Seat seat, LineReader reader, IOSink stdout)` — renders hand + menu via `CliView`, reads stdin via the async `LineReader`, returns `Action`. This is the existing `requestAction` logic, lifted out of the `Player` interface so it can be called from any context. The `seat` parameter is used for turn labels ("Your turn" vs "Waiting") and event filtering. The `LineReader` abstraction (replacing the old `readLineSync`) wraps stdin in an async stream that does not block the event loop.
   - `void printEvent(GameEvent event, Seat mySeat, IOSink stdout)` — the existing `notify` logic, lifted out.
 - `CliPlayer.requestAction` delegates to `promptAction`; `CliPlayer.notify` delegates to `printEvent` (backward compat — existing tests pass unchanged).
 - New `lib/cli_client_session.dart`:
-  - `CliClientSession({required ClientTransport transport, required Seat seat, Stdin? stdin, IOSink? stdout})`
+  - `CliClientSession({required ClientTransport transport, Seat? seat, LineReader? stdin, IOSink? stdout})` — `seat` is optional; if null, it's auto-detected from the first `ViewEvent`.
   - `Future<void> run()` — event loop over `transport.events`:
     - `ViewEvent` → `promptAction(view, seat, stdin, stdout)` → `transport.send(ActionMessage(action))`
     - `GameEventMessage` → `printEvent(event, seat, stdout)`; if the event is `HandEnded`, also prints the result summary and returns (ends session)
@@ -308,7 +308,7 @@ Host a networked game from the CLI with a flexible mix of local human + remote h
 ### Changes
 - Add `mahjong_host` dependency to `mahjong_cli/pubspec.yaml`.
 - New `lib/cli_host_session.dart`:
-  - `CliHostSession({required int humanCount, required int seed, int? port, Stdin? stdin, IOSink? stdout})`
+  - `CliHostSession({required int humanCount, required int seed, int? port, LineReader? stdin, IOSink? stdout})`
   - `humanCount` (1–4): total number of human players including the host. Remaining seats are `BotSeat`.
   - Starts `HostServer` on `0.0.0.0:port` (ephemeral if `port` is null or 0).
   - Advertises via `MdnsAdvertiser` with `getLocalLanIp()`.

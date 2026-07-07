@@ -48,6 +48,7 @@ mahjong/
     testing.md
     conventions.md
     decisions.md
+    review_not_applied.md
   packages/
     mahjong_engine/                   Block 1
       lib/
@@ -135,7 +136,7 @@ mahjong_engine        ← no deps
 mahjong_session       ← mahjong_engine
 mahjong_bots          ← mahjong_session
 mahjong_net           ← mahjong_engine + mahjong_session (uses Action/Event/View types)
-mahjong_host          ← mahjong_session + mahjong_bots + mahjong_net
+mahjong_host          ← mahjong_engine + mahjong_session + mahjong_bots + mahjong_net
 mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (local mode)
                        + mahjong_net (Block 8: client mode)
                        + mahjong_host (Block 9: host mode)

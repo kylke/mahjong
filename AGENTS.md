@@ -64,7 +64,7 @@ dart run bin/mahjong_cli.dart join [--host 192.168.1.50] [--port 54321]
 dart run bin/mahjong_cli.dart host --humans 2 [--seed 42] [--port 0]
 ```
 
-Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong, `p` for pung, `c0`/`c1`/etc for chow (indexed by available meld), `s` to skip a claim.
+Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong (own turn only), `p` for pung, `g` for kong (claim window), `c0`/`c1`/etc for chow (indexed by available meld), `s` to skip a claim.
 
 Host mode: you host a game with 1–4 humans (rest filled by bots). Other players connect via `join` from their machines on the same LAN. You are always East (dealer).
 
