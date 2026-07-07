@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:mahjong_engine/action.dart';
@@ -17,10 +16,10 @@ void main() {
   group('cli_io', () {
     test('promptAction: discard by number returns Discard', () async {
       final view = _makeView(concealed: [Tile.man1, Tile.man3, Tile.pin5]);
-      final stdin = _PipedStdin(['0']);
+      final reader = LineReader.fromLines(['0']);
       final stdout = _PipedStdout();
 
-      final action = await promptAction(view, Seat.east, stdin, stdout);
+      final action = await promptAction(view, Seat.east, reader, stdout);
 
       expect(action, isA<Discard>());
       expect((action as Discard).tile, Tile.man1);
@@ -40,10 +39,10 @@ void main() {
           canHu: false,
         ),
       );
-      final stdin = _PipedStdin(['s']);
+      final reader = LineReader.fromLines(['s']);
       final stdout = _PipedStdout();
 
-      final action = await promptAction(view, Seat.east, stdin, stdout);
+      final action = await promptAction(view, Seat.east, reader, stdout);
 
       expect(action, isA<Pass>());
     });
@@ -62,10 +61,10 @@ void main() {
           canHu: false,
         ),
       );
-      final stdin = _PipedStdin(['p']);
+      final reader = LineReader.fromLines(['p']);
       final stdout = _PipedStdout();
 
-      final action = await promptAction(view, Seat.east, stdin, stdout);
+      final action = await promptAction(view, Seat.east, reader, stdout);
 
       expect(action, isA<ClaimPung>());
       expect((action as ClaimPung).tile, Tile.zhong);
@@ -87,10 +86,10 @@ void main() {
           canHu: false,
         ),
       );
-      final stdin = _PipedStdin(['c0']);
+      final reader = LineReader.fromLines(['c0']);
       final stdout = _PipedStdout();
 
-      final action = await promptAction(view, Seat.east, stdin, stdout);
+      final action = await promptAction(view, Seat.east, reader, stdout);
 
       expect(action, isA<ClaimChow>());
       expect((action as ClaimChow).tile, Tile.man3);
@@ -121,10 +120,10 @@ void main() {
         isMyTurn: true,
         lastDrawnTile: Tile.zhong,
       );
-      final stdin = _PipedStdin(['h']);
+      final reader = LineReader.fromLines(['h']);
       final stdout = _PipedStdout();
 
-      final action = await promptAction(view, Seat.east, stdin, stdout);
+      final action = await promptAction(view, Seat.east, reader, stdout);
 
       expect(action, isA<Hu>());
     });
@@ -230,25 +229,6 @@ View _makeView({
     isMyTurn: isMyTurn,
     isClaimWindow: isClaimWindow,
   );
-}
-
-class _PipedStdin implements Stdin {
-  final List<String> _lines;
-  int _index = 0;
-
-  _PipedStdin(this._lines);
-
-  @override
-  String? readLineSync(
-      {Encoding encoding = utf8, bool retainNewlines = false}) {
-    if (_index < _lines.length) {
-      return _lines[_index++];
-    }
-    return null;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _PipedStdout implements IOSink {

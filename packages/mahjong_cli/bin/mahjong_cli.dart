@@ -5,11 +5,11 @@ import 'package:mahjong_bots/heuristic_bot.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_net/client_transport.dart';
 import 'package:mahjong_net/mdns.dart';
-import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_session/game_session.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_cli/cli_client_session.dart';
 import 'package:mahjong_cli/cli_host_session.dart';
+import 'package:mahjong_cli/cli_io.dart';
 import 'package:mahjong_cli/cli_player.dart';
 
 void main(List<String> args) async {
@@ -108,7 +108,7 @@ Future<void> _runHost(List<String> args) async {
     humanCount: humans,
     seed: seed,
     port: port,
-    stdin: stdin,
+    stdin: LineReader.fromStdin(stdin),
     stdout: stdout,
   );
 
@@ -165,8 +165,6 @@ Future<void> _runClient(List<String> args) async {
     exit(1);
   }
 
-  stdout.writeln('Connecting to $host:$port...');
-
   final transport = ClientTransport();
   try {
     await transport.connect(host, port);
@@ -175,13 +173,11 @@ Future<void> _runClient(List<String> args) async {
     exit(1);
   }
 
-  final seat = await _waitForSeatAssignment(transport);
-  stdout.writeln('Assigned seat: ${seat.name}');
+  stdout.writeln('Connecting to $host:$port...');
 
   final session = CliClientSession(
     transport: transport,
-    seat: seat,
-    stdin: stdin,
+    stdin: LineReader.fromStdin(stdin),
     stdout: stdout,
   );
 
@@ -213,22 +209,4 @@ Future<List<MdnsService>> _browseMdns() async {
   await sub.cancel();
   browser.stop();
   return services;
-}
-
-Future<Seat> _waitForSeatAssignment(ClientTransport transport) async {
-  final completer = Completer<Seat>();
-  final sub = transport.events.listen((event) {
-    if (completer.isCompleted) return;
-    if (event is ViewEvent) {
-      completer.complete(event.view.seat);
-    } else {
-      completer.completeError(
-          StateError('Expected ViewEvent, got ${event.runtimeType}'));
-    }
-  });
-  try {
-    return await completer.future.timeout(const Duration(seconds: 10));
-  } finally {
-    await sub.cancel();
-  }
 }

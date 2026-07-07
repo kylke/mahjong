@@ -18,16 +18,16 @@ class CliHostSession {
   final int humanCount;
   final int seed;
   final int? port;
-  final io.Stdin stdin;
+  final LineReader stdin;
   final io.IOSink stdout;
 
   CliHostSession({
     required this.humanCount,
     required this.seed,
     this.port,
-    io.Stdin? stdin,
+    LineReader? stdin,
     io.IOSink? stdout,
-  })  : stdin = stdin ?? io.stdin,
+  })  : stdin = stdin ?? LineReader.fromStdin(io.stdin),
         stdout = stdout ?? io.stdout;
 
   /// Run a single hand with the configured seats.

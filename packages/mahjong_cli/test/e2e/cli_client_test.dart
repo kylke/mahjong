@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_net/client_transport.dart';
 import 'package:mahjong_net/host_server.dart';
-import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_host/hosted_game.dart';
 import 'package:mahjong_cli/cli_client_session.dart';
+import 'package:mahjong_cli/cli_io.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -49,8 +48,7 @@ void main() {
 
         final session = CliClientSession(
           transport: clientTransport,
-          seat: Seat.south,
-          stdin: _AutoDiscardStdin(),
+          stdin: _autoDiscardReader(),
           stdout: stdoutSink,
         );
 
@@ -78,17 +76,9 @@ void main() {
   });
 }
 
-class _AutoDiscardStdin implements Stdin {
-  @override
-  String? readLineSync({
-    Encoding encoding = utf8,
-    bool retainNewlines = false,
-  }) {
-    return '0';
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+/// A [LineReader] that always returns `'0'` (auto-discard first tile).
+LineReader _autoDiscardReader() {
+  return LineReader.fromLines(List.filled(500, '0'));
 }
 
 class _StringBufferSink implements IOSink {

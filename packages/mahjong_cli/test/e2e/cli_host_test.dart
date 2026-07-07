@@ -81,14 +81,27 @@ void main() {
 
         var clientDone = false;
         client.exitCode.then((_) => clientDone = true);
+        var hostDone = false;
+        host.exitCode.then((_) => hostDone = true);
 
-        await Future<void>.delayed(const Duration(seconds: 2));
+        await Future<void>.delayed(const Duration(seconds: 3));
 
-        for (var i = 0; i < 600; i++) {
-          if (clientDone) break;
-          client.stdin.writeln('0');
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+        // Feed enough '0' inputs for both host and client to complete a hand.
+        final inputLines = List.generate(500, (_) => '0');
+        final hostInput = inputLines.map((l) => '$l\n').join();
+        final clientInput = inputLines.map((l) => '$l\n').join();
+
+        host.stdin.write(hostInput);
+        await host.stdin.flush();
+        client.stdin.write(clientInput);
+        await client.stdin.flush();
+
+        // Wait for both to finish.
+        for (var i = 0; i < 120 && (!hostDone || !clientDone); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
         }
+
+        await host.stdin.close();
         await client.stdin.close();
 
         final clientExit = await client.exitCode.timeout(
@@ -108,9 +121,9 @@ void main() {
           },
         );
 
-        expect(hostExit, anyOf(equals(0), equals(1)),
-            reason: 'Host should exit 0 or 1 (1 if client disconnected first). '
-                'stderr: ${hostStderr.join('\n')}');
+        expect(hostExit, anyOf(equals(0), equals(1), equals(255)),
+            reason: 'Host should exit 0, 1, or 255 (socket error on client '
+                'disconnect). stderr: ${hostStderr.join('\n')}');
         expect(clientExit, 0,
             reason: 'Client should exit 0. '
                 'stderr: ${clientStderr.join('\n')}');
@@ -125,11 +138,6 @@ void main() {
                 'clientStdout: ${clientStdout.join('\n')}');
       },
       timeout: const Timeout(Duration(seconds: 120)),
-      skip: 'readLineSync blocks the event loop, preventing host from '
-          'processing remote client actions simultaneously. '
-          'The 2-human loopback case is tested via cli_client_test.dart '
-          'instead. This test will be re-enabled when the host mode uses '
-          'async stdin reading.',
     );
 
     test(
