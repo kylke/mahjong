@@ -140,7 +140,7 @@ Spawns the real binary, drives it through real stdin/stdout, and verifies clean 
 - CLI depends on `mahjong_engine` + `mahjong_session` + `mahjong_bots` (local mode), `mahjong_net` (Block 8: client mode), and `mahjong_host` (Block 9: host mode). The local-only mode (`dart run bin/mahjong_cli.dart [seed]`) composes `GameSession` directly with 1 `CliPlayer` (East) + 3 `HeuristicBot`s.
 - `CliPlayer` implements the `Player` seam directly; Blocks 8-9 extracted shared IO into `cli_io.dart` and added client/host modes.
 - `View.lastDrawnTile` is used to mark the drawn tile; the marker also works on the dealer's first turn (the 17th tile from dealing).
-- **Known limitation**: `readLineSync` (used in `cli_io.dart`) blocks the event loop. This is fine for local mode and client mode, but in host mode with remote clients it prevents the host from processing remote actions while waiting for local input. The 2-human host subprocess test is skipped for this reason; the 2-human loopback case is tested via `cli_client_test.dart` instead.
+- **Known limitation resolved**: `readLineSync` (used in `cli_io.dart`) previously blocked the event loop, preventing host mode from processing remote client actions. Replaced with async `LineReader` abstraction (`_StdinLineReader` wraps `stdin.transform().listen()`). All modes now work — local, client, and host with remote clients.
 
 ---
 
@@ -330,13 +330,13 @@ Host a networked game from the CLI with a flexible mix of local human + remote h
 - `cli_host_session.dart` — `CliHostSession`
 
 ### E2E tests
-`test/e2e/cli_host_test.dart` (2 tests, 1 skipped):
-- **1-human host** (passes): spawns host CLI (`host --humans 1 --seed 42`), feeds discard commands, asserts exit 0 and `Game Over` in stdout.
-- **2-human loopback** (skipped): spawns host + client CLI subprocesses over loopback. Skipped because `readLineSync` blocks the event loop, preventing the host from processing remote client actions simultaneously. The 2-human loopback case is tested via `cli_client_test.dart` instead. Will be re-enabled when host mode uses async stdin reading.
+`test/e2e/cli_host_test.dart` (2 tests):
+- **1-human host**: spawns host CLI (`host --humans 1 --seed 42`), feeds discard commands, asserts exit 0 and `Game Over` in stdout.
+- **2-human loopback**: spawns host + client CLI subprocesses over loopback TCP. Both are fed `'0'` inputs. Asserts both exit 0 and both stdout contains `Game Over`. Tests the full networked pipeline: host with 1 local + 1 remote human + 2 bots.
 - Existing `cli_piped_test.dart` still passes (local-only mode unchanged).
 
 ### Why this is a real e2e test
-Spawns real CLI subprocesses, drives them via real stdin/stdout. The 1-human test verifies the full host pipeline (HostServer + HostedGame + LocalHumanSeat + BotSeat + mDNS). The 2-human case is covered by the loopback integration test in Block 8.
+Spawns real CLI subprocesses for both host and client, connects them over real loopback TCP, drives both via real stdin/stdout. The 2-human test verifies the full networked pipeline (HostServer + HostedGame + LocalHumanSeat + RemoteHumanSeat + BotSeat + mDNS + async LineReader).
 
 ---
 

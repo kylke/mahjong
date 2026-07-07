@@ -14,7 +14,7 @@ Read these files **in this order** before writing any code:
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode. 160 tests passing across 6 packages (1 skipped). `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode. 161 tests passing across 6 packages. `dart analyze` clean.
 
 **Not yet implemented:**
 - Flutter app skeleton — `apps/mahjong_app/`

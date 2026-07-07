@@ -118,7 +118,7 @@ mahjong/
         e2e/cli_piped_test.dart
         e2e/cli_io_test.dart          Block 8 (done)
         e2e/cli_client_test.dart      Block 8 (done)
-        e2e/cli_host_test.dart        Block 9 (done, 1 test skipped)
+        e2e/cli_host_test.dart        Block 9 (done)
       pubspec.yaml
   apps/
     mahjong_app/                      Flutter app (skeleton only in v1)

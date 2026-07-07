@@ -105,11 +105,11 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 | 5 Host | 1 scripted human over loopback + 3 bots | blocks 1+2+3+4+5 compose over real TCP |
 | 7 Net | anyIPv4 bind + mDNS IP + getLocalLanIp | transport works on real LAN, mDNS advertises correct IP |
 | 8 CLI | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
-| 9 CLI | 1-human host subprocess + 2-human loopback (skipped) | full networked CLI: host subprocess over TCP |
+| 9 CLI | 1-human host subprocess + 2-human host+client loopback | full networked CLI: host + client subprocesses over TCP |
 
 ## Test inventory
 
-Current test files and what they cover (160 tests total, 1 skipped):
+Current test files and what they cover (161 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -141,13 +141,13 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 |---|---|---|---|
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
 
-### `mahjong_cli` (14 tests, 1 skipped)
+### `mahjong_cli` (14 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
 | `test/e2e/cli_io_test.dart` | unit | 9 | Block 8 — promptAction with piped stdin (discard, pass, pung, chow, hu), printEvent output for HandStarted/Discarded/Discarded-suppressed/HandEnded |
 | `test/e2e/cli_client_test.dart` | e2e | 1 | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, auto-discard stdin, game completes with "Game Over" |
-| `test/e2e/cli_host_test.dart` | e2e | 2 (1 skipped) | Block 9 — 1-human host subprocess (passes); 2-human host+client loopback (skipped: readLineSync blocks event loop; covered by cli_client_test.dart instead) |
+| `test/e2e/cli_host_test.dart` | e2e | 2 | Block 9 — 1-human host subprocess (passes); 2-human host+client loopback subprocess (passes) |
 
 ### `mahjong_net` (9 tests)
 | File | Type | Tests | What it covers |
