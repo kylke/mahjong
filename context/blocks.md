@@ -369,6 +369,238 @@ A client disconnecting mid-hand made `NetClientPlayer.requestAction` throw (`Sta
 
 ---
 
+## Flutter app skeleton (`apps/mahjong_app/`)  [planned]
+
+### Responsibility
+
+A Flutter app for Android + iOS that provides a visual UI for all three game modes (local vs bots, host, join). The app is a **thin shell** — all game logic, networking, and session orchestration live in the existing pure Dart packages. The app only provides visual rendering of game state and action input via button taps.
+
+The UI is fully abstracted from the engine via a `GameController` seam (pure Dart, no Flutter import). This means:
+- CLI host/client and UI host/client share the same underlying packages (`mahjong_host`, `mahjong_net`, etc.)
+- Controllers are testable with `dart test` (no Flutter SDK needed)
+- Future UIs (web, desktop) can reuse the same controllers
+- Swapping local → host → client mode is a one-line change in the widget tree
+
+### Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Flutter Widgets (mahjong_app)                           │
+│   Widgets render GameState, capture Action taps          │
+├─────────────────────────────────────────────────────────┤
+│  GameController (pure Dart, no Flutter import)           │
+│   Abstract seam between UI and game engine               │
+│   Exposes: Stream<GameState> + submitAction(Action)      │
+│   3 implementations:                                     │
+│    ├─ LocalGameController   (1 human + 3 bots, in-proc)  │
+│    ├─ HostGameController    (host: local human + remote) │
+│    └─ ClientGameController  (join: connect to host)      │
+├─────────────────────────────────────────────────────────┤
+│  Existing pure Dart packages (unchanged)                 │
+│   mahjong_host / mahjong_net / mahjong_session / ...     │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Package structure
+
+```
+apps/mahjong_app/
+  pubspec.yaml                    Flutter SDK + path deps to mahjong_host, mahjong_net
+  lib/
+    main.dart                     App entry, mode selection screen
+    game_controller.dart          Abstract GameController + GameState + GamePhase
+    local_game_controller.dart    LocalGameController (1 human + 3 bots)
+    host_game_controller.dart     HostGameController (host networked game)
+    client_game_controller.dart   ClientGameController (join remote game)
+    ui/
+      app_screen.dart             Top-level scaffold + navigation
+      mode_selection_view.dart    "Play vs Bots" / "Host" / "Join" menu
+      game_view.dart              Main game screen (hand, discards, actions)
+      hand_widget.dart            Own hand tiles + action buttons
+      discard_piles_widget.dart   All 4 discard piles
+      event_log_widget.dart       Scrollable event log
+      result_widget.dart          Game over screen (winner, tai, payments)
+      kong_dialog.dart            Kong selection dialog
+      claim_dialog.dart           Claim window (hu/pung/kong/chow/skip)
+  test/
+    local_game_controller_test.dart    dart test — scripted actions, hand completes
+    host_game_controller_test.dart     dart test — loopback, bot substitution
+    client_game_controller_test.dart   dart test — loopback connect + play
+```
+
+### Public surface
+
+#### `GameController` (abstract, pure Dart)
+
+```dart
+abstract class GameController {
+  /// The seat this controller plays as.
+  Seat get mySeat;
+
+  /// Stream of game state snapshots for the UI to render.
+  Stream<GameState> get stateStream;
+
+  /// Called by the UI when the user picks an action.
+  /// Completes the pending requestAction future.
+  void submitAction(Action action);
+
+  /// Start the game. Returns the HandResult when the hand ends.
+  Future<HandResult> start();
+
+  /// Cancel/abort the game (user navigates away).
+  Future<void> dispose();
+}
+```
+
+#### `GameState` (immutable snapshot for the UI)
+
+```dart
+class GameState {
+  final View? pendingView;       // null when not our turn / waiting
+  final List<GameEvent> events;  // accumulated log
+  final HandResult? result;      // non-null when hand ended
+  final GamePhase phase;         // waiting / myTurn / claimWindow / ended
+  final String? statusMessage;   // "Connecting..." / "Waiting for players..." etc.
+}
+
+enum GamePhase { waiting, myTurn, claimWindow, ended }
+```
+
+The UI listens to `stateStream` and calls `build` on each emit. `submitAction` is the button-tap handler — it completes the `Completer<Action>` that the controller holds.
+
+#### `LocalGameController`
+
+- Builds `HostedGame` with `LocalHumanSeat` (East) + 3 `BotSeat`s
+- `requestAction` callback → stores `Completer<Action>`, pushes `GameState(myTurn)` to stream
+- `onEvent` callback → appends to events list, pushes `GameState(waiting)` to stream
+- `submitAction` → completes the pending completer
+- No `HostServer`, no networking
+- Mirrors CLI local mode (`dart run bin/mahjong_cli.dart [seed]`)
+
+#### `HostGameController`
+
+- Starts `HostServer` on `0.0.0.0`, advertises via mDNS
+- Waits for remote clients (exposes "X connected" status via stream)
+- Builds `HostedGame` with `LocalHumanSeat` (East) + `RemoteHumanSeat`/`BotSeat` mix
+- Same `requestAction`/`onEvent` pattern as local
+- Disconnect handling inherited from `HostedGame` (bot substitution)
+- Mirrors CLI host mode (`dart run bin/mahjong_cli.dart host`)
+
+#### `ClientGameController`
+
+- Connects via `ClientTransport` to a host (direct IP+port, no mDNS browse in skeleton)
+- Event loop over `transport.events`:
+  - `ViewEvent` → push `GameState(myTurn or claimWindow)` to stream, store completer
+  - `GameEventMessage` → append to events, push `GameState(waiting)` to stream
+  - `HandEnded` → push `GameState(ended)` to stream
+- `submitAction` → `transport.send(ActionMessage(action))`
+- Host disconnect → push `GameState(ended, statusMessage: "Host disconnected")` to stream
+- Mirrors CLI client mode (`dart run bin/mahjong_cli.dart join`)
+
+### UI widgets — minimal first pass
+
+**Mode selection screen:**
+- 3 buttons: "Play vs Bots" / "Host Game" / "Join Game"
+- Seed input field (for local/host)
+- Host: human count input (1-4)
+- Join: IP + port text fields
+
+**Game screen (single screen, vertical layout):**
+```
+┌────────────────────────────┐
+│  Status bar (turn, wall)   │
+├────────────────────────────┤
+│  Opponent melds (top)      │
+├────────────────────────────┤
+│  Discard piles (4 columns) │
+├────────────────────────────┤
+│  Event log (scrollable)    │
+├────────────────────────────┤
+│  Your hand (tiles)         │
+│  Action buttons            │
+└────────────────────────────┘
+```
+
+- **Your hand**: horizontal row of tile labels (text, no image assets). Tap a tile to discard. Drawn tile highlighted with `*` marker.
+- **Action buttons**: contextual — "Hu" / "Kong" on own turn; "Hu" / "Pung" / "Kong" / "Chow" / "Skip" during claim window. Chow options indexed (`c0`, `c1`, etc.) matching CLI behavior.
+- **Discard piles**: 4 columns of tile labels, one per seat
+- **Event log**: scrollable text list (same information as CLI `printEvent`)
+- **Result overlay**: winner, tai breakdown, payments table, "Play Again" button
+
+**No tile images, no animations, no table layout** — all text-based rendering. This matches the CLI's information density. Visual polish is a later milestone.
+
+### `setState` safety
+
+`_broadcast` in `GameSession` calls `Player.notify` synchronously during the turn loop. The Flutter `onEvent` callback must NOT call `setState` directly (Flutter will throw "setState was called during build"). Solution:
+
+```dart
+// In the controller (pure Dart):
+final _stateController = StreamController<GameState>.broadcast();
+
+void _onEvent(GameEvent event) {
+  _events.add(event);
+  _stateController.add(_buildState());  // async-safe, no setState
+}
+
+// In the widget:
+@override
+void initState() {
+  super.initState();
+  _subscription = widget.controller.stateStream.listen((state) {
+    setState(() => _state = state);  // safe: in stream listener, not during build
+  });
+}
+```
+
+The `StreamController` decouples the synchronous `notify` from the async Flutter rebuild cycle.
+
+### Multi-platform (Android + iOS)
+
+- Flutter SDK handles platform abstraction
+- `dart:io` sockets work on both Android and iOS (TCP + UDP multicast)
+- mDNS advertising needs platform-specific permissions:
+  - Android: `INTERNET` + `ACCESS_WIFI_STATE` + `CHANGE_WIFI_MULTICAST_STATE` in `AndroidManifest.xml`
+  - iOS: Bonjour service in `Info.plist` + local network usage description
+- These are configured in `apps/mahjong_app/android/` and `apps/mahjong_app/ios/` (generated by `flutter create`)
+- No platform-specific Dart code needed — `dart:io` is cross-platform
+
+### Tests
+
+| Test | Tool | What it verifies |
+|---|---|---|
+| `local_game_controller_test.dart` | `dart test` | Scripted actions complete a hand, events flow through stream, `HandEnded` emitted |
+| `host_game_controller_test.dart` | `dart test` | Loopback host + client, hand completes, disconnect → bot substitution |
+| `client_game_controller_test.dart` | `dart test` | Loopback connect, receive views, submit actions, hand completes, host disconnect → friendly message |
+
+All three tests run with `dart test` (no Flutter SDK needed) because the controllers are pure Dart. This keeps `./tool/check.sh` working in environments without Flutter installed.
+
+Widget tests (pump game screen, assert tile labels render, button taps produce actions) are optional and deferred — they require `flutter test` infrastructure.
+
+### Implementation order
+
+1. `game_controller.dart` — abstract class + `GameState` + `GamePhase`
+2. `local_game_controller.dart` + test — simplest, no networking
+3. `client_game_controller.dart` + test — mirrors `CliClientSession`
+4. `host_game_controller.dart` + test — mirrors `CliHostSession`
+5. Flutter scaffolding (`flutter create`, pubspec, permissions)
+6. `main.dart` + mode selection screen
+7. Game screen widgets (hand, discards, event log, action buttons)
+8. Result screen
+
+### Out of scope for the skeleton
+
+- Tile image assets (text labels only)
+- Animations / transitions
+- Full 4-seat table layout (vertical list layout)
+- Multi-hand chaining (single hand, "Play Again" restarts)
+- mDNS browsing for join mode (direct IP+port only; mDNS browse deferred to polish)
+- Landscape optimization
+- Theme / dark mode
+- Settings screen
+- Widget tests (deferred — controller tests cover the logic)
+
+---
+
 ## Cross-block dependencies (recap)
 
 ```
@@ -381,7 +613,7 @@ Block 5  →  Blocks 2, 3, 4
 Block 7  →  Block 4 (extends HostServer + mDNS for LAN)
 Block 8  →  Blocks 4, 5 (CLI client via ClientTransport + HostedGame for tests)
 Block 9  →  Blocks 5, 7, 8 (CLI host via HostedGame + HostServer + shared IO from Block 8)
-App      →  Block 5
+App      →  Block 5 (HostedGame + LocalHumanPlayer) + Block 4 (ClientTransport for join mode)
 ```
 
 ## Build order
@@ -396,4 +628,4 @@ App      →  Block 5
 8. Block 8 + CLI client mode e2e.
 9. Block 9 + CLI host mode e2e.
 10. Disconnect handling — client→bot substitution (`HostServer.onDisconnect` + `GameSession.replacePlayer`/`onPlayerError`), host→friendly message (`CliClientSession` try/catch). 14 new tests.
-11. Flutter app skeleton (`apps/mahjong_app/`) — single screen hosting `LocalGameController` with 3 bots + the local human. UI polish is later.
+11. Flutter app skeleton (`apps/mahjong_app/`) — see "Flutter app skeleton" spec below.

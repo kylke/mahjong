@@ -4,9 +4,11 @@
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│  Flutter UI (later)                                      │
-│   ├─ LocalGameController   (in-process: vs bots / hot-seat)│
-│   └─ LanClientController   (connects to a LAN host)       │
+│  Flutter UI (mahjong_app)                                │
+│   ├─ Widgets render GameState, capture Action taps        │
+│   ├─ LocalGameController   (in-process: vs bots)          │
+│   ├─ HostGameController    (hosts: local human + remote)  │
+│   └─ ClientGameController  (connects to a LAN host)       │
 ├──────────────────────────────────────────────────────────┤
 │  Block 9: CLI Host Mode (mahjong_cli + mahjong_host)     │
 │   hosts networked games: local human + remote + bots     │
@@ -124,8 +126,27 @@ mahjong/
         e2e/cli_host_test.dart        Block 9 (done)
       pubspec.yaml
   apps/
-    mahjong_app/                      Flutter app (skeleton only in v1)
-      lib/main.dart
+    mahjong_app/                      Flutter app (skeleton — see blocks.md spec)
+      lib/
+        main.dart                     App entry, mode selection
+        game_controller.dart          Abstract GameController + GameState (pure Dart)
+        local_game_controller.dart    LocalGameController (1 human + 3 bots)
+        host_game_controller.dart     HostGameController (host networked game)
+        client_game_controller.dart   ClientGameController (join remote game)
+        ui/
+          app_screen.dart             Top-level scaffold
+          mode_selection_view.dart    Play vs Bots / Host / Join menu
+          game_view.dart              Main game screen
+          hand_widget.dart            Own hand tiles + action buttons
+          discard_piles_widget.dart   All 4 discard piles
+          event_log_widget.dart       Scrollable event log
+          result_widget.dart          Game over screen
+          kong_dialog.dart            Kong selection dialog
+          claim_dialog.dart           Claim window dialog
+      test/
+        local_game_controller_test.dart
+        host_game_controller_test.dart
+        client_game_controller_test.dart
       pubspec.yaml
   tool/
     check.sh                          runs dart analyze + dart test across all packages
@@ -142,7 +163,9 @@ mahjong_host          ← mahjong_engine + mahjong_session + mahjong_bots + mahj
 mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (local mode)
                        + mahjong_net (Block 8: client mode)
                        + mahjong_host (Block 9: host mode)
-mahjong_app           ← mahjong_host (and Flutter SDK)
+mahjong_app           ← mahjong_host (LocalGameController + HostGameController)
+                      + mahjong_net (ClientGameController + HostServer)
+                      + Flutter SDK
 ```
 
 No package depends on Flutter except `mahjong_app`. `mahjong_cli` is a pure Dart console app so it can run on the desktop for development/sanity checks and LAN multiplayer.

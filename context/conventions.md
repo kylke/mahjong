@@ -94,7 +94,7 @@ The networking protocol serializes exactly these types (plus `GameEvent` types).
 - `mahjong_bots` must not import `dart:io` or Flutter (pure logic).
 - `mahjong_net` is the first package allowed to import `dart:io` (for sockets).
 - `mahjong_cli` imports `dart:io` (stdin/stdout) and depends on `mahjong_session` + `mahjong_bots` (local mode). Block 8 added `mahjong_net` for client mode. Block 9 added `mahjong_host` for host mode. The CLI binary supports three subcommands: `[seed]` (local-only), `join` (networked client), and `host` (networked host).
-- `mahjong_app` is the only package that imports Flutter.
+- `mahjong_app` is the only package that imports Flutter. Its `lib/` contains pure Dart `GameController` classes (no Flutter import, testable with `dart test`) and a `ui/` subdirectory of Flutter widgets. Depends on `mahjong_host` (local + host mode) and `mahjong_net` (client mode + HostServer). See `blocks.md` "Flutter app skeleton" spec for the full architecture.
 - This boundary is enforced by `dart analyze` + import lint rules (add `import_lint` or a custom lint if desired; at minimum, code review enforces it).
 
 ## File naming
