@@ -76,6 +76,7 @@ mahjong/
         session.dart                  barrel export (re-exports engine types)
       test/
         e2e/scripted_hand_test.dart
+        e2e/replace_player_test.dart   Disconnect handling — replacePlayer + onPlayerError
         helpers/scripted_player.dart
       pubspec.yaml
     mahjong_bots/                     Block 3

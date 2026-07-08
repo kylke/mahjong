@@ -95,7 +95,7 @@ Findings fixed:
 - `host_server.dart`: `close()` now calls `conn.markRemoved()` before `conn.close()` to prevent `onDisconnect` events on a closed `StreamController`.
 - `host_server.dart`: `markRemoved()` now sets `_disconnected = true` in addition to `_explicitlyRemoved`.
 - `game_session.dart`: `_tryReplacePlayer` wraps the `onPlayerError` callback in try-catch — if the callback throws, returns null (falls through to rethrow the original error).
-- `hosted_game.dart`: `onPlayerError` callback no longer returns `session.currentPlayer(seat)` for already-substituted seats (avoid infinite retry). Returns null → rethrows.
+- `hosted_game.dart`: `onPlayerError` callback returns null for already-substituted seats (avoid infinite retry — already-substituted returns null → rethrows).
 - `cli_client_session.dart`: catch block now logs error details to stderr (`io.stderr.writeln('Connection to host lost: $e')`) instead of silently swallowing.
 - `replace_player_test.dart`: removed dead `_ownTurnCount` field from `_ClaimThrowingPlayer`.
 - `disconnect_substitution_test.dart`: removed tautological `southAlive` variable + assertion.

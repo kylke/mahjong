@@ -106,7 +106,7 @@ The networking protocol serializes exactly these types (plus `GameEvent` types).
 
 ## Commit / branch
 
-- Git repo initialized on `main`.
+- Git repo initialized on `master`.
 - Commit messages: `block-1: add hu detector + golden selfdraw test` or `fix: description` style.
 - `pubspec.lock` files **are** checked in — don't delete or regenerate them.
 - Never commit generated golden files alongside code changes that would silently update them — regenerating goldens is a deliberate act, and the diff must be reviewed. (The `tool/regen_goldens.dart` script does not exist yet; goldens are currently hand-written.)

@@ -79,18 +79,22 @@ packages/mahjong_engine/test/e2e/golden/
 
 Each golden is a **named scenario** (not random fuzz) so failures are debuggable.
 
-## Property-based / fuzz tests (secondary, not yet implemented)
+## Property-based / fuzz tests (secondary)
 
-In addition to goldens, a fuzz harness would catch edge cases that named scenarios miss. **No fuzz test exists yet** — this is a future addition. When implemented:
+In addition to goldens, a fuzz harness catches edge cases that named scenarios miss.
 
-- `fuzz_legal_moves_test.dart`: 4 heuristic bots with random seeds play many hands. Assert invariants after every action:
+- `test/fuzz/fuzz_legal_moves_test.dart`: 4 heuristic bots with varied seeds play 100 hands. Dealer seat rotates (all 4) and 連莊台 varies (0, 1, 2) across runs. An `InstrumentedBot` decorator reconstructs full game state from per-seat `View`s + the broadcast `GameEvent` stream and asserts invariants after every action:
   - No tile ever exists in two places (wall + hands + melds + discards + flowers = 144).
-  - Every action was legal per the engine.
+  - Per-tile-identity non-duplication in observable state (≤ 4 copies of each play tile, ≤ 1 of each flower).
+  - Wall accounting: live and dead wall counts match event-derived expectations.
+  - Per-seat concealed count (derived from event sequence) ≥ 0 for all seats.
+  - Every action was legal per the engine (session throws on illegal action).
   - Payments sum to zero.
   - Winner's tai ≤ 10.
-  - Hand terminates within a move cap.
+  - Hand terminates within a move cap (< 500 events).
+- A second test verifies determinism: 20 seeds run twice, asserting identical `HandResult`.
 
-Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be tagged `fuzz` so they can be excluded from fast CI runs.
+Fuzz tests complement goldens — they catch what goldens miss. They run with every `dart test` invocation (no tag filtering needed; 100 hands complete in seconds).
 
 ## Per-block e2e checklist
 
@@ -106,10 +110,11 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 | 7 Net | anyIPv4 bind + mDNS IP + getLocalLanIp | transport works on real LAN, mDNS advertises correct IP |
 | 8 CLI | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
 | 9 CLI | 1-human host subprocess + 2-human host+client loopback | full networked CLI: host + client subprocesses over TCP |
+| Fuzz | 100 hands, varied seeds/dealer/連莊 | tile conservation, non-duplication, wall accounting, determinism across edge cases goldens miss |
 
 ## Test inventory
 
-Current test files and what they cover (175 tests total):
+Current test files and what they cover (177 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -137,12 +142,13 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/replace_player_test.dart` | e2e | 5 | Disconnect handling — `replacePlayer` swaps player on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent notify events, claim window error triggers replacement |
 | `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
-### `mahjong_bots` (5 tests)
+### `mahjong_bots` (7 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
+| `test/fuzz/fuzz_legal_moves_test.dart` | fuzz | 2 | 100 hands with varied seeds/dealer/連莊: tile conservation (144), per-tile non-duplication, wall accounting, concealed-count ≥ 0, payments sum to 0, tai ≤ 10, move cap; plus 20-seed determinism check. Uses `InstrumentedBot` + `EventLog` (in `test/helpers/instrumented_bot.dart`) to reconstruct full state from Views + broadcast events |
 
-### `mahjong_cli` (16 tests)
+### `mahjong_cli` (15 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |

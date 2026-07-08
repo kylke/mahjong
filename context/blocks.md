@@ -353,7 +353,7 @@ A client disconnecting mid-hand made `NetClientPlayer.requestAction` throw (`Sta
 - The `onPlayerError` callback is wrapped in try-catch in the session — if the callback itself throws, the original error is rethrown (no masking).
 
 **Host disconnect → friendly message:**
-- `CliClientSession.run()` wraps the `await for` loop in `on Object catch (e)` — prints "Connection to host lost. The game cannot continue." to stdout, logs error details to stderr, returns normally (exit 0).
+- `CliClientSession.run()` wraps the `await for` loop in `on Object catch (e)`. On clean stream close: prints "Connection closed by host. The game cannot continue." On stream error: logs error details to stderr, prints "Connection to host lost. The game cannot continue." to stdout. Returns normally (exit 0) in both cases.
 
 ### New APIs
 - `HostServer.onDisconnect` → `Stream<Seat>` (broadcast, fires on socket done/error/write failure)
