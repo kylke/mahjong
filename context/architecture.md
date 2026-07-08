@@ -96,10 +96,11 @@ mahjong/
       test/
         e2e/loopback_game_test.dart
         e2e/lan_transport_test.dart   Block 7 — LAN bind + mDNS IP + getLocalLanIp
+        e2e/disconnect_test.dart      Disconnect handling — onDisconnect + removeSeat
       pubspec.yaml
     mahjong_host/                     Block 5
       lib/
-        hosted_game.dart
+        hosted_game.dart              + disconnect→bot substitution wiring
         net_client_player.dart        adapts HostServer → Player
         local_human_player.dart       adapts callbacks → Player
         mahjong_host.dart              barrel export
@@ -164,7 +165,7 @@ Implementations:
 - `LocalHumanPlayer` — bridges to a local UI controller via callbacks (Block 5 / app). CLI host mode uses this with `promptAction`/`printEvent` callbacks (Block 9).
 - `NetClientPlayer` — host-side adapter wrapping `HostServer` + `Seat`; sends views and awaits actions over TCP (Block 5).
 
-This seam is why the session can be tested with 4 scripted players, then 4 bots, then a mix — all without changing session code.
+This seam is why the session can be tested with 4 scripted players, then 4 bots, then a mix — all without changing session code. It also enables mid-hand bot substitution: `GameSession.replacePlayer(Seat, Player)` swaps a player at runtime, and `onPlayerError` catches `requestAction` throws to trigger the swap.
 
 ## Authority model (LAN)
 

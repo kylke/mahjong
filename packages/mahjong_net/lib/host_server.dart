@@ -12,6 +12,8 @@ import 'package:mahjong_net/protocol.dart';
 class HostServer {
   ServerSocket? _serverSocket;
   final Map<Seat, _ClientConnection> _connections = {};
+  final StreamController<Seat> _disconnectController =
+      StreamController<Seat>.broadcast();
   int _port = 0;
 
   int get port => _port;
@@ -19,6 +21,9 @@ class HostServer {
 
   /// Stream of incoming socket connections.
   Stream<Socket> get onConnection => _serverSocket ?? const Stream.empty();
+
+  /// Stream of seats whose client has disconnected.
+  Stream<Seat> get onDisconnect => _disconnectController.stream;
 
   /// Start listening for TCP connections on [port]. Use 0 for an ephemeral port.
   ///
@@ -36,7 +41,15 @@ class HostServer {
   /// Register a connected socket to a seat. Call after the client connects.
   void assignSeat(Seat seat, Socket socket) {
     _connections[seat]?.close();
-    _connections[seat] = _ClientConnection(seat, socket);
+    _connections[seat] = _ClientConnection(seat, socket, _disconnectController);
+  }
+
+  /// Remove a seat's connection and clean up the socket.
+  /// Call after a client has been substituted (e.g. by a bot).
+  void removeSeat(Seat seat) {
+    final conn = _connections.remove(seat);
+    conn?.markRemoved();
+    conn?.close();
   }
 
   /// Send a [ServerEvent] to one specific seat's client.
@@ -71,10 +84,12 @@ class HostServer {
     final conns = _connections.values.toList();
     _connections.clear();
     for (final conn in conns) {
+      conn.markRemoved();
       conn.close();
     }
     await _serverSocket?.close();
     _serverSocket = null;
+    await _disconnectController.close();
   }
 }
 
@@ -82,11 +97,14 @@ class HostServer {
 class _ClientConnection {
   final Seat seat;
   final Socket _socket;
+  final StreamController<Seat> _disconnectController;
   final List<ClientAction> _pendingActions = [];
   Completer<ClientAction>? _completer;
   bool _disconnected = false;
+  bool _removeNotified = false;
+  bool _explicitlyRemoved = false;
 
-  _ClientConnection(this.seat, this._socket) {
+  _ClientConnection(this.seat, this._socket, this._disconnectController) {
     _socket
         .cast<List<int>>()
         .transform(const Utf8Decoder())
@@ -99,7 +117,7 @@ class _ClientConnection {
     try {
       _socket.writeln(encode(event));
     } catch (_) {
-      _disconnected = true;
+      _onDisconnectDetected();
     }
   }
 
@@ -134,7 +152,7 @@ class _ClientConnection {
   }
 
   void _onDone() {
-    _disconnected = true;
+    _onDisconnectDetected();
     if (_completer != null && !_completer!.isCompleted) {
       _completer!.completeError(StateError('Client $seat disconnected'));
       _completer = null;
@@ -146,6 +164,19 @@ class _ClientConnection {
       _completer!.completeError(e);
       _completer = null;
     }
+    _onDisconnectDetected();
+  }
+
+  void _onDisconnectDetected() {
+    _disconnected = true;
+    if (!_removeNotified && !_explicitlyRemoved) {
+      _removeNotified = true;
+      _disconnectController.add(seat);
+    }
+  }
+
+  void markRemoved() {
+    _explicitlyRemoved = true;
     _disconnected = true;
   }
 

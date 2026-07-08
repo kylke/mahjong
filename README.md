@@ -7,7 +7,7 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | Block | Package | Description | Status |
 |---|---|---|---|
 | 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer | Done — 112 tests |
-| 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 12 tests |
+| 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 17 tests |
 | 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 5 tests |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
 | 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 9 tests |
@@ -15,9 +15,13 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind, real LAN IP) | Done — 4 tests |
 | 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 10 tests |
 | 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 2 tests |
+| — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — 5 tests |
+| — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — 5 tests |
+| — | `mahjong_host` | Disconnect handling (bot substitution) | Done — 3 tests |
+| — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — 1 test |
 | — | `apps/mahjong_app` | Flutter app skeleton | Not started |
 
-**161 tests passing**, `dart analyze` clean across all packages.
+**175 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 

@@ -64,7 +64,10 @@ class CliClientSession {
         }
       }
 
-      stdout.writeln('Connection closed by host.');
+      stdout.writeln('Connection closed by host. The game cannot continue.');
+    } on Object catch (e) {
+      io.stderr.writeln('Connection to host lost: $e');
+      stdout.writeln('Connection to host lost. The game cannot continue.');
     } finally {
       stdin.close();
     }

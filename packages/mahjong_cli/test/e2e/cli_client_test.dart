@@ -73,6 +73,50 @@ void main() {
       },
       timeout: const Timeout(Duration(seconds: 90)),
     );
+
+    test(
+      'host disconnect mid-game → friendly message, no throw',
+      () async {
+        final host = HostServer();
+        await host.start(port: 0, address: InternetAddress.loopbackIPv4);
+        addTearDown(host.close);
+
+        final clientTransport = ClientTransport();
+        await clientTransport.connect('127.0.0.1', host.port);
+        addTearDown(clientTransport.close);
+
+        final socket =
+            await host.onConnection.first.timeout(const Duration(seconds: 5));
+        host.assignSeat(Seat.south, socket);
+
+        final stdoutBuf = StringBuffer();
+        final stdoutSink = _StringBufferSink(stdoutBuf);
+
+        final session = CliClientSession(
+          transport: clientTransport,
+          stdin: _autoDiscardReader(),
+          stdout: stdoutSink,
+        );
+
+        await host.close();
+
+        await session.run().timeout(
+              const Duration(seconds: 5),
+              onTimeout: () =>
+                  throw TimeoutException('Session did not terminate'),
+            );
+
+        final output = stdoutBuf.toString();
+        expect(
+          output,
+          anyOf(
+            contains('Connection closed by host'),
+            contains('Connection to host lost'),
+          ),
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 10)),
+    );
   });
 }
 

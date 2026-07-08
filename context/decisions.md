@@ -1,8 +1,8 @@
 # Decisions Log
 
-## Current status (2026-07-05)
+## Current status (2026-07-08)
 
-**Done:** Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 — rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode. 161 tests passing across 6 packages. `dart analyze` clean. Git repo on `main`.
+**Done:** Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 — rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode. Disconnect handling (client→bot substitution, host→friendly message). 175 tests passing across 6 packages. `dart analyze` clean. Git repo on `main`.
 
 **Next:** Flutter app skeleton — `apps/mahjong_app/`. The directory does not exist yet.
 
@@ -13,6 +13,8 @@
 - `HeuristicBot.receivedEvents` grows unbounded — fine for single-hand, clear when Block 5 reuses bots
 - `HeuristicBot.receivedEvents` is a public mutable list — minor encapsulation gap, deferred to avoid test churn
 - ~~`CliPlayer` uses `readLineSync` (blocking)~~ — **Fixed**: replaced with async `LineReader` abstraction (`_StdinLineReader` wraps `stdin.transform().listen()`). The event loop is no longer blocked while waiting for input. Host mode with remote clients works — the 2-human subprocess test passes.
+- ~~Mid-hand client disconnect crashes the host~~ — **Fixed**: `HostedGame` now substitutes a `HeuristicBot` when a remote client disconnects (via `HostServer.onDisconnect` stream + `GameSession.onPlayerError` callback). Other players continue normally.
+- ~~Mid-hand host disconnect leaves clients hanging~~ — **Fixed**: `CliClientSession` catches stream errors and prints "Connection to host lost. The game cannot continue." then exits cleanly.
 - No fuzz tests yet (described in `testing.md` but not implemented)
 - No unit tests for bot internal heuristic logic (e2e only)
 - ~~`HostServer.start` binds to `127.0.0.1` (loopback only)~~ — **Fixed in Block 7**: now defaults to `InternetAddress.anyIPv4` (`0.0.0.0`) with optional `address` parameter
@@ -62,7 +64,7 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | Q5 | Robbing-the-kong (搶槓胡): can a player rob a **concealed** kong (暗槓) or only an **added** kong (加槓)? | 1 | Default: only added kong (加槓) in v1; robbing concealed kong is a rare variant |
 | Q6 | Is there a "no win on your own discard this cycle" (一發 / 振聽-style) restriction? | 1, 2 | **Resolved**: no — Taiwanese doesn't use riichi-style furiten; skip for v1 |
 | Q7 | Do flowers count toward the 10-台 cap (i.e. is the cap applied after summing everything including flowers + 連莊台)? | 1 | **Resolved**: yes — cap applies to the final sum (flowers + 連莊台 + hand tai) |
-| Q8 | Late-join / reconnection: confirm v1 requires all seats present before the hand starts? | 5 | Default: yes — no late-join in v1 |
+| Q8 | Late-join / reconnection: confirm v1 requires all seats present before the hand starts? | 5 | Default: yes — no late-join in v1. **Partial update (2026-07-08):** mid-hand disconnect now handled (bot substitution), but full reconnection/late-join still deferred (D7) |
 | Q9 | mDNS: use a published package (`bonsoir` / `nsd` / `multicast_dns`) or hand-roll? | 4 | **Resolved**: hand-roll raw `dart:io` UDP multicast to `224.0.0.251:5353`. Zero dependencies, full control, works on all platforms. ~100 lines in `mdns.dart`. Platform-specific socket config (Android/iOS multicast permissions) handled in the app layer. |
 
 ## Deferred (intentionally out of v1)
@@ -75,7 +77,7 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | D4 | Limit hands: 大三元, 大四喜, 小四喜, 十三么, 九蓮寶燈, 天胡, 地胡, 人胡, 八仙過海, 七星不靠 | After the standard special hands above |
 | D5 | Internet play / accounts / persistence | Much later |
 | D6 | Graphics, animations, tile assets | After core mechanics + net are solid |
-| D7 | Late-join / reconnection | After LAN host is stable |
+| D7 | Late-join / reconnection (full) | After LAN host is stable. **Partial (2026-07-08):** bot substitution on disconnect implemented; full reconnection (resume with same player) still deferred |
 | D8 | Stronger bot AI (MCTS / learning) | After heuristic bots prove the loop |
 | D9 | Dedicated LAN server process (not a phone) | If host-on-phone proves awkward |
 | D10 | Friendly retry on illegal client action (v1 just rejects + disconnects) | After protocol stabilizes |
@@ -111,3 +113,4 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-07-05 | Block 8 (CLI Client Mode) implemented: extracted `cli_io.dart` (`promptAction` + `printEvent`) from `CliPlayer` (refactored to delegate, backward compat). New `cli_client_session.dart` — `CliClientSession` event loop over `ClientTransport.events` (ViewEvent→prompt, GameEventMessage→print+HandEnded ends, RejectedEvent→print, ResultEvent→print+ends). Added `join` subcommand to `bin/mahjong_cli.dart` (mDNS browse or `--host`/`--port` direct connect). Added `mahjong_net` dep + `mahjong_host` dev dep (for tests). 10 new tests (9 unit `cli_io_test.dart` + 1 loopback `cli_client_test.dart`). `ocr review` findings fixed: dead Completer removed, transport cleanup in finally, recursion→while loop, addTearDown for test cleanup. 3 findings deferred (kong fallback discard, RejectedEvent re-prompt, await-for error handling). 159 tests total passing across 6 packages. |
 | 2026-07-05 | Block 9 (CLI Host Mode) implemented: new `cli_host_session.dart` — `CliHostSession` starts `HostServer` on `0.0.0.0`, advertises via mDNS with `getLocalLanIp()`, waits for remote connections (South→West→North in order), builds `SeatConfig` map with `LocalHumanSeat` (host=East) + `RemoteHumanSeat`/`BotSeat`, runs `HostedGame.runHand`. Added `host` subcommand to `bin/mahjong_cli.dart` (`--humans N --seed S --port P`). Moved `mahjong_host` from dev to regular dep. Fixed `NetClientPlayer.notify` to catch socket write errors. Fixed `_waitForSeatAssignment` to skip `GameEventMessage`s until first `ViewEvent`. Added null-input (EOF) handling in `promptAction`. 2 new tests (`cli_host_test.dart`: 1-human host passes, 2-human loopback skipped — `readLineSync` blocks event loop). `ocr review` findings fixed: extra-connection guard, `sub.cancel()` in finally, `containsKey` for seat assignment, `\\n`→`\n` in test reasons. 5 findings deferred. Known limitation: `readLineSync` blocks event loop in host mode with remote clients; 2-human case tested via `cli_client_test.dart`. 160 tests total (1 skipped) passing across 6 packages. |
 | 2026-07-05 | Fixed `readLineSync` blocking issue: replaced synchronous `readLineSync` with async `LineReader` abstraction (`_StdinLineReader` wraps `stdin.transform().listen()`, `_BufferedLineReader` for unit tests, `_StreamLineReader` for integration tests). All `promptAction` calls now use `await reader.readLine()` which yields the event loop. Removed `_waitForSeatAssignment` — `CliClientSession.run()` now detects seat from first `ViewEvent` in the event loop (fixes broadcast stream event loss). `CliClientSession.run()` closes reader in `finally` block. Un-skipped the 2-human host subprocess test — now passes. `ocr review` findings fixed: trim on all line reads, resolve pending completers on close, store subscription in `_StreamLineReader`. 161 tests total (0 skipped) passing across 6 packages. |
+| 2026-07-08 | Disconnect handling implemented: `HostServer` gained `onDisconnect` stream (broadcast `Stream<Seat>`) and `removeSeat(Seat)` method. `GameSession` gained `replacePlayer(Seat, Player)` + `onPlayerError` callback (catch-and-retry at both `requestAction` sites — own turn + claim window). `HostedGame.runHand` wires disconnect → bot substitution (immediate via `onDisconnect` listener, with guard against double-swap). `CliClientSession.run` wraps `await for` in try/catch — prints friendly message on host disconnect, exits cleanly. 14 new tests (5 net disconnect, 5 session replacePlayer, 3 host substitution, 1 CLI host-disconnect). `ocr review` findings fixed: `close()` race (mark connections removed before closing), `markRemoved` sets `_disconnected`, `onPlayerError` callback wrapped in try-catch, no infinite retry (already-substituted returns null), error details logged to stderr in CLI, dead `_ownTurnCount` removed, `dart format` applied. 175 tests total (0 skipped) passing across 6 packages. |

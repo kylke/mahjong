@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mahjong_bots/heuristic_bot.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
@@ -88,6 +90,44 @@ class HostedGame {
       lianZhuangTai: lianZhuangTai,
       seed: seed,
     );
-    return session.runHand();
+
+    final substitutedSeats = <Seat>{};
+
+    Player? substituteBot(Seat seat) {
+      if (substitutedSeats.contains(seat)) return null;
+      if (_seats[seat] is! RemoteHumanSeat) return null;
+      substitutedSeats.add(seat);
+      hostServer?.removeSeat(seat);
+      final botSeed = seed + seat.index + 1;
+      return HeuristicBot(seat, seed: botSeed);
+    }
+
+    session.onPlayerError = (seat, error) {
+      final bot = substituteBot(seat);
+      if (bot != null) return bot;
+      return null;
+    };
+
+    StreamSubscription<Seat>? disconnectSub;
+    if (hostServer != null) {
+      disconnectSub = hostServer!.onDisconnect.listen((seat) {
+        try {
+          if (substitutedSeats.contains(seat)) return;
+          if (_seats[seat] is! RemoteHumanSeat) return;
+          final bot = substituteBot(seat);
+          if (bot != null) {
+            session.replacePlayer(seat, bot);
+          }
+        } catch (_) {
+          // Ignore errors during substitution — onPlayerError will handle.
+        }
+      });
+    }
+
+    try {
+      return await session.runHand();
+    } finally {
+      await disconnectSub?.cancel();
+    }
   }
 }

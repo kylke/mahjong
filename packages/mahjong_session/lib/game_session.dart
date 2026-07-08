@@ -22,6 +22,17 @@ class GameSession {
   final int lianZhuangTai;
   final int _seed;
 
+  /// Optional callback invoked when a player's [requestAction] throws.
+  ///
+  /// If the callback returns a replacement [Player], the session swaps it
+  /// in via [replacePlayer] and retries the action. If it returns null,
+  /// the error is rethrown (crashing the hand — current behavior).
+  ///
+  /// This keeps the session layer pure: it does not know about bots or
+  /// networking. The host layer sets this callback to substitute a bot
+  /// when a remote client disconnects.
+  Player? Function(Seat seat, Object error)? onPlayerError;
+
   late final Wall _wall;
   late final Map<Seat, Hand> _hands;
   late final Map<Seat, List<Tile>> _discards;
@@ -39,6 +50,18 @@ class GameSession {
     required int seed,
   })  : _seed = seed,
         _players = {for (final p in players) p.seat : p};
+
+  /// Replace the player at [seat] with [replacement].
+  ///
+  /// The replacement must report the same [Seat]. Used by the host layer
+  /// to swap in a bot when a remote client disconnects mid-hand.
+  void replacePlayer(Seat seat, Player replacement) {
+    if (replacement.seat != seat) {
+      throw StateError(
+          'Cannot replace $seat with player whose seat is ${replacement.seat}');
+    }
+    _players[seat] = replacement;
+  }
 
   /// Run a complete hand and return the result.
   Future<HandResult> runHand() async {
@@ -331,7 +354,7 @@ class GameSession {
     for (final s in priorityOrder) {
       final opts = options[s]!;
       final view = _buildView(s, isClaimWindow: true, claims: opts);
-      final action = await _players[s]!.requestAction(view);
+      final action = await _requestClaimAction(s, view);
 
       if (action is Hu) {
         if (!opts.canHu) {
@@ -495,9 +518,40 @@ class GameSession {
 
   Future<Action> _requestAction(Seat seat) async {
     final view = _buildView(seat, isClaimWindow: false);
-    final action = await _players[seat]!.requestAction(view);
-    _validateAction(seat, action);
-    return action;
+    try {
+      final action = await _players[seat]!.requestAction(view);
+      _validateAction(seat, action);
+      return action;
+    } catch (e) {
+      final replacement = await _tryReplacePlayer(seat, e);
+      if (replacement == null) rethrow;
+      final action = await replacement.requestAction(view);
+      _validateAction(seat, action);
+      return action;
+    }
+  }
+
+  Future<Action> _requestClaimAction(Seat seat, View view) async {
+    try {
+      return await _players[seat]!.requestAction(view);
+    } catch (e) {
+      final replacement = await _tryReplacePlayer(seat, e);
+      if (replacement == null) rethrow;
+      return await replacement.requestAction(view);
+    }
+  }
+
+  Future<Player?> _tryReplacePlayer(Seat seat, Object error) async {
+    final callback = onPlayerError;
+    if (callback == null) return null;
+    try {
+      final replacement = callback(seat, error);
+      if (replacement == null) return null;
+      replacePlayer(seat, replacement);
+      return replacement;
+    } catch (_) {
+      return null;
+    }
   }
 
   void _validateAction(Seat seat, Action action) {

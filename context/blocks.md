@@ -340,6 +340,35 @@ Spawns real CLI subprocesses for both host and client, connects them over real l
 
 ---
 
+## Disconnect Handling (post-Block 9)  [done]
+
+### Problem
+A client disconnecting mid-hand made `NetClientPlayer.requestAction` throw (`StateError` or `TimeoutException`), which propagated uncaught through `GameSession` → `HostedGame` → `CliHostSession`, crashing the host. Other connected clients were left hanging. The host disconnecting made clients see a raw socket error.
+
+### Solution
+**Client disconnect → bot substitution:**
+- `HostServer` gained `onDisconnect` (broadcast `Stream<Seat>`) and `removeSeat(Seat)` — clean removal without triggering stale disconnect events (`markRemoved` flag).
+- `GameSession` gained `replacePlayer(Seat, Player)` + `onPlayerError` callback — the two `requestAction` call sites (own turn + claim window) wrap in try/catch, call `onPlayerError`, swap in the replacement, and retry.
+- `HostedGame.runHand` wires it: listens to `onDisconnect` for immediate swap, sets `onPlayerError` for reactive swap (on `requestAction` throw). Guards against double-swap via `substitutedSeats` set. Substitutes `HeuristicBot(seat, seed: handSeed + seatIndex + 1)` deterministically.
+- The `onPlayerError` callback is wrapped in try-catch in the session — if the callback itself throws, the original error is rethrown (no masking).
+
+**Host disconnect → friendly message:**
+- `CliClientSession.run()` wraps the `await for` loop in `on Object catch (e)` — prints "Connection to host lost. The game cannot continue." to stdout, logs error details to stderr, returns normally (exit 0).
+
+### New APIs
+- `HostServer.onDisconnect` → `Stream<Seat>` (broadcast, fires on socket done/error/write failure)
+- `HostServer.removeSeat(Seat)` → destroys socket, removes from `_connections`, suppresses `onDisconnect`
+- `GameSession.replacePlayer(Seat, Player)` → validates seat match, swaps `_players[seat]`
+- `GameSession.onPlayerError` → `Player? Function(Seat, Object)?` (set by host layer)
+
+### Tests (14 new)
+- `mahjong_net/test/e2e/disconnect_test.dart` (5): `onDisconnect` on socket close, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` on socket error, `onDisconnect` fires once
+- `mahjong_session/test/e2e/replace_player_test.dart` (5): swap on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent events, claim window error triggers replacement
+- `mahjong_host/test/e2e/disconnect_substitution_test.dart` (3): client disconnect → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes
+- `mahjong_cli/test/e2e/cli_client_test.dart` (1 new): host disconnect → friendly message, no throw
+
+---
+
 ## Cross-block dependencies (recap)
 
 ```
@@ -366,4 +395,5 @@ App      →  Block 5
 7. Block 7 + LAN transport fixes e2e.
 8. Block 8 + CLI client mode e2e.
 9. Block 9 + CLI host mode e2e.
-10. Flutter app skeleton (`apps/mahjong_app/`) — single screen hosting `LocalGameController` with 3 bots + the local human. UI polish is later.
+10. Disconnect handling — client→bot substitution (`HostServer.onDisconnect` + `GameSession.replacePlayer`/`onPlayerError`), host→friendly message (`CliClientSession` try/catch). 14 new tests.
+11. Flutter app skeleton (`apps/mahjong_app/`) — single screen hosting `LocalGameController` with 3 bots + the local human. UI polish is later.

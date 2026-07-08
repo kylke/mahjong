@@ -109,7 +109,7 @@ Fuzz tests won't replace goldens; they'll catch what goldens miss. They'll be ta
 
 ## Test inventory
 
-Current test files and what they cover (161 tests total):
+Current test files and what they cover (175 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -130,10 +130,11 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 - `hand_concealed_kong_selfdraw.json` — self-draw with concealed kong + flowers + 連莊
 - `hand_draw_liuju.json` — 流局 (draw) scenario, zero payments
 
-### `mahjong_session` (12 tests)
+### `mahjong_session` (17 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/scripted_hand_test.dart` | e2e | 12 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, claimant doesn't draw after pung, invalid claim throws, flower replacement, wall exhaustion |
+| `test/e2e/replace_player_test.dart` | e2e | 5 | Disconnect handling — `replacePlayer` swaps player on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent notify events, claim window error triggers replacement |
 | `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
 ### `mahjong_bots` (5 tests)
@@ -141,25 +142,27 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 |---|---|---|---|
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
 
-### `mahjong_cli` (14 tests)
+### `mahjong_cli` (16 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
 | `test/e2e/cli_io_test.dart` | unit | 9 | Block 8 — promptAction with piped stdin (discard, pass, pung, chow, hu), printEvent output for HandStarted/Discarded/Discarded-suppressed/HandEnded |
-| `test/e2e/cli_client_test.dart` | e2e | 1 | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, auto-discard stdin, game completes with "Game Over" |
+| `test/e2e/cli_client_test.dart` | e2e | 2 | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, auto-discard stdin, game completes with "Game Over"; disconnect handling — host disconnect → friendly message, no throw |
 | `test/e2e/cli_host_test.dart` | e2e | 2 | Block 9 — 1-human host subprocess (passes); 2-human host+client loopback subprocess (passes) |
 
-### `mahjong_net` (9 tests)
+### `mahjong_net` (14 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
 | `test/e2e/lan_transport_test.dart` | e2e | 4 | Block 7 — HostServer binds anyIPv4 + client connects, mDNS A record contains advertised hostIp (via encodeServiceResponse), MdnsAdvertiser rejects invalid hostIp, getLocalLanIp returns non-loopback or null |
+| `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` on socket close, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` on socket error, `onDisconnect` fires once per connection |
 
-### `mahjong_host` (9 tests)
+### `mahjong_host` (12 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/human_plus_bots_test.dart` | e2e | 4 | In-process 1 scripted human (LocalHumanPlayer) + 3 bots — terminates, payments sum to 0 + tai ≤ 10 across 3 seeds, human receives HandStarted/HandEnded events, determinism |
 | `test/e2e/loopback_human_plus_bots_test.dart` | e2e | 5 | 1 remote human over TCP (NetClientPlayer) + 3 bots — terminates, payments/tai across 3 seeds, client receives ViewEvents + GameEventMessages, throws if RemoteHumanSeat has no HostServer, throws if no connected client |
+| `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 
 ## CI command
 
