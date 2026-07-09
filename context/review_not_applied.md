@@ -110,6 +110,17 @@ Findings not fixed:
 - **`game_session.dart` — replacement player's action not validated in claim path**: `_requestClaimAction` does not call `_validateAction` on the replacement's action. Reason not fixed: the original claim path (`_resolveClaims`) never called `_validateAction` — it uses inline checks (`if (!opts.canHu)`, `if (!opts.canPung)`, etc.). The replacement path is consistent with the original. Adding validation would be an asymmetry. Documented as intentional.
 - **`hosted_game.dart` — duplicated guard logic between `substituteBot` and disconnect listener**: Both check `substitutedSeats.contains(seat)` and `_seats[seat] is! RemoteHumanSeat`. Reason not fixed: extracting a `canSubstitute(seat)` helper would add indirection for 2 lines of code. The guards are co-located with their usage, making the logic clear. Acceptable for v1.
 
+### 2026-07-09 — pre-commit (app-skeleton step 3: LocalGameController)
+
+Findings fixed:
+- `local_game_controller.dart`: `_handleRequestAction` now checks `_disposed` first and returns `Future.error(StateError('disposed'))` instead of creating an orphaned `Completer` that hangs `runHand` indefinitely after dispose.
+- `local_game_controller.dart`: `start()` now checks `_disposed` before running and wraps `runHand` in try/catch that forwards errors to `stateStream` via `addError` before rethrowing (prevents stream/listener leak on engine error).
+- `local_game_controller.dart`: `dispose()` now guards `_stateController.close()` with `!isClosed` (avoids `StateError` on double-dispose).
+- `local_game_controller.dart`: trailing newline added.
+
+Findings not fixed:
+- **`local_game_controller.dart` — unbounded `_events` growth (O(n²) per snapshot)**: Each `GameEvent` is appended to `_events` and every `GameState` push copies the full history via `List.unmodifiable(List.of(events))`. For a long hand or multi-hand session this is O(n²) memory + CPU. Reason not fixed: the v1 scope is a single hand (per `blocks.md:595` — "Play Again" restarts, no multi-hand chaining), and a single Taiwanese mahjong hand produces at most a few hundred events. The cap would be a speculative optimization that complicates the snapshot-diff contract the UI relies on. Deferred to a multi-hand milestone if event-log retention becomes a concern.
+
 ## Archived (pre-ocr)
 
 Findings from the static code review (2026-07-03) that were not applied. These predate
