@@ -66,9 +66,9 @@ require a macOS host with Xcode (not buildable from this Linux machine — expec
 
 ## Steps
 
-### Step 1 — Scaffold `apps/mahjong_app/` as a plain Dart package
+### Step 1 — Scaffold `apps/mahjong_app/` as a plain Dart package ✓ done
 
-**Commit:** `app-skeleton: scaffold apps/mahjong_app package`
+**Commit:** `app-skeleton: scaffold apps/mahjong_app package` (`1c76446`)
 
 **What:**
 - Create `apps/mahjong_app/` directory.
@@ -93,9 +93,9 @@ No tests yet — the package has no code. `dart analyze` must pass cleanly.
 
 ---
 
-### Step 2 — `GameController` seam + `GameState` + `GamePhase`
+### Step 2 — `GameController` seam + `GameState` + `GamePhase` ✓ done
 
-**Commit:** `app-skeleton: add GameController seam + GameState`
+**Commit:** `app-skeleton: add GameController seam + GameState` (`51489b2`)
 
 **What:**
 - `lib/game_controller.dart`:
