@@ -1,0 +1,16 @@
+name: mahjong_app
+description: Flutter app for Taiwanese Mahjong.
+publish: none
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  mahjong_host:
+    path: ../../packages/mahjong_host
+  mahjong_net:
+    path: ../../packages/mahjong_net
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0
