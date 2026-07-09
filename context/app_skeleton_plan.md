@@ -131,9 +131,9 @@ in steps 3–5.
 
 ---
 
-### Step 3 — `LocalGameController` + test
+### Step 3 — `LocalGameController` + test ✓ done
 
-**Commit:** `app-skeleton: add LocalGameController + test`
+**Commit:** `app-skeleton: add LocalGameController + test` (`80a5b51`)
 
 **What:**
 - `lib/local_game_controller.dart`:
@@ -277,11 +277,12 @@ Run the full CI gate:
 ./tool/check.sh
 ```
 
-All existing 178 tests (177 in the 6 engine/session/bots/cli/net/host packages
-+ 1 smoke test in `mahjong_app`) + new controller tests (steps 3–5) must pass
-with zero `dart analyze` warnings. This is the integration gate for the
-pure-Dart controller layer. At this point the app package has no Flutter code
-yet — it's a plain Dart package with a tested `GameController` seam.
+All existing 181 tests (177 in the 6 engine/session/bots/cli/net/host packages
++ 4 in `mahjong_app`: smoke + 3 LocalGameController tests) + new controller
+tests (steps 4–5) must pass with zero `dart analyze` warnings. This is the
+integration gate for the pure-Dart controller layer. At this point the app
+package has no Flutter code yet — it's a plain Dart package with a tested
+`GameController` seam.
 
 ---
 
