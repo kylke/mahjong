@@ -7,3 +7,4 @@ library;
 export 'game_controller.dart';
 export 'local_game_controller.dart';
 export 'client_game_controller.dart';
+export 'host_game_controller.dart';

@@ -121,6 +121,19 @@ Findings fixed:
 Findings not fixed:
 - **`local_game_controller.dart` — unbounded `_events` growth (O(n²) per snapshot)**: Each `GameEvent` is appended to `_events` and every `GameState` push copies the full history via `List.unmodifiable(List.of(events))`. For a long hand or multi-hand session this is O(n²) memory + CPU. Reason not fixed: the v1 scope is a single hand (per `blocks.md:595` — "Play Again" restarts, no multi-hand chaining), and a single Taiwanese mahjong hand produces at most a few hundred events. The cap would be a speculative optimization that complicates the snapshot-diff contract the UI relies on. Deferred to a multi-hand milestone if event-log retention becomes a concern.
 
+### 2026-07-09 — pre-commit (app-skeleton step 5: HostGameController)
+
+Findings fixed:
+- `test/host_game_controller_test.dart`: `runZonedGuarded` error handler now re-throws non-`SocketException` errors (was empty, which would silently swallow `TestFailure` from `expect` and mask assertion failures).
+- `lib/host_game_controller.dart`: connection listener now guards against `_disposed` and `_host == null` before `assignSeat` (prevents race if `dispose()` closes the host mid-connection).
+- `lib/host_game_controller.dart`: connection-wait `timeout` now wrapped in try/catch that pushes the error to `stateStream` via `addError` before rethrowing (so the UI learns about the failure, not just `start()`'s caller).
+
+Findings not fixed:
+- **`test/host_game_controller_test.dart` — test 1 lacks `runZonedGuarded`**: The first test ('loopback: host + 1 remote client') does not wrap in `runZonedGuarded`. Reason not fixed: the test passes consistently without it (no abrupt disconnect in the happy path). Adding the zone wrapper would mask test failures if not done carefully (see the test 2 fix). The risk of an intermittent socket reset in the happy path is low for loopback. Deferred until observed flaky.
+- **`lib/host_game_controller.dart` — `getLocalLanIp()` null → poor UX**: When `lanIp` is null, mDNS is skipped but the controller still waits for remote connections with a 5-minute timeout. Reason not fixed: this is a UX concern for the Flutter UI layer (step 7+), not the controller. The status message already indicates clients must connect manually. The UI can surface the timeout via `start()`'s error stream. Deferred to the UI milestone.
+- **`lib/host_game_controller.dart` — `_handleRequestAction` overwrites `_pendingAction` without checking**: Same as the `LocalGameController` finding. Reason not fixed: the engine (`GameSession`) guarantees sequential `requestAction` calls — it never calls `requestAction` again before the previous future completes. Adding a defensive check would be dead code in the current architecture. Documented as a contract dependency.
+- **`test/host_game_controller_test.dart` — `_autoRespond`/`_decideAction` duplicated across test files**: Same helpers exist in `local_game_controller_test.dart` and `client_game_controller_test.dart`. Reason not fixed: extracting to `test/helpers/` is premature — the helpers are 15 lines each and may diverge as controllers grow. Deferred to a test-helpers refactor if duplication grows.
+
 ## Archived (pre-ocr)
 
 Findings from the static code review (2026-07-03) that were not applied. These predate
