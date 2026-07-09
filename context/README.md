@@ -62,4 +62,4 @@ for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 
 ## Current status
 
-Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 are done (rules engine, game session, bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode — 175 tests passing). Disconnect handling is done (client→bot substitution, host→friendly message). The Flutter app skeleton is next — spec written in [`blocks.md`](./blocks.md) ("Flutter app skeleton" section). See [`decisions.md`](./decisions.md) § "Current status" for details.
+Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 are done (rules engine, game session, bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode — 177 tests passing). Disconnect handling is done (client→bot substitution, host→friendly message). The Flutter app skeleton is in progress — `apps/mahjong_app/` scaffolded (step 1 of 9), spec in [`blocks.md`](./blocks.md) ("Flutter app skeleton" section), execution plan in [`app_skeleton_plan.md`](./app_skeleton_plan.md). See [`decisions.md`](./decisions.md) § "Current status" for details.

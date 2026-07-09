@@ -71,7 +71,7 @@ require a macOS host with Xcode (not buildable from this Linux machine — expec
 **Commit:** `app-skeleton: scaffold apps/mahjong_app package`
 
 **What:**
-- Create `apps/mahjong_app/` directory (does not exist yet).
+- Create `apps/mahjong_app/` directory.
 - `pubspec.yaml` — plain Dart package (no Flutter SDK constraint yet):
   - `name: mahjong_app`, `description: Flutter app for Taiwanese Mahjong.`, `publish: none`
   - `environment.sdk: ^3.4.0` (matches sibling packages)
@@ -277,10 +277,11 @@ Run the full CI gate:
 ./tool/check.sh
 ```
 
-All existing 177 tests + new controller tests (steps 3–5) must pass with zero
-`dart analyze` warnings. This is the integration gate for the pure-Dart controller
-layer. At this point the app package has no Flutter code yet — it's a plain Dart
-package with a tested `GameController` seam.
+All existing 178 tests (177 in the 6 engine/session/bots/cli/net/host packages
++ 1 smoke test in `mahjong_app`) + new controller tests (steps 3–5) must pass
+with zero `dart analyze` warnings. This is the integration gate for the
+pure-Dart controller layer. At this point the app package has no Flutter code
+yet — it's a plain Dart package with a tested `GameController` seam.
 
 ---
 

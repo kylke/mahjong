@@ -114,7 +114,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (177 tests total):
+Current test files and what they cover (178 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -170,6 +170,11 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/loopback_human_plus_bots_test.dart` | e2e | 5 | 1 remote human over TCP (NetClientPlayer) + 3 bots — terminates, payments/tai across 3 seeds, client receives ViewEvents + GameEventMessages, throws if RemoteHumanSeat has no HostServer, throws if no connected client |
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 
+### `mahjong_app` (1 test)
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder until controller tests in steps 3–5) |
+
 ## CI command
 
 `tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across all packages:
@@ -208,8 +213,8 @@ If you change a package, run tests for it **and all packages that depend on it**
 | `mahjong_session` | `mahjong_session`, `mahjong_bots`, `mahjong_cli`, `mahjong_net`, `mahjong_host` |
 | `mahjong_bots` | `mahjong_bots`, `mahjong_cli`, `mahjong_host` |
 | `mahjong_cli` | `mahjong_cli` |
-| `mahjong_net` | `mahjong_net`, `mahjong_host`, `mahjong_cli` |
-| `mahjong_host` | `mahjong_host`, `mahjong_cli` |
+| `mahjong_net` | `mahjong_net`, `mahjong_host`, `mahjong_cli`, `mahjong_app` |
+| `mahjong_host` | `mahjong_host`, `mahjong_cli`, `mahjong_app` |
 
 This mirrors the dependency graph in `architecture.md` — test downstream consumers when an upstream package changes.
 
