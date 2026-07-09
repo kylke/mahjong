@@ -1,0 +1,164 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:mahjong_app/client_game_controller.dart';
+import 'package:mahjong_app/game_controller.dart';
+import 'package:mahjong_engine/action.dart';
+import 'package:mahjong_engine/hu.dart';
+import 'package:mahjong_engine/scoring.dart';
+import 'package:mahjong_engine/seat.dart';
+import 'package:mahjong_host/hosted_game.dart';
+import 'package:mahjong_net/client_transport.dart';
+import 'package:mahjong_net/host_server.dart';
+import 'package:mahjong_session/view.dart';
+import 'package:test/test.dart';
+
+void main() {
+  group('ClientGameController', () {
+    test('loopback: connected controller plays a full hand to ended', () async {
+      final host = HostServer();
+      await host.start(port: 0, address: InternetAddress.loopbackIPv4);
+      addTearDown(host.close);
+
+      final clientTransport = ClientTransport();
+      await clientTransport.connect('127.0.0.1', host.port);
+      addTearDown(clientTransport.close);
+
+      final socket =
+          await host.onConnection.first.timeout(const Duration(seconds: 5));
+      host.assignSeat(Seat.south, socket);
+
+      final game = HostedGame(
+        seats: {
+          Seat.east: BotSeat(1),
+          Seat.south: const RemoteHumanSeat(),
+          Seat.west: BotSeat(3),
+          Seat.north: BotSeat(4),
+        },
+        hostServer: host,
+      );
+
+      final resultFuture = game.runHand(
+        dealerSeat: Seat.east,
+        lianZhuangTai: 0,
+        seed: 42,
+      );
+
+      final controller = ClientGameController(transport: clientTransport);
+      addTearDown(controller.dispose);
+
+      final states = <GameState>[];
+      final sub = controller.stateStream.listen(states.add);
+      addTearDown(sub.cancel);
+
+      final autoResponder = Timer.periodic(
+        const Duration(milliseconds: 20),
+        (_) => _autoRespond(controller, states),
+      );
+      addTearDown(autoResponder.cancel);
+
+      final result = await controller.start().timeout(
+            const Duration(seconds: 60),
+            onTimeout: () => throw TimeoutException('Game did not complete'),
+          );
+
+      final hostResult = await resultFuture.timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('Host did not finish'),
+      );
+
+      expect(
+        result.winType,
+        anyOf(
+          equals(WinType.selfDraw),
+          equals(WinType.dealIn),
+          equals(WinType.draw),
+        ),
+      );
+      expect(result.winType, hostResult.winType);
+
+      expect(states, isNotEmpty);
+      expect(states.last.phase, GamePhase.ended);
+      expect(states.last.result, isNotNull);
+      expect(states.last.result!.winType, result.winType);
+
+      expect(controller.mySeat, Seat.south);
+    });
+
+    test('host disconnect mid-game -> friendly ended state, no throw',
+        () async {
+      final host = HostServer();
+      await host.start(port: 0, address: InternetAddress.loopbackIPv4);
+      // No addTearDown(host.close) — the test body closes it explicitly.
+
+      final clientTransport = ClientTransport();
+      await clientTransport.connect('127.0.0.1', host.port);
+      addTearDown(clientTransport.close);
+
+      final socket =
+          await host.onConnection.first.timeout(const Duration(seconds: 5));
+      host.assignSeat(Seat.south, socket);
+
+      final controller = ClientGameController(transport: clientTransport);
+      addTearDown(controller.dispose);
+
+      final states = <GameState>[];
+      final sub = controller.stateStream.listen(states.add);
+      addTearDown(sub.cancel);
+
+      final startFuture = controller.start();
+
+      await host.close();
+
+      await expectLater(
+        startFuture,
+        throwsA(isA<StateError>()),
+      ).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('start() did not terminate'),
+      );
+
+      expect(states, isNotEmpty);
+      expect(states.last.phase, GamePhase.ended);
+      expect(
+        states.last.statusMessage,
+        anyOf(
+          contains('Connection closed'),
+          contains('Connection to host lost'),
+        ),
+      );
+    });
+  });
+}
+
+void _autoRespond(
+  ClientGameController controller,
+  List<GameState> states,
+) {
+  if (states.isEmpty) return;
+  final state = states.last;
+  if (state.phase != GamePhase.myTurn && state.phase != GamePhase.claimWindow) {
+    return;
+  }
+  final view = state.pendingView;
+  if (view == null) return;
+  try {
+    controller.submitAction(_decideAction(view));
+  } on StateError {
+    // Action already submitted for this view; ignore until the next state.
+  }
+}
+
+Action _decideAction(View view) {
+  if (view.isClaimWindow) {
+    if (view.claims != null && view.claims!.canHu) {
+      return const Hu();
+    }
+    return const Pass();
+  }
+  if (const HuDetector().isWinning(view.hand)) {
+    return const Hu();
+  }
+  if (view.concealed.isEmpty) return const Pass();
+  return Discard(view.concealed.first);
+}
