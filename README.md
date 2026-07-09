@@ -61,6 +61,7 @@ All design docs are in [`context/`](./context/):
 - [`conventions.md`](./context/conventions.md) — Naming, RNG/determinism, action vocabulary, code style
 - [`testing.md`](./context/testing.md) — Test strategy, golden replay, test inventory
 - [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items
+- [`app_skeleton_plan.md`](./context/app_skeleton_plan.md) — Step-by-step execution plan for the Flutter app skeleton
 
 **AI agents**: read [`AGENTS.md`](./AGENTS.md) before writing any code.
 

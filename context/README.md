@@ -29,6 +29,7 @@ A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and
 - **Conventions**: [`conventions.md`](./conventions.md) — naming, RNG/determinism, action vocabulary, code style.
 - **Decisions log**: [`decisions.md`](./decisions.md) — locked choices + open questions.
 - **Review findings not applied**: [`review_not_applied.md`](./review_not_applied.md) — code review findings deliberately not fixed, with reasons.
+- **App skeleton plan**: [`app_skeleton_plan.md`](./app_skeleton_plan.md) — step-by-step execution plan for the Flutter app skeleton (companion to the spec in `blocks.md`).
 
 ## Non-goals (v1)
 
