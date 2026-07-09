@@ -170,9 +170,9 @@ cd apps/mahjong_app && dart analyze --fatal-warnings
 
 ---
 
-### Step 4 — `ClientGameController` + test
+### Step 4 — `ClientGameController` + test ✓ done
 
-**Commit:** `app-skeleton: add ClientGameController + test`
+**Commit:** `app-skeleton: add ClientGameController + test` (`18202ac`)
 
 **What:**
 - `lib/client_game_controller.dart`:
@@ -277,12 +277,12 @@ Run the full CI gate:
 ./tool/check.sh
 ```
 
-All existing 181 tests (177 in the 6 engine/session/bots/cli/net/host packages
-+ 4 in `mahjong_app`: smoke + 3 LocalGameController tests) + new controller
-tests (steps 4–5) must pass with zero `dart analyze` warnings. This is the
-integration gate for the pure-Dart controller layer. At this point the app
-package has no Flutter code yet — it's a plain Dart package with a tested
-`GameController` seam.
+All existing 183 tests (177 in the 6 engine/session/bots/cli/net/host packages
++ 6 in `mahjong_app`: smoke + 3 LocalGameController + 2 ClientGameController
+tests) + new controller tests (step 5) must pass with zero `dart analyze`
+warnings. This is the integration gate for the pure-Dart controller layer. At
+this point the app package has no Flutter code yet — it's a plain Dart package
+with a tested `GameController` seam.
 
 ---
 

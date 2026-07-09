@@ -114,7 +114,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (181 tests total):
+Current test files and what they cover (183 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -170,11 +170,12 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/loopback_human_plus_bots_test.dart` | e2e | 5 | 1 remote human over TCP (NetClientPlayer) + 3 bots — terminates, payments/tai across 3 seeds, client receives ViewEvents + GameEventMessages, throws if RemoteHumanSeat has no HostServer, throws if no connected client |
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 
-### `mahjong_app` (4 tests)
+### `mahjong_app` (6 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
 | `test/local_game_controller_test.dart` | e2e | 3 | LocalGameController — hand completes with valid winType + stream reaches `ended` + `HandEnded` emitted exactly once; `submitAction` throws when no action pending; `myTurn`/`claimWindow` states carry the pending view with `isMyTurn`/`isClaimWindow` flags |
+| `test/client_game_controller_test.dart` | e2e | 2 | ClientGameController — loopback full hand completes with valid winType + `mySeat` auto-detected as south; host disconnect mid-game → `start()` throws `StateError` + `stateStream` emits ended state with disconnect message |
 
 ## CI command
 
