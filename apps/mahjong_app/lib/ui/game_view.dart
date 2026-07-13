@@ -5,6 +5,7 @@ import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/hu.dart';
+import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_session/view.dart';
 
 import 'app_screen.dart';
@@ -42,6 +43,7 @@ class GameView extends StatefulWidget {
 class _GameViewState extends State<GameView> {
   late GameController _controller;
   GameState? _state;
+  Seat? _mySeat;
   StreamSubscription<GameState>? _subscription;
   bool _claimDialogShown = false;
   bool _isRestarting = false;
@@ -67,6 +69,9 @@ class _GameViewState extends State<GameView> {
   }
 
   void _onState(GameState state) {
+    if (state.pendingView != null) {
+      _mySeat = state.pendingView!.seat;
+    }
     setState(() => _state = state);
     if (state.phase == GamePhase.claimWindow && !_claimDialogShown) {
       _claimDialogShown = true;
@@ -116,6 +121,7 @@ class _GameViewState extends State<GameView> {
     unawaited(_controller.dispose().catchError((_) {}));
     setState(() {
       _state = null;
+      _mySeat = null;
       _claimDialogShown = false;
     });
     try {
@@ -205,8 +211,7 @@ class _GameViewState extends State<GameView> {
         const Divider(height: 1),
         Expanded(
           flex: 1,
-          child:
-              EventLogWidget(events: state.events, mySeat: _controller.mySeat),
+          child: EventLogWidget(events: state.events, mySeat: _mySeat),
         ),
         const Divider(height: 1),
         if (view != null) _buildHandAndActions(view),
