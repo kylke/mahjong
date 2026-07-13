@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'ui/mode_selection_view.dart';
+
 void main() {
   runApp(const MahjongApp());
 }
@@ -14,11 +16,7 @@ class MahjongApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const Scaffold(
-        body: Center(
-          child: Text('Taiwanese Mahjong — UI coming in step 7'),
-        ),
-      ),
+      home: const ModeSelectionView(),
     );
   }
 }
