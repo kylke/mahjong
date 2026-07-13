@@ -13,6 +13,7 @@ import 'discard_piles_widget.dart';
 import 'event_log_widget.dart';
 import 'hand_widget.dart';
 import 'kong_dialog.dart';
+import 'result_widget.dart';
 
 /// Main game screen — composes sub-widgets into the vertical layout per
 /// `blocks.md:509-528`:
@@ -26,8 +27,13 @@ import 'kong_dialog.dart';
 /// text labels only.
 class GameView extends StatefulWidget {
   final GameController controller;
+  final Future<GameController> Function()? controllerFactory;
 
-  const GameView({super.key, required this.controller});
+  const GameView({
+    super.key,
+    required this.controller,
+    this.controllerFactory,
+  });
 
   @override
   State<GameView> createState() => _GameViewState();
@@ -38,6 +44,7 @@ class _GameViewState extends State<GameView> {
   GameState? _state;
   StreamSubscription<GameState>? _subscription;
   bool _claimDialogShown = false;
+  bool _isRestarting = false;
 
   @override
   void initState() {
@@ -95,6 +102,52 @@ class _GameViewState extends State<GameView> {
             ));
       }
     }
+  }
+
+  Future<void> _playAgain() async {
+    if (_isRestarting) return;
+    final factory = widget.controllerFactory;
+    if (factory == null) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    _isRestarting = true;
+    _subscription?.cancel();
+    unawaited(_controller.dispose().catchError((_) {}));
+    setState(() {
+      _state = null;
+      _claimDialogShown = false;
+    });
+    try {
+      _controller = await factory();
+    } catch (e) {
+      _isRestarting = false;
+      if (mounted) {
+        setState(() => _state = GameState(
+              pendingView: null,
+              events: const [],
+              phase: GamePhase.ended,
+              statusMessage: 'Error: $e',
+            ));
+      }
+      return;
+    }
+    _isRestarting = false;
+    if (!mounted) return;
+    _subscription = _controller.stateStream.listen(
+      _onState,
+      onError: (Object e) {
+        if (mounted) {
+          setState(() => _state = GameState(
+                pendingView: null,
+                events: const [],
+                phase: GamePhase.ended,
+                statusMessage: 'Error: $e',
+              ));
+        }
+      },
+    );
+    _start();
   }
 
   @override
@@ -281,44 +334,11 @@ class _GameViewState extends State<GameView> {
   }
 
   Widget _buildEnded(GameState state) {
-    final result = state.result;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              result?.winner != null ? Icons.emoji_events : Icons.handshake,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            if (result?.winner != null)
-              Text('Winner: ${result!.winner!.name}',
-                  style: Theme.of(context).textTheme.headlineSmall)
-            else if (state.statusMessage != null)
-              Text(state.statusMessage!,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  textAlign: TextAlign.center)
-            else
-              Text('流局 (Draw)',
-                  style: Theme.of(context).textTheme.headlineSmall),
-            if (result?.scoreResult != null) ...[
-              const SizedBox(height: 8),
-              Text('Tai: ${result!.scoreResult!.totalTai}'),
-              const SizedBox(height: 4),
-              ...result.scoreResult!.payments.entries.map((e) => Text(
-                    '${e.key.name}: ${e.value >= 0 ? '+' : ''}${e.value}',
-                  )),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Back to Menu'),
-            ),
-          ],
-        ),
-      ),
+    return ResultWidget(
+      result: state.result,
+      statusMessage: state.statusMessage,
+      onPlayAgain: _playAgain,
+      onBackToMenu: () => Navigator.of(context).pop(),
     );
   }
 

@@ -120,7 +120,10 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
   void _startLocal() {
     final seed = int.tryParse(_seedController.text) ?? 42;
     final controller = LocalGameController(seed: seed);
-    _navigateToGame(controller);
+    _navigateToGame(
+      controller,
+      () async => LocalGameController(seed: seed),
+    );
   }
 
   void _startHost() {
@@ -130,11 +133,11 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
       _showError('Human count must be 1-4.');
       return;
     }
-    final controller = HostGameController(
-      seed: seed,
-      humanCount: humans,
+    final controller = HostGameController(seed: seed, humanCount: humans);
+    _navigateToGame(
+      controller,
+      () async => HostGameController(seed: seed, humanCount: humans),
     );
-    _navigateToGame(controller);
   }
 
   void _startClient() async {
@@ -162,13 +165,28 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
       return;
     }
     final controller = ClientGameController(transport: transport);
-    _navigateToGame(controller);
+    _navigateToGame(controller, () async {
+      final t = ClientTransport();
+      try {
+        await t.connect(host, port).timeout(const Duration(seconds: 10));
+      } catch (e) {
+        await t.close();
+        rethrow;
+      }
+      return ClientGameController(transport: t);
+    });
   }
 
-  void _navigateToGame(GameController controller) {
+  void _navigateToGame(
+    GameController controller, [
+    Future<GameController> Function()? controllerFactory,
+  ]) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => GameView(controller: controller),
+        builder: (_) => GameView(
+          controller: controller,
+          controllerFactory: controllerFactory,
+        ),
       ),
     );
   }
