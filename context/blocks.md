@@ -369,7 +369,7 @@ A client disconnecting mid-hand made `NetClientPlayer.requestAction` throw (`Sta
 
 ---
 
-## Flutter app skeleton (`apps/mahjong_app/`)  [planned]
+## Flutter app skeleton (`apps/mahjong_app/`)  [done]
 
 ### Responsibility
 

@@ -412,9 +412,9 @@ cd apps/mahjong_app && dart test  # controller tests still green
 
 ---
 
-### Step 9 — Result screen
+### Step 9 — Result screen ✓ done
 
-**Commit:** `app-skeleton: add result screen`
+**Commit:** `app-skeleton: add result screen` (`ab83f27`)
 
 **What:** Per `blocks.md:528`.
 - `lib/ui/result_widget.dart`:
