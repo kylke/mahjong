@@ -331,9 +331,9 @@ they're pure Dart and run with `dart test` even inside a Flutter package.
 
 ---
 
-### Step 7 — `main.dart` + mode selection screen
+### Step 7 — `main.dart` + mode selection screen ✓ done
 
-**Commit:** `app-skeleton: add main.dart + mode selection screen`
+**Commit:** `app-skeleton: add main.dart + mode selection screen` (`fd86b09`)
 
 **What:**
 - `lib/main.dart`:
