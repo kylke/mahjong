@@ -163,7 +163,8 @@ mahjong_host          ← mahjong_engine + mahjong_session + mahjong_bots + mahj
 mahjong_cli           ← mahjong_engine + mahjong_session + mahjong_bots (local mode)
                        + mahjong_net (Block 8: client mode)
                        + mahjong_host (Block 9: host mode)
-mahjong_app           ← mahjong_host (LocalGameController + HostGameController)
+mahjong_app           ← mahjong_engine + mahjong_session (test imports)
+                      + mahjong_host (LocalGameController + HostGameController)
                       + mahjong_net (ClientGameController + HostServer)
                       + Flutter SDK
 ```

@@ -286,9 +286,9 @@ complete** — the app package has no Flutter code yet, but the full
 
 ---
 
-### Step 6 — Flutter scaffolding + platform permissions
+### Step 6 — Flutter scaffolding + platform permissions ✓ done
 
-**Commit:** `app-skeleton: flutter create scaffolding + platform perms`
+**Commit:** `app-skeleton: flutter create scaffolding + platform perms` (`0632437`)
 
 **What:**
 - Run `flutter create --org com.mahjong --platforms=android,ios apps/mahjong_app`
