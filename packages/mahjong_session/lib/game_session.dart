@@ -63,6 +63,11 @@ class GameSession {
     _players[seat] = replacement;
   }
 
+  /// The player currently occupying [seat]. Exposed so the host layer can
+  /// retrieve an already-substituted bot when a stale error from the old
+  /// player arrives after [replacePlayer] has already run.
+  Player playerFor(Seat seat) => _players[seat]!;
+
   /// Run a complete hand and return the result.
   Future<HandResult> runHand() async {
     _wall = Wall(Rng(_seed));

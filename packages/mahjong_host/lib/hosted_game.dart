@@ -103,6 +103,12 @@ class HostedGame {
     }
 
     session.onPlayerError = (seat, error) {
+      if (substitutedSeats.contains(seat)) {
+        // Already substituted by the onDisconnect listener. Return the
+        // replacement that's already installed so _requestAction can retry
+        // with it instead of rethrowing the stale error from the old player.
+        return session.playerFor(seat);
+      }
       final bot = substituteBot(seat);
       if (bot != null) return bot;
       return null;
