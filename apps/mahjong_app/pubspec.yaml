@@ -4,8 +4,15 @@ publish: none
 
 environment:
   sdk: ^3.4.0
+  flutter: ">=3.0.0"
 
 dependencies:
+  flutter:
+    sdk: flutter
+  mahjong_engine:
+    path: ../../packages/mahjong_engine
+  mahjong_session:
+    path: ../../packages/mahjong_session
   mahjong_host:
     path: ../../packages/mahjong_host
   mahjong_net:
@@ -14,3 +21,6 @@ dependencies:
 dev_dependencies:
   test: ^1.25.0
   lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

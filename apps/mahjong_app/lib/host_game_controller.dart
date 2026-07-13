@@ -153,7 +153,7 @@ class HostGameController extends GameController {
         remoteSeats[seat] = socket;
         _connectedCount++;
         _pushStatus('${seat.name} connected '
-            '(${_connectedCount}/$remoteCount)');
+            '($_connectedCount/$remoteCount)');
         if (_connectedCount >= remoteCount && !completer.isCompleted) {
           completer.complete();
         }
