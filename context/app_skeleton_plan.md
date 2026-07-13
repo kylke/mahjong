@@ -362,9 +362,9 @@ trivial; controller tests (steps 3–5) cover the behavior.
 
 ---
 
-### Step 8 — Game screen widgets
+### Step 8 — Game screen widgets ✓ done
 
-**Commit:** `app-skeleton: add game screen widgets`
+**Commit:** `app-skeleton: add game screen widgets` (`aac60a8`)
 
 **What:** Per `blocks.md:509-528`. Single-screen vertical layout:
 ```
