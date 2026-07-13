@@ -1,22 +1,33 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Action, View;
 import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_engine/action.dart';
+import 'package:mahjong_engine/claims.dart';
+import 'package:mahjong_engine/hu.dart';
+import 'package:mahjong_session/view.dart';
 
-/// Placeholder game screen — step 8 will replace this with the full game UI
-/// (hand, discards, event log, action buttons, claim/kong dialogs).
+import 'app_screen.dart';
+import 'claim_dialog.dart';
+import 'discard_piles_widget.dart';
+import 'event_log_widget.dart';
+import 'hand_widget.dart';
+import 'kong_dialog.dart';
+
+/// Main game screen — composes sub-widgets into the vertical layout per
+/// `blocks.md:509-528`:
 ///
-/// This minimal version subscribes to [GameController.stateStream], calls
-/// [GameController.start], and renders the [GameState] as text so the
-/// controller wiring is verifiable end-to-end.
+/// ```
+/// Status bar → Opponent melds → Discard piles → Event log → Hand + Actions
+/// ```
+///
+/// Subscribes to [GameController.stateStream], renders [GameState], and
+/// routes button taps to [GameController.submitAction]. No tile images —
+/// text labels only.
 class GameView extends StatefulWidget {
   final GameController controller;
 
-  const GameView({
-    super.key,
-    required this.controller,
-  });
+  const GameView({super.key, required this.controller});
 
   @override
   State<GameView> createState() => _GameViewState();
@@ -26,13 +37,14 @@ class _GameViewState extends State<GameView> {
   late GameController _controller;
   GameState? _state;
   StreamSubscription<GameState>? _subscription;
+  bool _claimDialogShown = false;
 
   @override
   void initState() {
     super.initState();
     _controller = widget.controller;
     _subscription = _controller.stateStream.listen(
-      (state) => setState(() => _state = state),
+      _onState,
       onError: (Object e) {
         if (mounted) {
           setState(() => _state = GameState(
@@ -45,6 +57,29 @@ class _GameViewState extends State<GameView> {
       },
     );
     _start();
+  }
+
+  void _onState(GameState state) {
+    setState(() => _state = state);
+    if (state.phase == GamePhase.claimWindow && !_claimDialogShown) {
+      _claimDialogShown = true;
+      _showClaimDialog(state);
+    } else if (state.phase != GamePhase.claimWindow) {
+      _claimDialogShown = false;
+    }
+  }
+
+  Future<void> _showClaimDialog(GameState state) async {
+    final view = state.pendingView;
+    if (view == null || !view.isClaimWindow) return;
+    final action = await showClaimDialog(context, view: view);
+    if (mounted) {
+      try {
+        _controller.submitAction(action);
+      } on StateError {
+        // Action may have been superseded; ignore.
+      }
+    }
   }
 
   Future<void> _start() async {
@@ -72,148 +107,217 @@ class _GameViewState extends State<GameView> {
   @override
   Widget build(BuildContext context) {
     final state = _state;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_phaseLabel(state?.phase)),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+    final title = _phaseLabel(state?.phase);
+
+    return AppScreen(
+      title: title,
+      onBack: () => Navigator.of(context).pop(),
       body: state == null
           ? const Center(child: CircularProgressIndicator())
-          : _buildBody(state),
+          : state.phase == GamePhase.ended
+              ? _buildEnded(state)
+              : _buildBody(state),
     );
   }
 
   Widget _buildBody(GameState state) {
-    if (state.phase == GamePhase.ended) {
-      return _buildEnded(state);
-    }
+    final view = state.pendingView;
     return Column(
       children: [
+        _buildStatusBar(state),
         if (state.statusMessage != null)
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             child: Text(
               state.statusMessage!,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
           ),
+        const Divider(height: 1),
+        if (view != null) ...[
+          _buildOpponentMelds(view),
+          const Divider(height: 1),
+        ],
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text('Phase: ${_phaseLabel(state.phase)}',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (state.pendingView != null) ...[
-                Text(
-                  'Your hand: ${state.pendingView!.concealed.map((t) => t.shortName).join(' ')}',
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Wall remaining: ${state.pendingView!.wallRemaining}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                _buildActions(state),
-              ],
-              const SizedBox(height: 16),
-              Text('Events (${state.events.length}):',
-                  style: Theme.of(context).textTheme.titleSmall),
-              ...state.events.reversed.take(10).map((e) => Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('  • $e',
-                        style: Theme.of(context).textTheme.bodySmall),
-                  )),
-            ],
-          ),
+          flex: 2,
+          child: view != null
+              ? Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: DiscardPilesWidget(
+                      discards: view.discards, mySeat: view.seat),
+                )
+              : const Center(child: Text('Waiting…')),
         ),
+        const Divider(height: 1),
+        Expanded(
+          flex: 1,
+          child:
+              EventLogWidget(events: state.events, mySeat: _controller.mySeat),
+        ),
+        const Divider(height: 1),
+        if (view != null) _buildHandAndActions(view),
       ],
     );
   }
 
-  Widget _buildActions(GameState state) {
+  Widget _buildStatusBar(GameState state) {
     final view = state.pendingView;
-    if (view == null) return const SizedBox.shrink();
-
-    if (view.isClaimWindow) {
-      return Wrap(
-        spacing: 8,
+    final wall = view?.wallRemaining ?? 0;
+    final turn = view?.currentTurn;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Row(
         children: [
-          if (view.claims?.canHu ?? false)
-            FilledButton(
-              onPressed: () => _controller.submitAction(const Hu()),
-              child: const Text('Hu'),
-            ),
-          if (view.claims?.canPung ?? false)
-            FilledButton(
-              onPressed: () =>
-                  _controller.submitAction(ClaimPung(view.lastDiscard!)),
-              child: const Text('Pung'),
-            ),
-          if (view.claims?.canKong ?? false)
-            FilledButton(
-              onPressed: () =>
-                  _controller.submitAction(ClaimKong(view.lastDiscard!)),
-              child: const Text('Kong'),
-            ),
-          OutlinedButton(
-            onPressed: () => _controller.submitAction(const Pass()),
-            child: const Text('Skip'),
+          Icon(_phaseIcon(state.phase), size: 18),
+          const SizedBox(width: 8),
+          Text(
+            turn != null
+                ? '${turn.name} turn | Wall: $wall'
+                : '${_phaseLabel(state.phase)} | Wall: $wall',
+            style: Theme.of(context).textTheme.labelLarge,
           ),
+          const Spacer(),
+          if (view != null && view.lastDiscard != null)
+            Text(
+              'Last: ${view.discarder?.name} ${view.lastDiscard!.shortName}',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
         ],
-      );
-    }
+      ),
+    );
+  }
 
+  Widget _buildOpponentMelds(View view) {
+    final otherMelds = view.allMelds.entries
+        .where((e) => e.key != view.seat && e.value.isNotEmpty)
+        .toList();
+    if (otherMelds.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Melds', style: Theme.of(context).textTheme.labelSmall),
+          ...otherMelds.map((entry) {
+            final meldStr = entry.value
+                .map((m) => '(${m.tiles.map((t) => t.shortName).join(' ')})')
+                .join(' ');
+            return Text('${entry.key.name}: $meldStr',
+                style: Theme.of(context).textTheme.bodySmall);
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHandAndActions(View view) {
+    final canHu = const HuDetector().isWinning(view.hand);
+    final canKong = _hasKong(view);
+
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HandWidget(
+            concealed: view.concealed,
+            melds: view.melds,
+            flowers: view.flowers,
+            drawnTile: view.lastDrawnTile,
+            enabled: view.isMyTurn,
+            onTileTap: (tile) {
+              try {
+                _controller.submitAction(Discard(tile));
+              } on StateError {
+                // Not our turn or action superseded; ignore.
+              }
+            },
+          ),
+          const SizedBox(height: 8),
+          if (view.isMyTurn) _buildOwnTurnActions(view, canHu, canKong),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOwnTurnActions(View view, bool canHu, bool canKong) {
     return Wrap(
       spacing: 8,
       children: [
-        ...view.concealed.map((tile) => OutlinedButton(
-              onPressed: () => _controller.submitAction(Discard(tile)),
-              child: Text(tile.shortName),
-            )),
+        if (canHu)
+          FilledButton.icon(
+            onPressed: () => _controller.submitAction(const Hu()),
+            icon: const Icon(Icons.emoji_events, size: 18),
+            label: const Text('Hu'),
+          ),
+        if (canKong)
+          OutlinedButton.icon(
+            onPressed: () => _showKongDialog(view),
+            icon: const Text('K'),
+            label: const Text('Kong'),
+          ),
       ],
     );
+  }
+
+  Future<void> _showKongDialog(View view) async {
+    final action = await showKongDialog(context, view: view);
+    if (mounted) {
+      try {
+        _controller.submitAction(action);
+      } on StateError {
+        // Action superseded; ignore.
+      }
+    }
+  }
+
+  bool _hasKong(View view) {
+    for (final t in view.concealed) {
+      if (canDeclareKong(view.hand, t) || canAddKong(view.hand, t)) return true;
+    }
+    return false;
   }
 
   Widget _buildEnded(GameState state) {
     final result = state.result;
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            result?.winner != null ? Icons.emoji_events : Icons.handshake,
-            size: 48,
-          ),
-          const SizedBox(height: 16),
-          if (result?.winner != null)
-            Text('Winner: ${result!.winner!.name}',
-                style: Theme.of(context).textTheme.headlineSmall)
-          else if (state.statusMessage != null)
-            Text(state.statusMessage!,
-                style: Theme.of(context).textTheme.titleMedium,
-                textAlign: TextAlign.center)
-          else
-            Text('流局 (Draw)', style: Theme.of(context).textTheme.headlineSmall),
-          if (result?.scoreResult != null) ...[
-            const SizedBox(height: 8),
-            Text('Tai: ${result!.scoreResult!.totalTai}'),
-            const SizedBox(height: 4),
-            ...result.scoreResult!.payments.entries.map((e) => Text(
-                  '${e.key.name}: ${e.value >= 0 ? '+' : ''}${e.value}',
-                )),
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              result?.winner != null ? Icons.emoji_events : Icons.handshake,
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            if (result?.winner != null)
+              Text('Winner: ${result!.winner!.name}',
+                  style: Theme.of(context).textTheme.headlineSmall)
+            else if (state.statusMessage != null)
+              Text(state.statusMessage!,
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center)
+            else
+              Text('流局 (Draw)',
+                  style: Theme.of(context).textTheme.headlineSmall),
+            if (result?.scoreResult != null) ...[
+              const SizedBox(height: 8),
+              Text('Tai: ${result!.scoreResult!.totalTai}'),
+              const SizedBox(height: 4),
+              ...result.scoreResult!.payments.entries.map((e) => Text(
+                    '${e.key.name}: ${e.value >= 0 ? '+' : ''}${e.value}',
+                  )),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Back to Menu'),
+            ),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Back to Menu'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -230,6 +334,19 @@ class _GameViewState extends State<GameView> {
         return 'Claim';
       case GamePhase.ended:
         return 'Game Over';
+    }
+  }
+
+  IconData _phaseIcon(GamePhase phase) {
+    switch (phase) {
+      case GamePhase.waiting:
+        return Icons.hourglass_empty;
+      case GamePhase.myTurn:
+        return Icons.front_hand;
+      case GamePhase.claimWindow:
+        return Icons.pan_tool;
+      case GamePhase.ended:
+        return Icons.flag;
     }
   }
 }
