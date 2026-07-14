@@ -95,6 +95,58 @@ void main() {
         expect(s.pendingView!.isClaimWindow, isTrue);
       }
     });
+
+    test('dispose mid-hand does not leak an unhandled exception', () async {
+      // When dispose() fires completeError on the pending completer, the
+      // error propagates through two paths:
+      // 1. runHand -> start() -> startFuture (expected — aborts the hand)
+      // 2. The completer's own future, if no handler is attached (the bug)
+      // Path 2 creates an unhandled async exception. The fix attaches a
+      // .catchError so path 2 is swallowed. This test verifies that the
+      // zone catches at most 1 error (from path 1), not 2 (path 1 + path 2).
+      final zoneErrors = <Object>[];
+      Object? startError;
+
+      await runZonedGuarded(
+        () async {
+          final controller = LocalGameController(seed: 42);
+
+          final states = <GameState>[];
+          final sub = controller.stateStream.listen(states.add);
+
+          final startFuture = controller.start();
+
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+
+          expect(states, isNotEmpty);
+          expect(
+            states.last.phase,
+            anyOf(equals(GamePhase.myTurn), equals(GamePhase.claimWindow)),
+          );
+
+          await controller.dispose();
+          await sub.cancel();
+
+          try {
+            await startFuture;
+          } catch (e) {
+            startError = e;
+          }
+        },
+        (error, stack) {
+          zoneErrors.add(error);
+        },
+      );
+
+      expect(startError, isA<StateError>(),
+          reason: 'start() should throw StateError after dispose');
+      expect(
+        zoneErrors.length,
+        lessThanOrEqualTo(1),
+        reason: 'dispose() leaked an unhandled async exception from the '
+            'completer (zone caught ${zoneErrors.length} errors: $zoneErrors)',
+      );
+    });
   });
 }
 

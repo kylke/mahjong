@@ -128,6 +128,68 @@ void main() {
         ),
       );
     });
+
+    test('dispose mid-hand does not leak an unhandled exception',
+        timeout: const Timeout(Duration(seconds: 60)), () async {
+      final host = HostServer();
+      await host.start(port: 0, address: InternetAddress.loopbackIPv4);
+      addTearDown(host.close);
+
+      final clientTransport = ClientTransport();
+      await clientTransport.connect('127.0.0.1', host.port);
+
+      final socket =
+          await host.onConnection.first.timeout(const Duration(seconds: 5));
+      host.assignSeat(Seat.south, socket);
+
+      final game = HostedGame(
+        seats: {
+          Seat.east: BotSeat(1),
+          Seat.south: const RemoteHumanSeat(),
+          Seat.west: BotSeat(3),
+          Seat.north: BotSeat(4),
+        },
+        hostServer: host,
+      );
+
+      final resultFuture = game.runHand(
+        dealerSeat: Seat.east,
+        lianZhuangTai: 0,
+        seed: 42,
+      );
+
+      final controller = ClientGameController(transport: clientTransport);
+
+      final states = <GameState>[];
+      final sub = controller.stateStream.listen(states.add);
+
+      controller.start();
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(states, isNotEmpty);
+
+      await controller.dispose();
+      await sub.cancel();
+
+      // Give the host time to detect the socket close and substitute a bot.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      // The host should complete via bot substitution.
+      final result = await resultFuture.timeout(
+        const Duration(seconds: 30),
+        onTimeout: () => throw TimeoutException(
+            'Host did not finish after client dispose'),
+      );
+      expect(
+        result.winType,
+        anyOf(
+          equals(WinType.selfDraw),
+          equals(WinType.dealIn),
+          equals(WinType.draw),
+        ),
+      );
+    });
   });
 }
 
