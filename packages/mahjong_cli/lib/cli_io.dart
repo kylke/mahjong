@@ -57,8 +57,11 @@ Future<Action> promptAction(
 ) async {
   while (true) {
     stdout.writeln();
-    stdout.writeln('--- ${view.currentTurn == seat ? "Your turn" : "Waiting"} '
-        '(wall: ${view.wallRemaining}) ---');
+    final turnLabel = view.currentTurn == seat ? 'Your turn' : 'Waiting';
+    final timeout = view.actionTimeoutSeconds;
+    final timeoutLabel = timeout != null ? ' | ⏱ ${timeout}s' : '';
+    stdout.writeln(
+        '--- $turnLabel (wall: ${view.wallRemaining})$timeoutLabel ---');
     stdout.writeln(CliView.renderHand(
       view.concealed,
       view.melds,
