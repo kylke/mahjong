@@ -58,10 +58,7 @@ Future<Action> promptAction(
   while (true) {
     stdout.writeln();
     final turnLabel = view.currentTurn == seat ? 'Your turn' : 'Waiting';
-    final timeout = view.actionTimeoutSeconds;
-    final timeoutLabel = timeout != null ? ' | ⏱ ${timeout}s' : '';
-    stdout.writeln(
-        '--- $turnLabel (wall: ${view.wallRemaining})$timeoutLabel ---');
+    stdout.writeln('--- $turnLabel (wall: ${view.wallRemaining}) ---');
     stdout.writeln(CliView.renderHand(
       view.concealed,
       view.melds,
@@ -77,7 +74,7 @@ Future<Action> promptAction(
     final canKong = _hasDeclareKong(view) || _hasAddKong(view);
 
     stdout.write(CliView.renderDiscardMenu(view.concealed, canHu, canKong));
-    final input = await reader.readLine();
+    final input = await _readLineWithCountdown(view, reader, stdout);
 
     if (input == null) {
       final sorted = [...view.concealed]..sort();
@@ -142,6 +139,50 @@ void printEvent(GameEvent event, Seat mySeat, IOSink stdout) {
 
 // ---- Private helpers -------------------------------------------------------
 
+/// Reads a line from [reader] while showing a live countdown timer when
+/// [view.actionTimeoutSeconds] is set.
+///
+/// The countdown is printed on a line below the prompt and overwritten each
+/// second using `\r`. When the timer reaches 0, prints "Time's up!". If no
+/// timeout is set (null or <= 0), falls back to a plain [readLine] with no
+/// countdown.
+Future<String?> _readLineWithCountdown(
+  View view,
+  LineReader reader,
+  IOSink stdout,
+) async {
+  final totalSeconds = view.actionTimeoutSeconds;
+  if (totalSeconds == null || totalSeconds <= 0) {
+    return reader.readLine();
+  }
+
+  stdout.writeln();
+  var remaining = totalSeconds;
+  stdout.write('\r⏱ ${remaining}s remaining');
+
+  final inputCompleter = Completer<String?>();
+  unawaited(reader.readLine().then((line) {
+    if (!inputCompleter.isCompleted) inputCompleter.complete(line);
+  }));
+
+  final timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    remaining--;
+    if (remaining > 0) {
+      stdout.write('\r⏱ ${remaining}s remaining    ');
+    } else {
+      stdout.write('\r⏱ Time\'s up!           ');
+    }
+  });
+
+  try {
+    final input = await inputCompleter.future;
+    stdout.write('\r\u001B[K');
+    return input;
+  } finally {
+    timer.cancel();
+  }
+}
+
 Future<Action> _readClaimAction(
   View view,
   LineReader reader,
@@ -151,7 +192,7 @@ Future<Action> _readClaimAction(
   if (claims == null) return const Pass();
 
   stdout.write(CliView.renderClaimMenu(view));
-  final input = await reader.readLine();
+  final input = await _readLineWithCountdown(view, reader, stdout);
 
   switch (input) {
     case 'h':
