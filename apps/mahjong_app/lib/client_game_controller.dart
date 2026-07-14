@@ -99,7 +99,10 @@ class ClientGameController extends GameController {
     final pending = _pendingAction;
     if (pending != null) {
       _pendingAction = null;
-      if (!pending.isCompleted) pending.completeError(StateError('disposed'));
+      if (!pending.isCompleted) {
+        unawaited(pending.future.catchError((_) => const Pass()));
+        pending.completeError(StateError('disposed'));
+      }
     }
     await _subscription?.cancel();
     _subscription = null;
