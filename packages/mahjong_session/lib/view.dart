@@ -51,6 +51,12 @@ class View {
   /// Whether this seat is being asked to respond to a claim window.
   final bool isClaimWindow;
 
+  /// Seconds remaining before the host times out this player's action
+  /// (null for local/bot players with no deadline). Set by
+  /// [NetClientPlayer] when sending the view to a remote client so the
+  /// UI can show a countdown. Null means no timeout applies.
+  final int? actionTimeoutSeconds;
+
   const View({
     required this.seat,
     required this.concealed,
@@ -66,10 +72,33 @@ class View {
     this.lastDrawnTile,
     this.isMyTurn = false,
     this.isClaimWindow = false,
+    this.actionTimeoutSeconds,
   });
 
   /// The effective hand (concealed + melds) for this seat.
-  Hand get hand => Hand(seat, concealed: concealed, melds: melds, flowers: flowers);
+  Hand get hand =>
+      Hand(seat, concealed: concealed, melds: melds, flowers: flowers);
+
+  /// Returns a copy of this view with [actionTimeoutSeconds] set to
+  /// [timeoutSeconds]. Used by [NetClientPlayer] to inject the host-side
+  /// timeout into the view before sending it to a remote client.
+  View withTimeoutSeconds(int timeoutSeconds) => View(
+        seat: seat,
+        concealed: concealed,
+        melds: melds,
+        flowers: flowers,
+        discards: discards,
+        allMelds: allMelds,
+        wallRemaining: wallRemaining,
+        currentTurn: currentTurn,
+        lastDiscard: lastDiscard,
+        discarder: discarder,
+        claims: claims,
+        lastDrawnTile: lastDrawnTile,
+        isMyTurn: isMyTurn,
+        isClaimWindow: isClaimWindow,
+        actionTimeoutSeconds: timeoutSeconds,
+      );
 
   @override
   String toString() => 'View(seat=$seat, turn=$currentTurn, '

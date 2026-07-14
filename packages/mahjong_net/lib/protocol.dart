@@ -225,6 +225,8 @@ Map<String, dynamic> _encodeView(View v) => {
           v.lastDrawnTile != null ? _encodeTile(v.lastDrawnTile!) : null,
       'isMyTurn': v.isMyTurn,
       'isClaimWindow': v.isClaimWindow,
+      if (v.actionTimeoutSeconds != null)
+        'actionTimeoutSeconds': v.actionTimeoutSeconds,
     };
 
 View _decodeView(Map<String, dynamic> j) => View(
@@ -260,6 +262,7 @@ View _decodeView(Map<String, dynamic> j) => View(
           : null,
       isMyTurn: j['isMyTurn'] as bool,
       isClaimWindow: j['isClaimWindow'] as bool,
+      actionTimeoutSeconds: j['actionTimeoutSeconds'] as int?,
     );
 
 // ---- Action serialization -------------------------------------------------

@@ -9,6 +9,7 @@ import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_session/view.dart';
 
 import 'app_screen.dart';
+import 'action_timer_widget.dart';
 import 'claim_dialog.dart';
 import 'discard_piles_widget.dart';
 import 'event_log_widget.dart';
@@ -238,9 +239,19 @@ class _GameViewState extends State<GameView> {
           ),
           const Spacer(),
           if (view != null && view.lastDiscard != null)
-            Text(
-              'Last: ${view.discarder?.name} ${view.lastDiscard!.shortName}',
-              style: Theme.of(context).textTheme.labelSmall,
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Text(
+                'Last: ${view.discarder?.name} ${view.lastDiscard!.shortName}',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          if (state.phase == GamePhase.myTurn ||
+              state.phase == GamePhase.claimWindow)
+            ActionTimerWidget(
+              key: ValueKey(
+                  '${state.phase}-${state.events.length}-${view?.actionTimeoutSeconds ?? 0}'),
+              totalSeconds: view?.actionTimeoutSeconds,
             ),
         ],
       ),

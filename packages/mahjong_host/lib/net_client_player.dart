@@ -28,8 +28,11 @@ class NetClientPlayer implements Player {
 
   @override
   Future<Action> requestAction(View view) async {
+    final viewWithTimeout = view.actionTimeoutSeconds == null
+        ? view.withTimeoutSeconds(_timeout.inSeconds)
+        : view;
     try {
-      _host.sendTo(seat, ViewEvent(view));
+      _host.sendTo(seat, ViewEvent(viewWithTimeout));
     } catch (_) {
       throw StateError('Client $seat disconnected');
     }

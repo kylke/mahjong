@@ -24,7 +24,7 @@ class HandResult {
     this.scoreResult,
     required this.nextDealer,
     required this.nextLianZhuangTai,
-  }) : assert(
+  })  : assert(
           (winType == WinType.draw) == (winner == null),
           'winner must be null iff winType is draw',
         ),
@@ -32,7 +32,8 @@ class HandResult {
           (winType == WinType.draw) == (scoreResult == null),
           'scoreResult must be null iff winType is draw',
         ),
-        assert(nextLianZhuangTai >= 0, 'nextLianZhuangTai must not be negative');
+        assert(
+            nextLianZhuangTai >= 0, 'nextLianZhuangTai must not be negative');
 
   @override
   bool operator ==(Object other) =>

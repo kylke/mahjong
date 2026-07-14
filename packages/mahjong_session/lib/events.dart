@@ -14,40 +14,46 @@ class HandStarted extends GameEvent {
   final Seat dealerSeat;
   final int lianZhuangTai;
   const HandStarted(this.dealerSeat, this.lianZhuangTai);
-  @override String toString() => 'HandStarted(dealer=$dealerSeat, 連莊=$lianZhuangTai)';
+  @override
+  String toString() => 'HandStarted(dealer=$dealerSeat, 連莊=$lianZhuangTai)';
 }
 
 class TurnStarted extends GameEvent {
   final Seat seat;
   const TurnStarted(this.seat);
-  @override String toString() => 'TurnStarted($seat)';
+  @override
+  String toString() => 'TurnStarted($seat)';
 }
 
 class Drawn extends GameEvent {
   final Seat seat;
   const Drawn(this.seat);
-  @override String toString() => 'Drawn($seat)';
+  @override
+  String toString() => 'Drawn($seat)';
 }
 
 class Discarded extends GameEvent {
   final Seat seat;
   final Tile tile;
   const Discarded(this.seat, this.tile);
-  @override String toString() => 'Discarded($seat, $tile)';
+  @override
+  String toString() => 'Discarded($seat, $tile)';
 }
 
 class ClaimMade extends GameEvent {
   final Seat seat;
   final Action claim;
   const ClaimMade(this.seat, this.claim);
-  @override String toString() => 'ClaimMade($seat, $claim)';
+  @override
+  String toString() => 'ClaimMade($seat, $claim)';
 }
 
 class FlowerDrawn extends GameEvent {
   final Seat seat;
   final Tile flower;
   const FlowerDrawn(this.seat, this.flower);
-  @override String toString() => 'FlowerDrawn($seat, $flower)';
+  @override
+  String toString() => 'FlowerDrawn($seat, $flower)';
 }
 
 class KongDeclared extends GameEvent {
@@ -55,7 +61,8 @@ class KongDeclared extends GameEvent {
   final Tile tile;
   final KongVariant variant;
   const KongDeclared(this.seat, this.tile, this.variant);
-  @override String toString() => 'KongDeclared($seat, $tile, $variant)';
+  @override
+  String toString() => 'KongDeclared($seat, $tile, $variant)';
 }
 
 class HuDeclared extends GameEvent {
@@ -63,14 +70,15 @@ class HuDeclared extends GameEvent {
   final WinType winType;
   final Seat? discarder;
   HuDeclared(this.seat, this.winType, this.discarder)
-      : assert(
-            (winType == WinType.dealIn) == (discarder != null),
+      : assert((winType == WinType.dealIn) == (discarder != null),
             'discarder must be non-null iff winType is dealIn');
-  @override String toString() => 'HuDeclared($seat, $winType, discarder=$discarder)';
+  @override
+  String toString() => 'HuDeclared($seat, $winType, discarder=$discarder)';
 }
 
 class HandEnded extends GameEvent {
   final HandResult result;
   HandEnded(this.result);
-  @override String toString() => 'HandEnded($result)';
+  @override
+  String toString() => 'HandEnded($result)';
 }

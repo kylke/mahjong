@@ -49,7 +49,7 @@ class GameSession {
     required this.lianZhuangTai,
     required int seed,
   })  : _seed = seed,
-        _players = {for (final p in players) p.seat : p};
+        _players = {for (final p in players) p.seat: p};
 
   /// Replace the player at [seat] with [replacement].
   ///
@@ -118,7 +118,8 @@ class GameSession {
         }
         // Invariant: before a draw, the player must have exactly
         // 16 + kongCount effective tiles (each kong adds +1).
-        _assertEffectiveSize(_currentTurn, 16 + _hands[_currentTurn]!.kongCount, 'before draw');
+        _assertEffectiveSize(
+            _currentTurn, 16 + _hands[_currentTurn]!.kongCount, 'before draw');
         // Draw a tile for the current player (except dealer's first turn
         // or after a pung/chow claim).
         _lastDrawnTile = _drawTile(_currentTurn);
@@ -136,7 +137,8 @@ class GameSession {
       }
       // Invariant: after draw (or skip-draw), the player must have exactly
       // 17 + kongCount effective tiles before they act (each kong adds +1).
-      _assertEffectiveSize(_currentTurn, 17 + _hands[_currentTurn]!.kongCount, 'before action');
+      _assertEffectiveSize(
+          _currentTurn, 17 + _hands[_currentTurn]!.kongCount, 'before action');
       isFirstTurn = false;
       _skipDraw = false;
 
@@ -363,7 +365,8 @@ class GameSession {
 
       if (action is Hu) {
         if (!opts.canHu) {
-          throw StateError('$s cannot hu on $discardedTile: not a winning claim');
+          throw StateError(
+              '$s cannot hu on $discardedTile: not a winning claim');
         }
         // Add the discarded tile to the winner's hand, then score.
         _hands[s]!.add(discardedTile);
@@ -499,7 +502,8 @@ class GameSession {
 
   // ---- View construction -------------------------------------------------
 
-  View _buildView(Seat seat, {bool isClaimWindow = false, ClaimOptions? claims}) {
+  View _buildView(Seat seat,
+      {bool isClaimWindow = false, ClaimOptions? claims}) {
     final hand = _hands[seat]!;
     return View(
       seat: seat,
@@ -513,7 +517,8 @@ class GameSession {
       lastDiscard: _lastDiscard,
       discarder: _discarder,
       claims: claims,
-      lastDrawnTile: (seat == _currentTurn && !isClaimWindow) ? _lastDrawnTile : null,
+      lastDrawnTile:
+          (seat == _currentTurn && !isClaimWindow) ? _lastDrawnTile : null,
       isMyTurn: _currentTurn == seat && !isClaimWindow,
       isClaimWindow: isClaimWindow,
     );
@@ -612,8 +617,7 @@ class GameSession {
     final hand = _hands[seat]!;
     final actual = hand.effectiveSize;
     if (actual != expected) {
-      throw StateError(
-          '$seat effective size $actual $when, expected $expected '
+      throw StateError('$seat effective size $actual $when, expected $expected '
           '(concealed=${hand.concealed.length}, melds=${hand.melds.length}, '
           'kongs=${hand.kongCount})');
     }
