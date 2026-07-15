@@ -11,6 +11,7 @@ Read these files **in this order** before writing any code:
 5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
 6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
 7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log
+8. **`context/view.md`** — Visual layout spec for the game screen (read before working on UI widgets)
 
 ## Current state
 

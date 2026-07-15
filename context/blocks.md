@@ -499,6 +499,10 @@ The UI listens to `stateStream` and calls `build` on each emit. `submitAction` i
 
 ### UI widgets — minimal first pass
 
+> The current skeleton uses a simple vertical layout (below). The next UI
+> iteration uses a 4-quadrant landscape table layout — see
+> [`context/view.md`](./view.md) for the full visual spec.
+
 **Mode selection screen:**
 - 3 buttons: "Play vs Bots" / "Host Game" / "Join Game"
 - Seed input field (for local/host)

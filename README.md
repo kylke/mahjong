@@ -62,6 +62,7 @@ All design docs are in [`context/`](./context/):
 - [`testing.md`](./context/testing.md) — Test strategy, golden replay, test inventory
 - [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items
 - [`app_skeleton_plan.md`](./context/app_skeleton_plan.md) — Step-by-step execution plan for the Flutter app skeleton
+- [`view.md`](./context/view.md) — Visual layout spec for the game screen (4-quadrant table, landscape)
 
 **AI agents**: read [`AGENTS.md`](./AGENTS.md) before writing any code.
 
