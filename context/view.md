@@ -2,13 +2,13 @@
 
 > Describes the visual layout, information density, and interaction patterns for
 > the Flutter app's game screen. This is the spec for the **next UI iteration**
-> (4-quadrant table layout). The current skeleton uses a simpler vertical layout
+> (4-zone table layout). The current skeleton uses a simpler vertical layout
 > (see `blocks.md` "UI widgets — minimal first pass"); this document supersedes
 > it for future UI work.
 
 ## 1. Overview
 
-The game screen is a **landscape-only** 4-quadrant table layout mirroring a real
+The game screen is a **landscape-only** 4-zone table layout mirroring a real
 mahjong table, viewed from the South player's (your) perspective. Tiles are
 rendered as **text labels** for v1 (`Tile.shortName`: `m1`, `p5`, `s9`, `中`,
 `發`, `白`, etc.), with layout dimensions reserved for future tile image assets
@@ -16,9 +16,9 @@ rendered as **text labels** for v1 (`Tile.shortName`: `m1`, `p5`, `s9`, `中`,
 
 ### Design principles
 
-- **Spatial fidelity**: each player occupies a quadrant, discards face the center
+- **Spatial fidelity**: each player occupies a zone, discards face the center
   — just like a real table.
-- **Active player is obvious**: the current player's quadrant is highlighted,
+- **Active player is obvious**: the current player's zone is highlighted,
   others are dimmed.
 - **Minimal text, maximum clarity**: labels are short (`Tile.shortName`), seat
   names are bilingual (`西 (West)`), action buttons are contextual.
@@ -30,32 +30,24 @@ rendered as **text labels** for v1 (`Tile.shortName`: `m1`, `p5`, `s9`, `中`,
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │  TOP BAR: ▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 W    │
-├──────────────┬───────────────────────────────┬──────────────────┤
-│              │                               │                  │
-│  西 (West)   │      北 (North)               │   東 (East)      │
-│              │                               │                  │
-│  Melds:      │  Melds:                       │  Melds:          │
-│  (中 中 中)   │  (s4 s5 s6)                   │  (W W W)         │
-│              │                               │                  │
-│  Discards →  │  Discards ↓                   │  Discards ←      │
-│  m3 p7 s2    │  m1 p2 E                      │  s8 發 N         │
-│              │                               │                  │
-├──────────────┴───────────────────────────────┴──────────────────┤
-│                                                                 │
-│                    CENTER: Last discard                         │
-│                      ┌─────┐                                    │
-│                      │  W  │  ← large, highlighted              │
-│                      └─────┘                                    │
-│                   discarded by 西                                │
-│                                                                 │
 ├─────────────────────────────────────────────────────────────────┤
+│                      北 (North) — across                        │
+│  Melds: (s4 s5 s6)          Discards ↓: m1 p2 E                 │
+├──────────┬──────────────────────────────────────┬───────────────┤
+│          │                                      │               │
+│ 西 (West)│           CENTER                     │  東 (East)    │
+│          │                                      │               │
+│ Melds:   │         ┌─────┐                      │  Melds:       │
+│ (中中中)  │         │  W  │ ← last discard       │  (W W W)      │
+│          │         └─────┘                      │               │
+│ Discards:│      discarded by 西                  │  Discards:    │
+│ m3 p7 s2 │                                      │  s8 發 N      │
+│          │                                      │               │
+├──────────┴──────────────────────────────────────┴───────────────┤
 │  南 (South) — you                                               │
-│  花: f春 s蘭                                                    │
-│  Melds: (p5 p5 p5)                                              │
-│  萬: m1 m2 m3 m5                                                │
-│  筒: p1 p4 p8 p9                                                │
-│  條: s1 s1 s8* s9                         [Hu] [Kong] [Discard] │
-│  字: S W                                                         │
+│  花: f春 s蘭   Melds: (p5 p5 p5)                                │
+│  萬: m1 m2 m3 m5        筒: p1 p4 p8 p9                         │
+│  條: s1 s1 s8* s9       字: S W          [Hu] [Kong] [Discard]  │
 │  (* = drawn tile)                                               │
 ├─────────────────────────────────────────────────────────────────┤
 │  ▼ Event log (tap to expand)                                    │
@@ -64,31 +56,38 @@ rendered as **text labels** for v1 (`Tile.shortName`: `m1`, `p5`, `s9`, `中`,
 
 ### Zone proportions (landscape)
 
-| Zone | Height | Notes |
-|---|---|---|
-| Top bar | ~6% | Fixed, always visible |
-| Opponent quadrants (W/N/E) | ~35% | 3 columns: West ~20%, North ~60%, East ~20% |
-| Center | ~12% | Last discard + claim indicator |
-| Your quadrant (South) | ~32% | Hand + melds + flowers + action buttons |
-| Event log toggle | ~2% | Collapsed bar; expands to ~15% when opened |
+| Zone | Height | Width | Notes |
+|---|---|---|---|
+| Top bar | ~4% | 100% | Compact single line; fixed, always visible |
+| North zone | ~18% | 100% | Full width — melds on left, discards on right |
+| Middle row | ~38% | 100% | 3 columns: West ~18%, Center ~64%, East ~18% |
+| South zone (you) | ~30% | 100% | Full width — hand + melds + flowers + actions |
+| Event log toggle | ~2% | 100% | Collapsed bar; expands to ~12% when opened |
 
 ## 3. Quadrant placement
 
-The screen is divided into 4 quadrants matching a real mahjong table viewed
-from the South player's seat:
+The screen is divided into 4 zones matching a real mahjong table viewed from
+the South player's seat. North and South span the full width; West and East
+are narrow side columns flanking the center area:
 
 ```
-         北 (North) — across
-              ↑
-  西 (West)       東 (East)
-    ← (you) →
-              ↓
-         南 (South) — you (bottom)
+    ┌───────────────────────────────┐
+    │       北 (North) — across     │  full width
+    ├────────┬──────────────┬───────┤
+    │西(West)│   CENTER     │東(East)│  side columns
+    │        │ last discard │       │
+    ├────────┴──────────────┴───────┤
+    │     南 (South) — you          │  full width
+    └───────────────────────────────┘
 ```
 
 Turn order is **counter-clockwise**: 東 (East) → 南 (South) → 西 (West) →
-北 (North) → 東 (East). The arrangement reflects this: from your perspective at
-the bottom, West is to your left, North is across, East is to your right.
+北 (North) → 東 (East). From your perspective at the bottom, West is to your
+left, North is across (top), East is to your right.
+
+The center area (between West and East) holds the last discarded tile and
+claim indicators. This gives North and South maximum horizontal space for
+their hands and discards, while West and East are compact side columns.
 
 ### Seat labels
 
@@ -96,42 +95,49 @@ All seat labels are **bilingual Chinese + English**:
 
 | Seat | Label | Wind | Position |
 |---|---|---|---|
-| `Seat.east` | `東 (East)` | East wind | Right quadrant |
-| `Seat.south` | `南 (South)` | South wind | Bottom quadrant (you) |
-| `Seat.west` | `西 (West)` | West wind | Left quadrant |
-| `Seat.north` | `北 (North)` | North wind | Top quadrant |
+| `Seat.east` | `東 (East)` | East wind | Right side column |
+| `Seat.south` | `南 (South)` | South wind | Bottom zone, full width (you) |
+| `Seat.west` | `西 (West)` | West wind | Left side column |
+| `Seat.north` | `北 (North)` | North wind | Top zone, full width |
 
 The dealer (莊家) is always 東 (East). A dealer marker (小 chip icon or `莊`
 label) appears next to the dealer's seat label.
 
-## 4. Per-quadrant content
+## 4. Per-zone content
 
-### Opponent quadrants (西 / 北 / 東)
-
-Each opponent quadrant shows:
+### North (top, full width)
 
 | Element | Position | Data source | Format |
 |---|---|---|---|
-| Seat label | Top-left of quadrant | `View.currentTurn` (for active highlight) + seat mapping | `西 (West)` + `莊` if dealer |
-| Melds | Below seat label | `View.allMelds[seat]` | `(m1 m2 m3)` per meld, space-separated |
-| Discard row | Bottom of quadrant, facing center | `View.discards[seat]` | Tile labels left-to-right, wrapped if needed |
-| Active indicator | Quadrant border | `View.currentTurn == seat` | Colored border + full opacity (see §5) |
-| Thinking indicator | Below seat label | `View.currentTurn == seat && seat != mySeat` | `思考中...` text (see §5) |
+| Seat label | Top-left | Seat mapping | `北 (North)` + `莊` if dealer |
+| Melds | Left side, below seat label | `View.allMelds[north]` | `(s4 s5 s6)` per meld |
+| Discard row | Right side, below seat label | `View.discards[north]` | Tile labels left-to-right, wrapped if needed |
+| Active indicator | Zone border | `View.currentTurn == north` | Colored border + full opacity (see §5) |
+| Thinking indicator | Next to seat label | `View.currentTurn == north` | `思考中...` text (see §5) |
+
+### West & East (side columns, narrow)
+
+| Element | Position | Data source | Format |
+|---|---|---|---|
+| Seat label | Top of column | Seat mapping | `西 (West)` or `東 (East)` + `莊` if dealer |
+| Melds | Below seat label | `View.allMelds[seat]` | `(中 中 中)` per meld, vertically stacked |
+| Discard row | Below melds | `View.discards[seat]` | Tile labels top-to-bottom, wrapped if needed |
+| Active indicator | Column border | `View.currentTurn == seat` | Colored border + full opacity (see §5) |
+| Thinking indicator | Below seat label | `View.currentTurn == seat` | `思考中...` text (see §5) |
 
 **Note**: opponent concealed hands are **never** shown (only the player's own
 concealed tiles are available in `View.concealed`).
 
-### Your quadrant (南 / South)
+### South (bottom, full width — you)
 
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | `View.seat` | `南 (South) — you` |
-| Flowers | Top row | `View.flowers` | `花: f春 s蘭` |
-| Melds | Below flowers | `View.melds` | `(p5 p5 p5)` per meld |
-| Concealed hand | Center of quadrant | `View.concealed` | Grouped by suit: 萬 / 筒 / 條 / 字 |
+| Flowers + Melds | Top row, compact | `View.flowers` + `View.melds` | `花: f春 s蘭  Melds: (p5 p5 p5)` on one line |
+| Concealed hand | Center, grouped by suit | `View.concealed` | Grouped by suit: 萬 / 筒 / 條 / 字, rows can be side by side |
 | Drawn tile marker | Inline with hand | `View.lastDrawnTile` | `*` suffix + highlight color |
 | Selected tile | Inline with hand | UI state | Distinct highlight (see §8) |
-| Action buttons | Right side of quadrant | `View.isMyTurn` + `ClaimOptions` | Contextual (see §8) |
+| Action buttons | Right side of zone | `View.isMyTurn` + `ClaimOptions` | Contextual (see §8) |
 
 ### Hand grouping
 
@@ -158,24 +164,24 @@ distinguished from the 3 inactive players:
 
 | State | Visual |
 |---|---|
-| Active quadrant | Colored border (theme primary, 2px), full opacity, slightly elevated shadow |
-| Inactive quadrants | No border, reduced opacity (~60%), flat |
+| Active zone | Colored border (theme primary, 2px), full opacity, slightly elevated shadow |
+| Inactive zones | No border, reduced opacity (~60%), flat |
 
 The transition between active/inactive is immediate (no animation in v1 — just
 a `setState` rebuild when `currentTurn` changes).
 
 ### "思考中..." indicator
 
-When a **bot** player's turn is in progress (their quadrant is highlighted but
+When a **bot** player's turn is in progress (their zone is highlighted but
 no action has been submitted yet — i.e. the client is waiting for the next
-`GameEvent`), their quadrant shows `思考中...` below the seat label.
+`GameEvent`), their zone shows `思考中...` below the seat label.
 
 For the **human** player's turn, no "thinking" text is shown — the action
 buttons and hand tappability indicate it's their turn.
 
 ### Your turn vs waiting
 
-| State | Your quadrant | Action buttons |
+| State | Your zone | Action buttons |
 |---|---|---|
 | `isMyTurn == true` | Highlighted border, full opacity | Enabled (Hu/Kong visible if available, tiles tappable) |
 | `isMyTurn == false` | Dimmed | Disabled (greyed out, not tappable) |
@@ -183,7 +189,7 @@ buttons and hand tappability indicate it's their turn.
 
 ## 6. Center area
 
-The center of the screen (between the opponent quadrants and your quadrant)
+The center of the screen (between West and East side columns, below North)
 shows:
 
 | Element | When shown | Data source | Format |
@@ -205,7 +211,7 @@ A fixed-height bar at the top of the screen:
 
 | Element | Data source | Format | Notes |
 |---|---|---|---|
-| Turn arrow | `View.currentTurn` + quadrant position | `▶` (right), `◀` (left), `▲` (up), `▼` (down) — points toward the active player's quadrant | Reinforces spatial awareness |
+| Turn arrow | `View.currentTurn` + zone position | `▶` (right), `◀` (left), `▲` (up), `▼` (down) — points toward the active player's zone | Reinforces spatial awareness |
 | Turn label | `View.currentTurn` | `東 (East) turn` | Bilingual seat label + "turn" |
 | Wall count | `View.wallRemaining` | `Wall: 62` | Live tiles remaining in the wall |
 | Action timer | `View.actionTimeoutSeconds` | `⏱ 58s` | Only for remote clients; absent for local mode. Red + bold at ≤5s, "Time's up!" at 0 |
@@ -263,7 +269,7 @@ opponent activity are visible.
 
 ## 9. Event log panel
 
-A **collapsible** panel below your quadrant, hidden by default:
+A **collapsible** panel below your zone, hidden by default:
 
 ```
 ▼ Event log (tap to expand)
@@ -379,8 +385,8 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 
 | Visual element | Data source | Field |
 |---|---|---|
-| Seat labels (all quadrants) | `View` | `seat` (your seat), `Seat.values` (opponents) |
-| Active player quadrant | `View` | `currentTurn` |
+| Seat labels (all zones) | `View` | `seat` (your seat), `Seat.values` (opponents) |
+| Active player zone | `View` | `currentTurn` |
 | Your concealed hand | `View` | `concealed` |
 | Your melds | `View` | `melds` |
 | Your flowers | `View` | `flowers` |
