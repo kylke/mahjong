@@ -24,7 +24,7 @@ class NetClientPlayer implements Player {
   final Duration _timeout;
 
   NetClientPlayer(this.seat, this._host, {Duration? timeout})
-      : _timeout = timeout ?? const Duration(seconds: 30);
+      : _timeout = timeout ?? const Duration(seconds: 60);
 
   @override
   Future<Action> requestAction(View view) async {
