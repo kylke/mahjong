@@ -48,7 +48,9 @@ class GameView extends StatefulWidget {
 class _GameViewState extends State<GameView> {
   late GameController _controller;
   GameState? _state;
+  View? _lastView;
   Seat? _mySeat;
+  Seat? _currentTurn;
   Tile? _selectedTile;
   StreamSubscription<GameState>? _subscription;
   bool _claimDialogShown = false;
@@ -78,7 +80,13 @@ class _GameViewState extends State<GameView> {
   void _onState(GameState state) {
     if (state.pendingView != null) {
       _mySeat = state.pendingView!.seat;
+      _lastView = state.pendingView;
+      _currentTurn = state.pendingView!.currentTurn;
     }
+    // Derive current turn from the latest GameEvents so the zones
+    // highlight correctly even during the waiting phase (when the
+    // client receives events but no ViewEvents).
+    _currentTurn = _deriveCurrentTurn(state);
     if (state.phase != GamePhase.myTurn) {
       _selectedTile = null;
     }
@@ -131,7 +139,9 @@ class _GameViewState extends State<GameView> {
     unawaited(_controller.dispose().catchError((_) {}));
     setState(() {
       _state = null;
+      _lastView = null;
       _mySeat = null;
+      _currentTurn = null;
       _selectedTile = null;
       _claimDialogShown = false;
     });
@@ -189,7 +199,9 @@ class _GameViewState extends State<GameView> {
   }
 
   Widget _buildBody(GameState state) {
-    final view = state.pendingView;
+    final view = state.pendingView ?? _lastView;
+    final isActivePhase =
+        state.phase == GamePhase.myTurn || state.phase == GamePhase.claimWindow;
     return Column(
       children: [
         _buildTopBar(state, view),
@@ -210,17 +222,26 @@ class _GameViewState extends State<GameView> {
           child: Row(
             children: [
               if (view != null)
-                Expanded(flex: 18, child: _buildSideZone(view, Seat.west)),
-              if (view != null) Expanded(flex: 64, child: _buildCenter(view)),
+                Expanded(flex: 18, child: _buildSideZone(view, Seat.west))
+              else
+                const Expanded(flex: 18, child: SizedBox.shrink()),
               if (view != null)
-                Expanded(flex: 18, child: _buildSideZone(view, Seat.east)),
-              if (view == null)
-                const Expanded(child: Center(child: Text('Waiting…'))),
+                Expanded(flex: 64, child: _buildCenter(view))
+              else
+                const Expanded(
+                    flex: 64, child: Center(child: Text('Waiting…'))),
+              if (view != null)
+                Expanded(flex: 18, child: _buildSideZone(view, Seat.east))
+              else
+                const Expanded(flex: 18, child: SizedBox.shrink()),
             ],
           ),
         ),
         // South zone (you, full width)
-        if (view != null) Expanded(flex: 30, child: _buildSouthZone(view)),
+        if (view != null)
+          Expanded(flex: 30, child: _buildSouthZone(view, isActivePhase))
+        else
+          const Expanded(flex: 30, child: SizedBox.shrink()),
         // Event log toggle
         _buildEventLogToggle(state),
       ],
@@ -230,7 +251,7 @@ class _GameViewState extends State<GameView> {
   // ---- Top bar ----
   Widget _buildTopBar(GameState state, View? view) {
     final wall = view?.wallRemaining ?? 0;
-    final turn = view?.currentTurn;
+    final turn = _currentTurn;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -271,6 +292,7 @@ class _GameViewState extends State<GameView> {
 
   Widget _buildNorthZone(View view) {
     final dealerSeat = _extractDealer(_state!);
+    final isActive = _currentTurn == Seat.north;
     return SizedBox(
       height: 80,
       child: Padding(
@@ -278,8 +300,8 @@ class _GameViewState extends State<GameView> {
         child: OpponentZoneWidget(
           seat: Seat.north,
           isDealer: dealerSeat == Seat.north,
-          isActive: view.currentTurn == Seat.north,
-          isThinking: view.currentTurn == Seat.north && _mySeat != Seat.north,
+          isActive: isActive,
+          isThinking: isActive && _mySeat != Seat.north,
           melds: view.allMelds[Seat.north] ?? [],
           discards: view.discards[Seat.north] ?? [],
           isHorizontal: true,
@@ -292,13 +314,14 @@ class _GameViewState extends State<GameView> {
 
   Widget _buildSideZone(View view, Seat seat) {
     final dealerSeat = _extractDealer(_state!);
+    final isActive = _currentTurn == seat;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: OpponentZoneWidget(
         seat: seat,
         isDealer: dealerSeat == seat,
-        isActive: view.currentTurn == seat,
-        isThinking: view.currentTurn == seat && _mySeat != seat,
+        isActive: isActive,
+        isThinking: isActive && _mySeat != seat,
         melds: view.allMelds[seat] ?? [],
         discards: view.discards[seat] ?? [],
       ),
@@ -351,10 +374,10 @@ class _GameViewState extends State<GameView> {
 
   // ---- South zone (your hand, full width) ----
 
-  Widget _buildSouthZone(View view) {
+  Widget _buildSouthZone(View view, bool isActivePhase) {
     final canHu = const HuDetector().isWinning(view.hand);
     final canKong = _hasKong(view);
-    final isActive = view.isMyTurn || view.isClaimWindow;
+    final isActive = isActivePhase;
 
     return AnimatedOpacity(
       opacity: isActive ? 1.0 : 0.6,
@@ -380,7 +403,7 @@ class _GameViewState extends State<GameView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSouthHeader(view),
+                  _buildSouthHeader(view, isActivePhase),
                   const SizedBox(height: 4),
                   Expanded(
                     child: HandWidget(
@@ -388,7 +411,7 @@ class _GameViewState extends State<GameView> {
                       melds: view.melds,
                       flowers: view.flowers,
                       drawnTile: view.lastDrawnTile,
-                      enabled: view.isMyTurn,
+                      enabled: isActivePhase,
                       selectedTile: _selectedTile,
                       onTileTap: _onTileTap,
                     ),
@@ -396,7 +419,7 @@ class _GameViewState extends State<GameView> {
                 ],
               ),
             ),
-            if (view.isMyTurn) ...[
+            if (isActivePhase) ...[
               const SizedBox(width: 8),
               _buildActions(view, canHu, canKong),
             ],
@@ -406,7 +429,7 @@ class _GameViewState extends State<GameView> {
     );
   }
 
-  Widget _buildSouthHeader(View view) {
+  Widget _buildSouthHeader(View view, bool isActivePhase) {
     final theme = Theme.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -414,8 +437,8 @@ class _GameViewState extends State<GameView> {
         Text(
           '南 (South) — you',
           style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: view.isMyTurn ? FontWeight.bold : FontWeight.normal,
-            color: view.isMyTurn ? theme.colorScheme.primary : null,
+            fontWeight: isActivePhase ? FontWeight.bold : FontWeight.normal,
+            color: isActivePhase ? theme.colorScheme.primary : null,
           ),
         ),
         if (view.flowers.isNotEmpty) ...[
@@ -567,6 +590,27 @@ class _GameViewState extends State<GameView> {
       if (event is HandStarted) return event.dealerSeat;
     }
     return Seat.east;
+  }
+
+  Seat? _deriveCurrentTurn(GameState state) {
+    if (state.phase == GamePhase.ended) return null;
+    if (state.pendingView != null) return state.pendingView!.currentTurn;
+    // Scan events in reverse to find the latest turn-indicating event.
+    for (final event in state.events.reversed) {
+      switch (event) {
+        case TurnStarted(:final seat):
+          return seat;
+        case ClaimMade(:final seat):
+          return seat;
+        case HuDeclared():
+          return null;
+        case HandEnded():
+          return null;
+        default:
+          break;
+      }
+    }
+    return _currentTurn;
   }
 
   String _phaseLabel(GamePhase? phase) {
