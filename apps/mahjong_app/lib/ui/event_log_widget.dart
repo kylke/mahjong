@@ -67,28 +67,41 @@ class _EventLogWidgetState extends State<EventLogWidget> {
   static String _formatEvent(GameEvent event, Seat? mySeat) {
     switch (event) {
       case HandStarted():
-        return '=== Hand started | Dealer: ${event.dealerSeat.name}, '
+        return '=== Hand started | Dealer: ${_seatLabel(event.dealerSeat)}, '
             '連莊: ${event.lianZhuangTai}';
       case TurnStarted():
         if (event.seat == mySeat) return '';
-        return '${event.seat.name} turn';
+        return '${_seatLabel(event.seat)} turn';
       case Drawn():
         if (event.seat == mySeat) return '';
-        return '${event.seat.name} drew';
+        return '${_seatLabel(event.seat)} drew';
       case Discarded():
         if (event.seat == mySeat) return '';
-        return '${event.seat.name} discarded ${event.tile.shortName}';
+        return '${_seatLabel(event.seat)} discarded ${event.tile.shortName}';
       case ClaimMade():
-        return '${event.seat.name} claimed ${event.claim}';
+        return '${_seatLabel(event.seat)} claimed ${event.claim}';
       case FlowerDrawn():
-        return '${event.seat.name} flower ${event.flower.shortName}';
+        return '${_seatLabel(event.seat)} flower ${event.flower.shortName}';
       case KongDeclared():
-        return '${event.seat.name} kong ${event.tile.shortName} '
+        return '${_seatLabel(event.seat)} kong ${event.tile.shortName} '
             '(${event.variant.name})';
       case HuDeclared():
-        return '${event.seat.name} HU! (${event.winType.name})';
+        return '${_seatLabel(event.seat)} HU! (${event.winType.name})';
       case HandEnded():
         return '=== Hand ended';
+    }
+  }
+
+  static String _seatLabel(Seat seat) {
+    switch (seat) {
+      case Seat.east:
+        return '東 (East)';
+      case Seat.south:
+        return '南 (South)';
+      case Seat.west:
+        return '西 (West)';
+      case Seat.north:
+        return '北 (North)';
     }
   }
 }

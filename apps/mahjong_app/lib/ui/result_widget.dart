@@ -47,7 +47,7 @@ class ResultWidget extends StatelessWidget {
             const SizedBox(height: 16),
             if (result?.winner != null)
               Text(
-                'Winner: ${result!.winner!.name} (${_winTypeLabel(result.winType)})',
+                'Winner: ${_seatLabel(result!.winner!)} (${_winTypeLabel(result.winType)})',
                 style: Theme.of(context).textTheme.headlineSmall,
               )
             else if (statusMessage != null)
@@ -64,7 +64,7 @@ class ResultWidget extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineSmall),
             if (result != null) ...[
               const SizedBox(height: 8),
-              Text('Next dealer: ${result.nextDealer.name}, '
+              Text('Next dealer: ${_seatLabel(result.nextDealer)}, '
                   '連莊: ${result.nextLianZhuangTai}'),
             ],
             if (result?.scoreResult != null) ...[
@@ -158,7 +158,7 @@ class _PaymentsTable extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(seat.name,
+                    Text(_seatLabel(seat),
                         style: Theme.of(context).textTheme.bodySmall),
                     Text(
                       '$sign$payment',
@@ -186,5 +186,18 @@ String _winTypeLabel(WinType type) {
       return '榮和';
     case WinType.draw:
       return '流局';
+  }
+}
+
+String _seatLabel(Seat seat) {
+  switch (seat) {
+    case Seat.east:
+      return '東 (East)';
+    case Seat.south:
+      return '南 (South)';
+    case Seat.west:
+      return '西 (West)';
+    case Seat.north:
+      return '北 (North)';
   }
 }
