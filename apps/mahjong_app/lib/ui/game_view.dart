@@ -226,7 +226,7 @@ class _GameViewState extends State<GameView> {
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
               if (view != null)
-                Expanded(flex: 64, child: _buildCenter(view))
+                Expanded(flex: 64, child: _buildCenter(view, state))
               else
                 const Expanded(
                     flex: 64, child: Center(child: Text('Waiting…'))),
@@ -252,6 +252,7 @@ class _GameViewState extends State<GameView> {
   Widget _buildTopBar(GameState state, View? view) {
     final wall = view?.wallRemaining ?? 0;
     final turn = _currentTurn;
+    final last = _deriveLastDiscard(state);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -268,11 +269,11 @@ class _GameViewState extends State<GameView> {
           ],
           Text('Wall: $wall', style: Theme.of(context).textTheme.labelSmall),
           const Spacer(),
-          if (view != null && view.lastDiscard != null)
+          if (last != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Text(
-                'Last: ${_seatLabel(view.discarder ?? Seat.east)} ${view.lastDiscard!.shortName}',
+                'Last: ${_seatLabel(last.discarder)} ${last.tile.shortName}',
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
@@ -330,14 +331,13 @@ class _GameViewState extends State<GameView> {
 
   // ---- Center (last discard) ----
 
-  Widget _buildCenter(View view) {
-    final lastDiscard = view.lastDiscard;
-    final discarder = view.discarder;
+  Widget _buildCenter(View view, GameState state) {
+    final last = _deriveLastDiscard(state);
 
     return Container(
       padding: const EdgeInsets.all(8),
       child: Center(
-        child: lastDiscard != null
+        child: last != null
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -354,7 +354,7 @@ class _GameViewState extends State<GameView> {
                     ),
                     child: Center(
                       child: Text(
-                        lastDiscard.shortName,
+                        last.tile.shortName,
                         style: const TextStyle(
                             fontSize: 28, fontWeight: FontWeight.bold),
                       ),
@@ -362,7 +362,7 @@ class _GameViewState extends State<GameView> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'discarded by ${_seatLabel(discarder ?? Seat.east)}',
+                    'discarded by ${_seatLabel(last.discarder)}',
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ],
@@ -611,6 +611,30 @@ class _GameViewState extends State<GameView> {
       }
     }
     return _currentTurn;
+  }
+
+  /// The latest discard on the table, derived from broadcast events so the
+  /// center tile stays correct even during the waiting phase (when
+  /// [GameState.pendingView] is null and the UI would otherwise fall back to
+  /// a stale [_lastView]). Prefers [View.lastDiscard] when a fresh
+  /// [GameState.pendingView] is available, since that reflects the host's
+  /// authoritative state at the moment it asked us to act.
+  ({Tile tile, Seat discarder})? _deriveLastDiscard(GameState state) {
+    if (state.phase == GamePhase.ended) return null;
+    final pending = state.pendingView;
+    if (pending != null && pending.lastDiscard != null) {
+      return (tile: pending.lastDiscard!, discarder: pending.discarder!);
+    }
+    for (final event in state.events.reversed) {
+      if (event is Discarded) {
+        return (tile: event.tile, discarder: event.seat);
+      }
+    }
+    final last = _lastView;
+    if (last != null && last.lastDiscard != null) {
+      return (tile: last.lastDiscard!, discarder: last.discarder!);
+    }
+    return null;
   }
 
   String _phaseLabel(GamePhase? phase) {
