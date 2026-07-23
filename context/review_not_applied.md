@@ -34,6 +34,9 @@ No findings — documentation-only change, `ocr review` had no code findings.
 
 ### 2026-07-03 — pre-commit (Block 7: LAN transport fixes)
 
+> **Note (2026-07-23):** mDNS and `network_util.dart` were removed entirely.
+> The findings below are historical records for files that no longer exist.
+
 Findings fixed:
 - `network_util.dart`: link-local addresses (169.254.x.x) now filtered out.
 - `mdns.dart`: A record bounds check added (`rdataStart + 4 <= data.length`).

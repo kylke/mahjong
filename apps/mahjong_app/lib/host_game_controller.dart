@@ -5,8 +5,6 @@ import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/hosted_game.dart';
 import 'package:mahjong_net/host_server.dart';
-import 'package:mahjong_net/mdns.dart';
-import 'package:mahjong_net/network_util.dart';
 import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
@@ -14,15 +12,16 @@ import 'package:mahjong_session/view.dart';
 import 'game_controller.dart';
 
 /// [GameController] for hosting a networked game: the local player (always
-/// East/dealer) plus a mix of remote humans (over [HostServer] + mDNS) and
+/// East/dealer) plus a mix of remote humans (over [HostServer]) and
 /// heuristic bots.
 ///
 /// Mirrors CLI host mode (`dart run bin/mahjong_cli.dart host`): starts a
-/// [HostServer] on `0.0.0.0`, advertises it via mDNS with [getLocalLanIp],
-/// waits for [humanCount] - 1 remote clients to connect (seats assigned
-/// South → West → North in connection order), then assembles a [HostedGame]
-/// with [LocalHumanSeat] for the host + [RemoteHumanSeat]/[BotSeat] for the
-/// others and runs the turn loop.
+/// [HostServer] on `0.0.0.0`, waits for [humanCount] - 1 remote clients to
+/// connect (seats assigned South → West → North in connection order), then
+/// assembles a [HostedGame] with [LocalHumanSeat] for the host +
+/// [RemoteHumanSeat]/[BotSeat] for the others and runs the turn loop.
+/// The host's port is shown in the status message so players can connect
+/// manually via IP + port.
 ///
 /// Disconnect handling (client→bot substitution) is inherited from
 /// [HostedGame] — no extra wiring in this controller. When a remote client
@@ -36,8 +35,7 @@ import 'game_controller.dart';
 /// Lifecycle:
 /// 1. Construct with a [seed], [humanCount] (1–4), and optional [port].
 /// 2. The UI subscribes to [stateStream] in `initState`.
-/// 3. Call [start] to bind the server, advertise, wait for clients, and run
-///    the hand; it returns when the hand ends.
+/// 3. Call [start] to bind the server, wait for clients, and run the hand.
 /// 4. The UI calls [submitAction] on each user action.
 /// 5. Call [dispose] when the widget is torn down.
 class HostGameController extends GameController {
@@ -55,15 +53,12 @@ class HostGameController extends GameController {
   Completer<Action>? _pendingAction;
 
   HostServer? _host;
-  MdnsAdvertiser? _advertiser;
   StreamSubscription<io.Socket>? _connectionSub;
   int _connectedCount = 0;
 
   bool _disposed = false;
 
   /// The bound host port. Available after [start] binds the [HostServer].
-  /// Tests use this to connect a loopback client; the UI reads the port from
-  /// [GameState.statusMessage] instead.
   int get hostPort => _host?.port ?? 0;
 
   HostGameController({
@@ -110,24 +105,8 @@ class HostGameController extends GameController {
       address: io.InternetAddress.anyIPv4,
     );
 
-    _pushStatus('Host IP: 0.0.0.0:${_host!.port}');
-
-    if (remoteCount > 0) {
-      final lanIp = await getLocalLanIp();
-      if (lanIp != null) {
-        _advertiser = MdnsAdvertiser();
-        await _advertiser!.advertise(
-          '_mahjong._tcp',
-          _host!.port,
-          hostIp: lanIp,
-        );
-        _pushStatus('Advertising on LAN at $lanIp:${_host!.port} — '
-            'waiting for $remoteCount player(s)…');
-      } else {
-        _pushStatus('No LAN IP found; clients must connect manually to '
-            '${_host!.port}');
-      }
-    }
+    _pushStatus('Hosting on port ${_host!.port} — '
+        'share your IP + port with players to connect');
 
     final remoteSeats = <Seat, io.Socket>{};
     if (remoteCount > 0) {
@@ -230,8 +209,6 @@ class HostGameController extends GameController {
   }
 
   Future<void> _cleanup() async {
-    _advertiser?.stop();
-    _advertiser = null;
     await _host?.close();
     _host = null;
   }

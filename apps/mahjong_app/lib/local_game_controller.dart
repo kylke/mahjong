@@ -10,7 +10,7 @@ import 'package:mahjong_session/view.dart';
 import 'game_controller.dart';
 
 /// [GameController] for local play: 1 human (this seat, default East) + 3
-/// heuristic bots, all in-process. No networking — no [HostServer], no mDNS.
+/// heuristic bots, all in-process. No networking.
 ///
 /// Mirrors CLI local mode (`dart run bin/mahjong_cli.dart [seed]`): builds a
 /// [HostedGame] with a [LocalHumanSeat] for [mySeat] and [BotSeat]s for the

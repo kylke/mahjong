@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:mahjong_bots/heuristic_bot.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_net/client_transport.dart';
-import 'package:mahjong_net/mdns.dart';
 import 'package:mahjong_session/game_session.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_cli/cli_client_session.dart';
@@ -137,33 +136,17 @@ Future<void> _runClient(List<String> args) async {
   stdout.writeln('=== Taiwanese Mahjong CLI — Client Mode ===');
 
   if (host == null) {
-    stdout.writeln('Browsing for games on your LAN...');
-    final services = await _browseMdns();
-    if (services.isEmpty) {
-      stderr.writeln('No games found. Use --host <IP> --port <P> to connect '
-          'directly.');
-      exit(1);
-    }
-    stdout.writeln('Found games:');
-    for (var i = 0; i < services.length; i++) {
-      stdout.writeln('  $i) ${services[i].name} @ ${services[i].host}:'
-          '${services[i].port}');
-    }
-    stdout.write('Pick a game (0-${services.length - 1}): > ');
-    final input = stdin.readLineSync()?.trim();
-    final idx = int.tryParse(input ?? '');
-    if (idx == null || idx < 0 || idx >= services.length) {
-      stderr.writeln('Invalid selection.');
-      exit(1);
-    }
-    host = services[idx].host;
-    port = services[idx].port;
+    stderr.writeln('Usage: join --host <IP> --port <PORT>');
+    stderr.writeln('Example: join --host 192.168.1.50 --port 54321');
+    exit(1);
   }
 
   if (port == null) {
-    stderr.writeln('No port specified. Use --port <P> or browse via mDNS.');
+    stderr.writeln('No port specified. Use --port <P>.');
     exit(1);
   }
+
+  stdout.writeln('Connecting to $host:$port...');
 
   final transport = ClientTransport();
   try {
@@ -172,8 +155,6 @@ Future<void> _runClient(List<String> args) async {
     stderr.writeln('Failed to connect: $e');
     exit(1);
   }
-
-  stdout.writeln('Connecting to $host:$port...');
 
   final session = CliClientSession(
     transport: transport,
@@ -191,22 +172,4 @@ Future<void> _runClient(List<String> args) async {
 
   await transport.close();
   exit(0);
-}
-
-Future<List<MdnsService>> _browseMdns() async {
-  final browser = MdnsBrowser();
-  await browser.browse('_mahjong._tcp');
-
-  final services = <MdnsService>[];
-  final sub = browser.services.listen(
-    services.add,
-    onError: (Object e) {
-      stderr.writeln('mDNS browse error: $e');
-    },
-  );
-
-  await Future<void>.delayed(const Duration(seconds: 5));
-  await sub.cancel();
-  browser.stop();
-  return services;
 }

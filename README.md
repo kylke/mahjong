@@ -10,9 +10,9 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 17 tests |
 | 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 5 tests |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
-| 4 | `mahjong_net` | TCP + mDNS networking transport | Done — 9 tests |
+| 4 | `mahjong_net` | TCP networking transport | Done — 10 tests |
 | 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 9 tests |
-| 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind, real LAN IP) | Done — 4 tests |
+| 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind) | Done — 0 tests (mDNS removed) |
 | 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 10 tests |
 | 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 2 tests |
 | — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — 5 tests |
@@ -21,7 +21,7 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — 1 test |
 | — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, plan in `context/app_skeleton_plan.md`) | Done — all 9 steps complete |
 
-**187 tests passing**, `dart analyze` clean across all packages.
+**183 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 
@@ -42,9 +42,6 @@ dart run bin/mahjong_cli.dart host --humans 2 --seed 42
 
 # On machine B (same LAN, use the IP/port printed by the host):
 dart run bin/mahjong_cli.dart join --host 192.168.1.50 --port 54321
-
-# Or browse for games via mDNS (no --host needed):
-dart run bin/mahjong_cli.dart join
 
 # Host with 4 humans (no bots):
 dart run bin/mahjong_cli.dart host --humans 4

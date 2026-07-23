@@ -232,7 +232,7 @@ cd apps/mahjong_app && dart analyze --fatal-warnings
     - `start()`:
       1. Start `HostServer` on `0.0.0.0:port` (ephemeral if null/0) — mirrors
          `cli_host_session.dart:45`
-      2. If `humanCount > 1`, advertise via `MdnsAdvertiser` with `getLocalLanIp()`
+      2. Show status message with host port for manual connection
          (mirrors `cli_host_session.dart:54-66`). Push `GameState(waiting,
          statusMessage: "Host IP: x.x.x.x:port")` so the UI can display it.
       3. Wait for `humanCount - 1` remote connections via `HostServer.onConnection`,
@@ -311,8 +311,7 @@ complete** — the app package has no Flutter code yet, but the full
     `<uses-permission android:name="android.permission.INTERNET"/>`,
     `<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>`,
     `<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>`
-  - iOS `ios/Runner/Info.plist`: add Bonjour service
-    (`_mahjong._tcp` under `NSBonjourServices`) + local network usage description
+  - iOS `ios/Runner/Info.plist`: no special permissions needed (mDNS removed)
     (`NSLocalNetworkUsageDescription` string)
 - Run `flutter pub get`.
 
@@ -458,7 +457,7 @@ Out of scope for the skeleton — deferred to later milestones:
 - Animations / transitions
 - Full 4-seat table layout (vertical list layout instead)
 - Multi-hand chaining (single hand; "Play Again" restarts)
-- mDNS browsing for join mode (direct IP+port only; mDNS browse deferred to polish)
+- Game discovery (direct IP+port only; automatic discovery removed with mDNS)
 - Landscape optimization
 - Theme / dark mode
 - Settings screen

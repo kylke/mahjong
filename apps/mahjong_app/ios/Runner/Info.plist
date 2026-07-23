@@ -66,11 +66,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_mahjong._tcp</string>
-	</array>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Network access is needed to host and join local mahjong games over LAN.</string>
 </dict>
 </plist>

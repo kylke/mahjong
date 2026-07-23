@@ -107,14 +107,14 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 | 4 Net | loopback host + 3 fake clients | protocol + transport compose |
 | 5 Host | 1 scripted human + 3 bots (in-process) | blocks 1+2+3 compose |
 | 5 Host | 1 scripted human over loopback + 3 bots | blocks 1+2+3+4+5 compose over real TCP |
-| 7 Net | anyIPv4 bind + mDNS IP + getLocalLanIp | transport works on real LAN, mDNS advertises correct IP |
+| 7 Net | (mDNS tests removed — see decisions.md 2026-07-23) | — |
 | 8 CLI | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
 | 9 CLI | 1-human host subprocess + 2-human host+client loopback | full networked CLI: host + client subprocesses over TCP |
 | Fuzz | 100 hands, varied seeds/dealer/連莊 | tile conservation, non-duplication, wall accounting, determinism across edge cases goldens miss |
 
 ## Test inventory
 
-Current test files and what they cover (187 tests total):
+Current test files and what they cover (183 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -160,7 +160,6 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
-| `test/e2e/lan_transport_test.dart` | e2e | 4 | Block 7 — HostServer binds anyIPv4 + client connects, mDNS A record contains advertised hostIp (via encodeServiceResponse), MdnsAdvertiser rejects invalid hostIp, getLocalLanIp returns non-loopback or null |
 | `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` on socket close, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` on socket error, `onDisconnect` fires once per connection |
 
 ### `mahjong_host` (12 tests)

@@ -20,8 +20,8 @@
 │   mixes bots + local human + net humans into one session │
 ├──────────────────────────────────────────────────────────┤
 │  Block 4+7: Networking Transport (mahjong_net)           │
-│   ├─ HostServer   (TCP + mDNS advertise, 0.0.0.0 bind)   │
-│   └─ ClientTransport + mDNS browse                       │
+│   ├─ HostServer   (TCP, 0.0.0.0 bind)                     │
+│   └─ ClientTransport                                      │
 ├──────────────────────────────────────────────────────────┤
 │  Block 3: Bot Players (mahjong_bots)                     │
 │   implements Player interface; heuristic AI              │
@@ -93,12 +93,11 @@ mahjong/
         protocol.dart                 ServerEvent/ClientAction JSON serialization
         host_server.dart              TCP server with per-seat connections
         client_transport.dart         TCP client
-        mdns.dart                     LAN discovery (raw UDP multicast)
-        network_util.dart             getLocalLanIp() — LAN IP detection (Block 7)
+        protocol.dart                 ServerEvent/ClientAction JSON serialization
         mahjong_net.dart              barrel export
       test/
         e2e/loopback_game_test.dart
-        e2e/lan_transport_test.dart   Block 7 — LAN bind + mDNS IP + getLocalLanIp
+        e2e/disconnect_test.dart      Disconnect handling — onDisconnect + removeSeat
         e2e/disconnect_test.dart      Disconnect handling — onDisconnect + removeSeat
       pubspec.yaml
     mahjong_host/                     Block 5

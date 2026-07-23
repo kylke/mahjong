@@ -1,5 +1,5 @@
 name: mahjong_net
-description: TCP + mDNS networking transport for Taiwanese Mahjong (Block 4).
+description: TCP networking transport for Taiwanese Mahjong (Block 4).
 publish: none
 
 environment:

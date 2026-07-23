@@ -99,7 +99,7 @@ class GameState {
 /// Three implementations (see `blocks.md` "Flutter app skeleton"):
 /// - [LocalGameController] — 1 human + 3 bots, in-process (no networking).
 /// - [HostGameController] — hosts a networked game (local human + remote +
-///   bots) via [HostServer] + mDNS.
+///   bots) via [HostServer].
 /// - [ClientGameController] — joins a remote host via [ClientTransport].
 ///
 /// The controller is **pure Dart** (no Flutter import) so it can be tested
@@ -134,7 +134,7 @@ abstract class GameController {
   /// Cancel/abort the game (user navigated away, app closed).
   ///
   /// Releases all held resources: stream subscriptions, network sockets,
-  /// mDNS advertisers, stream controllers. After [dispose], the controller
+  /// stream controllers. After [dispose], the controller
   /// must not be reused.
   Future<void> dispose();
 }

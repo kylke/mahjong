@@ -4,16 +4,15 @@ import 'dart:io' as io;
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/hosted_game.dart';
 import 'package:mahjong_net/host_server.dart';
-import 'package:mahjong_net/mdns.dart';
-import 'package:mahjong_net/network_util.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_cli/cli_io.dart';
 
 /// Hosts a networked mahjong game from the CLI.
 ///
-/// Starts a [HostServer] on `0.0.0.0`, advertises it via mDNS, waits for
-/// remote clients to connect, then assembles a [HostedGame] with a mix of
-/// local human (the host, always East), remote humans, and bots.
+/// Starts a [HostServer] on `0.0.0.0`, waits for remote clients to connect,
+/// then assembles a [HostedGame] with a mix of local human (the host, always
+/// East), remote humans, and bots. The host's IP and port are printed so
+/// players can connect manually.
 class CliHostSession {
   final int humanCount;
   final int seed;
@@ -30,9 +29,6 @@ class CliHostSession {
   })  : stdin = stdin ?? LineReader.fromStdin(io.stdin),
         stdout = stdout ?? io.stdout;
 
-  /// Run a single hand with the configured seats.
-  ///
-  /// Returns the [HandResult] after the hand completes.
   Future<HandResult> run() async {
     if (humanCount < 1 || humanCount > 4) {
       throw ArgumentError('humanCount must be 1-4, got $humanCount');
@@ -49,22 +45,13 @@ class CliHostSession {
     stdout.writeln('Humans: $humanCount (1 host + $remoteCount remote), '
         'Bots: $botCount');
     stdout.writeln('Host port: ${host.port}');
+    if (remoteCount > 0) {
+      stdout.writeln('Share your IP + port ${host.port} with players to connect:');
+      stdout.writeln('  dart run bin/mahjong_cli.dart join --host <your-IP> '
+          '--port ${host.port}');
+    }
 
-    MdnsAdvertiser? advertiser;
     try {
-      if (remoteCount > 0) {
-        final lanIp = await getLocalLanIp();
-        if (lanIp != null) {
-          advertiser = MdnsAdvertiser();
-          await advertiser.advertise('_mahjong._tcp', host.port, hostIp: lanIp);
-          stdout.writeln('Advertising on LAN at $lanIp:${host.port}');
-        } else {
-          stdout.writeln('Warning: no LAN IP found, not advertising via mDNS. '
-              'Clients must connect manually via --host <IP> '
-              '--port ${host.port}');
-        }
-      }
-
       final remoteSeats = <Seat, io.Socket>{};
       if (remoteCount > 0) {
         stdout.writeln('Waiting for $remoteCount remote player(s) to '
@@ -150,7 +137,6 @@ class CliHostSession {
 
       return result;
     } finally {
-      advertiser?.stop();
       await host.close();
     }
   }
