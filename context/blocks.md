@@ -157,7 +157,7 @@ Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clien
 > implemented.
 
 ### Design decisions (resolved)
-- **mDNS**: hand-rolled raw `dart:io` UDP multicast to `224.0.0.251:5353` (Q9 resolved). No third-party dependency. Platform-specific multicast permissions handled in the app layer, not here.
+- **mDNS**: hand-rolled raw `dart:io` UDP multicast to `224.0.0.251:5353` (Q9 resolved). No third-party dependency. Platform-specific multicast permissions handled in the app layer, not here. (Removed 2026-07-23 — see note above.)
 - **Wire format**: newline-delimited JSON. Each message is a JSON object on one line, terminated by `\n`. Simple to debug, no binary framing needed. Types are tagged with a `type` field.
 - **Block 4 boundary**: Block 4 provides transport + protocol only. `NetClientPlayer` (adapting HostServer → `Player`) is Block 5. The Block 4 e2e test uses `RemotePlayer` — a test-only host-side adapter that sends views via `HostServer.sendTo` and awaits actions via `HostServer.actionFor`.
 - **HostServer async bridge**: `HostServer` sends events directly via `sendTo(seat, event)` / `broadcast(event)`. It receives client actions via `Future<ClientAction> actionFor(Seat seat)` — a buffered completer that queues responses arriving before the await is called.
@@ -187,7 +187,7 @@ Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clien
   - `void send(ClientAction action)` — send an action to the host
   - `Stream<ServerEvent> events` — stream of events received from the host
   - `void close()` — disconnect
-- `mdns.dart` — mDNS advertise + browse using raw `dart:io` UDP:
+- `mdns.dart` — mDNS advertise + browse using raw `dart:io` UDP (deleted 2026-07-23, see note above):
   - `class MdnsAdvertiser` — `Future<void> advertise(String serviceName, int port, {String? hostIp})` (Block 7 added `hostIp`); `stop()`
   - `class MdnsBrowser` — `Stream<MdnsService> get services`; `Future<void> browse(String serviceName)`; `stop()`
   - `MdnsService { String name, String host, int port }`
@@ -206,7 +206,7 @@ Move `Action` / `View` / `GameEvent` messages between a host and 1–3 LAN clien
   - No real network needed (loopback only).
 
 ### Why this is a real e2e test
-Real `HostServer` + real `ClientTransport` over real loopback TCP, real JSON serialization round-trips. Proves the protocol and transport compose end-to-end. mDNS itself is unit-tested separately (hard to e2e in CI).
+Real `HostServer` + real `ClientTransport` over real loopback TCP, real JSON serialization round-trips. Proves the protocol and transport compose end-to-end.
 
 ---
 
@@ -242,24 +242,23 @@ Test #1 proves blocks 1+2+3 compose. Test #2 proves 1+2+3+4+5 compose over a rea
 ### Responsibility
 Make the networking layer work on a real LAN instead of loopback only. This is a small, focused block that unblocks Blocks 8 and 9.
 
-### Changes
-- `HostServer.start({required int port, InternetAddress? address})` — default `InternetAddress.anyIPv4` (`0.0.0.0`) so the host accepts connections from other machines on the LAN. Existing loopback tests pass `InternetAddress.loopbackIPv4` explicitly.
-- New `lib/network_util.dart`:
-  - `Future<String?> getLocalLanIp()` — enumerates `NetworkInterface.list(type: InternetAddressType.IPv4)`, skips loopback, returns the first non-loopback IPv4 address (or `null` if none found).
-- `MdnsAdvertiser.advertise(String serviceName, int port, {String? hostIp})` — uses the provided `hostIp` or calls `getLocalLanIp()`; stops hardcoding `127.0.0.1` in the A record. Throws `StateError` if no LAN IP is found and none is provided.
+> **mDNS + `network_util.dart` removed (2026-07-23):** the original
+> Block 7 delivered `0.0.0.0` binding **plus** mDNS advertising of the
+> host's LAN IP (`getLocalLanIp`). The mDNS + LAN-IP-discovery parts were
+> removed to prepare for future web browser support (UDP multicast is
+> impossible in browsers). Only the `0.0.0.0` bind remains. The spec
+> sections below describe the original deliverable and are kept as
+> historical records; they are no longer implemented.
 
-### Public surface additions
-- `network_util.dart` — `Future<String?> getLocalLanIp()`
+### Changes (current)
+- `HostServer.start({required int port, InternetAddress? address})` — default `InternetAddress.anyIPv4` (`0.0.0.0`) so the host accepts connections from other machines on the LAN. Existing loopback tests pass `InternetAddress.loopbackIPv4` explicitly.
+
+### Changes (removed 2026-07-23)
+- ~~`lib/network_util.dart` — `Future<String?> getLocalLanIp()`~~ (deleted)
+- ~~`MdnsAdvertiser.advertise(... {String? hostIp})`~~ (deleted with `mdns.dart`)
 
 ### E2E test
-`test/e2e/lan_transport_test.dart` (4 tests):
-- `HostServer` binds to `anyIPv4`, client connects via loopback → connection succeeds and message round-trip works.
-- `MdnsAdvertiser` response packet (via `encodeServiceResponse`) contains the provided `hostIp` in the A record, not `127.0.0.1`.
-- `MdnsAdvertiser` rejects an invalid `hostIp` (e.g. `'not-an-ip'`) with `ArgumentError`.
-- `getLocalLanIp()` returns a non-loopback address or `null` without crashing (no assumption about machine network config).
-
-### Why this is a real e2e test
-Binds to a real `anyIPv4` socket and verifies a real client can connect. The mDNS test parses the raw UDP packet bytes to confirm the A record IP. No mocks of the network layer.
+- `test/e2e/lan_transport_test.dart` was deleted (4 tests removed). The `0.0.0.0` bind is covered implicitly by the loopback tests in `loopback_game_test.dart`.
 
 ---
 
@@ -283,10 +282,9 @@ A CLI player that connects to a remote host via `ClientTransport` and plays inte
     - `ResultEvent` → print result summary, return (ends session)
   - Handles both own-turn (discard/kong/hu) and claim-window scenarios via `promptAction`.
 - New `join` subcommand in `bin/mahjong_cli.dart`:
-  - `dart run bin/mahjong_cli.dart join [--host <IP>] [--port <P>]`
-  - With `--host`: direct connect to the given IP + port.
-  - Without `--host`: interactive mDNS browse — `MdnsBrowser.browse('_mahjong._tcp')`, list found services with an index, prompt the user to pick one, connect.
+  - `dart run bin/mahjong_cli.dart join --host <IP> --port <P>` (both flags required)
   - After connecting, wait for the first `ViewEvent` to learn the assigned seat, then start `CliClientSession.run()`.
+  - (mDNS browse removed 2026-07-23 — direct IP+port only.)
 
 ### Public surface additions
 - `cli_io.dart` — `promptAction`, `printEvent` (shared IO functions)
@@ -318,19 +316,18 @@ Host a networked game from the CLI with a flexible mix of local human + remote h
   - `CliHostSession({required int humanCount, required int seed, int? port, LineReader? stdin, IOSink? stdout})`
   - `humanCount` (1–4): total number of human players including the host. Remaining seats are `BotSeat`.
   - Starts `HostServer` on `0.0.0.0:port` (ephemeral if `port` is null or 0).
-  - Advertises via `MdnsAdvertiser` with `getLocalLanIp()`.
-  - Prints the host IP + port + expected number of remote clients.
+  - Prints the host IP + port + expected number of remote clients for the operator to share manually.
   - Waits for `humanCount - 1` remote connections via `HostServer.onConnection`, assigns seats South → West → North in connection order.
   - Host is always East (dealer/莊家).
   - Builds `SeatConfig` map:
     - East = `LocalHumanSeat` (callbacks delegate to `promptAction` / `printEvent` from Block 8)
     - South / West / North = `RemoteHumanSeat` (for remote humans) or `BotSeat(seed + N)` (for bots)
   - Calls `HostedGame.runHand(dealerSeat: Seat.east, lianZhuangTai: 0, seed: seed)`.
-  - Prints result summary, closes server + mDNS.
+  - Prints result summary, closes server.
 - Rewrite `bin/mahjong_cli.dart` with subcommands:
   - `dart run bin/mahjong_cli.dart [seed]` — local-only mode (backward compat: 1 human + 3 bots, composes `GameSession` directly as today)
   - `dart run bin/mahjong_cli.dart host --humans <N> [--seed <S>] [--port <P>]` — host mode via `CliHostSession`
-  - `dart run bin/mahjong_cli.dart join [--host <IP>] [--port <P>]` — client mode via `CliClientSession` (from Block 8)
+  - `dart run bin/mahjong_cli.dart join --host <IP> --port <P>` — client mode via `CliClientSession` (from Block 8)
 - Argument parsing: manual (no args library — keep deps minimal, match current style).
 
 ### Public surface additions
@@ -343,7 +340,7 @@ Host a networked game from the CLI with a flexible mix of local human + remote h
 - Existing `cli_piped_test.dart` still passes (local-only mode unchanged).
 
 ### Why this is a real e2e test
-Spawns real CLI subprocesses for both host and client, connects them over real loopback TCP, drives both via real stdin/stdout. The 2-human test verifies the full networked pipeline (HostServer + HostedGame + LocalHumanSeat + RemoteHumanSeat + BotSeat + mDNS + async LineReader).
+Spawns real CLI subprocesses for both host and client, connects them over real loopback TCP, drives both via real stdin/stdout. The 2-human test verifies the full networked pipeline (HostServer + HostedGame + LocalHumanSeat + RemoteHumanSeat + BotSeat + async LineReader).
 
 ---
 
@@ -603,7 +600,7 @@ Widget tests (pump game screen, assert tile labels render, button taps produce a
 - Animations / transitions
 - Full 4-seat table layout (vertical list layout)
 - Multi-hand chaining (single hand, "Play Again" restarts)
-- mDNS browsing for join mode (direct IP+port only; mDNS browse deferred to polish)
+- Game discovery (direct IP+port only; automatic discovery removed with mDNS)
 - Landscape optimization
 - Theme / dark mode
 - Settings screen
@@ -620,7 +617,7 @@ Block 3  →  Block 2
 Block 6  →  Blocks 1, 2, 3 (and a local human adapter)
 Block 4  →  Block 2 (uses Action/Event types)
 Block 5  →  Blocks 2, 3, 4
-Block 7  →  Block 4 (extends HostServer + mDNS for LAN)
+Block 7  →  Block 4 (extends HostServer for LAN: 0.0.0.0 bind; mDNS removed)
 Block 8  →  Blocks 4, 5 (CLI client via ClientTransport + HostedGame for tests)
 Block 9  →  Blocks 5, 7, 8 (CLI host via HostedGame + HostServer + shared IO from Block 8)
 App      →  Block 5 (HostedGame + LocalHumanPlayer) + Block 4 (ClientTransport for join mode)

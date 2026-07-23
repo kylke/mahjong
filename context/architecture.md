@@ -93,7 +93,6 @@ mahjong/
         protocol.dart                 ServerEvent/ClientAction JSON serialization
         host_server.dart              TCP server with per-seat connections
         client_transport.dart         TCP client
-        protocol.dart                 ServerEvent/ClientAction JSON serialization
         mahjong_net.dart              barrel export
       test/
         e2e/loopback_game_test.dart

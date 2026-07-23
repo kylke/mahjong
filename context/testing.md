@@ -250,5 +250,5 @@ Then filter with `dart test --tags golden` or `dart test --exclude-tags fuzz`.
 
 ## Frameworks
 
-- `package:test` (Dart SDK) for unit + e2e. No `mockito` unless a third-party boundary (e.g. mDNS) genuinely requires it — and even then, prefer wrapping that boundary in our own thin interface and faking that interface.
+- `package:test` (Dart SDK) for unit + e2e. No `mockito` unless a third-party boundary genuinely requires it — and even then, prefer wrapping that boundary in our own thin interface and faking that interface.
 - `package:json_annotation` + `package:json_serializable` or hand-rolled JSON for golden files. Hand-rolled is fine for v1; keep golden schema minimal.

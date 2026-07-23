@@ -194,7 +194,7 @@ shows:
 
 | Element | When shown | Data source | Format |
 |---|---|---|---|
-| Last discarded tile | `View.lastDiscard != null` | `View.lastDiscard` + `View.discarder` | Large tile label (2× normal size) in a bordered box, highlighted |
+| Last discarded tile | `View.lastDiscard != null` | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event in `GameState.events` during waiting phase) | Large tile label (2× normal size) in a bordered box, highlighted |
 | Discarder label | Below the tile | `View.discarder` | `discarded by 西 (West)` |
 | Claim indicator | `View.isClaimWindow == true` | `View.claims` | "You can: Hu / Pung / Kong / Chow / Skip" — triggers claim dialog |
 
@@ -215,7 +215,7 @@ A fixed-height bar at the top of the screen:
 | Turn label | `View.currentTurn` | `東 (East) turn` | Bilingual seat label + "turn" |
 | Wall count | `View.wallRemaining` | `Wall: 62` | Live tiles remaining in the wall |
 | Action timer | `View.actionTimeoutSeconds` | `⏱ 58s` | Only for remote clients; absent for local mode. Red + bold at ≤5s, "Time's up!" at 0 |
-| Last discard | `View.lastDiscard` + `View.discarder` | `Last: 西 W` | Bilingual seat + tile short name |
+| Last discard | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event during waiting phase) | `Last: 西 W` | Bilingual seat + tile short name |
 | Status message | `GameState.statusMessage` | Full-width text below the bar (if non-null) | E.g. "Waiting for 2 player(s)…", "Host IP: 192.168.1.5:54321" |
 
 ## 8. Action interactions
@@ -393,7 +393,7 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 | Drawn tile marker | `View` | `lastDrawnTile` |
 | Opponent melds | `View` | `allMelds[seat]` |
 | Discard piles (all seats) | `View` | `discards[seat]` |
-| Center: last discard | `View` | `lastDiscard`, `discarder` |
+| Center: last discard | `View` / `GameState.events` | `lastDiscard`, `discarder` (from pending `View` or latest `Discarded` event) |
 | Claim options | `View` | `claims` (`ClaimOptions`) |
 | Wall count | `View` | `wallRemaining` |
 | Action timer | `View` | `actionTimeoutSeconds` |

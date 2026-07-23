@@ -308,11 +308,9 @@ complete** — the app package has no Flutter code yet, but the full
     files except `lib/main.dart` and `test/widget_test.dart`.
 - **Platform permissions** (per `blocks.md:562-564`):
   - Android `android/app/src/main/AndroidManifest.xml`: add
-    `<uses-permission android:name="android.permission.INTERNET"/>`,
-    `<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>`,
-    `<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>`
+    `<uses-permission android:name="android.permission.INTERNET"/>`
+    (mDNS multicast permissions removed 2026-07-23)
   - iOS `ios/Runner/Info.plist`: no special permissions needed (mDNS removed)
-    (`NSLocalNetworkUsageDescription` string)
 - Run `flutter pub get`.
 
 **Why `flutter create` in place (not in /tmp + merge):** chosen in plan mode. The
