@@ -93,6 +93,7 @@ Client mode: connect to a host on your LAN. Requires `--host <IP>` and `--port <
    - Built-in review rules are used (no project-specific ruleset yet).
    - **Fix findings that make sense.** Document findings deliberately not fixed in [`context/review_not_applied.md`](./context/review_not_applied.md) with reasons — add a dated section per review run (see the file's header for the format).
 2. Run `./tool/check.sh` — must pass with zero warnings.
-3. Commit message style: `block-N: description` or `fix: description`.
-4. Never commit secrets, credentials, or `.env` files.
-5. `pubspec.lock` files **are** checked in — don't delete or regenerate them.
+3. **Run the context-keeper agent** — invoke the `context-keeper` subagent (`.opencode/agent/context-keeper.md`) to sync `context/` docs and `AGENTS.md` with the changes you just made. Give it the task summary + intended commit message. Apply its doc edits, then re-run `./tool/check.sh` if it touched any files. Skip for purely cosmetic changes that alter no semantic state.
+4. Commit message style: `block-N: description` or `fix: description`.
+5. Never commit secrets, credentials, or `.env` files.
+6. `pubspec.lock` files **are** checked in — don't delete or regenerate them.
