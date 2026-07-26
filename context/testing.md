@@ -115,7 +115,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (195 tests total):
+Current test files and what they cover (199 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -166,12 +166,13 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
 | `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` on socket close, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` on socket error, `onDisconnect` fires once per connection |
 
-### `mahjong_host` (12 tests)
+### `mahjong_host` (16 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/human_plus_bots_test.dart` | e2e | 4 | In-process 1 scripted human (LocalHumanPlayer) + 3 bots — terminates, payments sum to 0 + tai ≤ 10 across 3 seeds, human receives HandStarted/HandEnded events, determinism |
 | `test/e2e/loopback_human_plus_bots_test.dart` | e2e | 5 | 1 remote human over TCP (NetClientPlayer) + 3 bots — terminates, payments/tai across 3 seeds, client receives ViewEvents + GameEventMessages, throws if RemoteHumanSeat has no HostServer, throws if no connected client |
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
+| `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
 ### `mahjong_app` (10 tests)
 | File | Type | Tests | What it covers |

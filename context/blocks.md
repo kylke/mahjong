@@ -154,11 +154,21 @@ Glue layer. A host device fills 4 seats with a mix of: local bots
 (`NetClientPlayer` over `HostServer`). Run a full hand.
 
 ### Key classes
-- **`HostedGame`** — takes `Map<Seat, SeatConfig>` where `SeatConfig` is
-  sealed: `BotSeat(seed)`, `LocalHumanSeat(requestAction, onEvent)`,
-  `RemoteHumanSeat()`. Method `runHand()` builds the `GameSession` with
-  the right `Player` impls and returns the result. Wires disconnect→bot
-  substitution (see below).
+- **`SeatConfig`** (in `seat_config.dart`) — sealed hierarchy:
+  `BotSeat(seed)`, `LocalHumanSeat(requestAction, onEvent)`,
+  `RemoteHumanSeat()`. Pure types — no `dart:io`, no `mahjong_net` import.
+  Shared by `LocalGame` and `HostedGame`.
+- **`LocalGame`** (in `local_game.dart`) — local-only assembly: accepts
+  `BotSeat` + `LocalHumanSeat` only (throws on `RemoteHumanSeat`). No
+  `HostServer`/`NetClientPlayer`/`mahjong_net` dependency, so no transitive
+  `dart:io` import. Used by `LocalGameController` (Flutter app) so Local
+  mode can compile for web. `runHand()` builds the `GameSession` and
+  returns the result.
+- **`HostedGame`** (in `hosted_game.dart`) — full assembly: takes
+  `Map<Seat, SeatConfig>` (all three seat kinds), builds the `GameSession`
+  with the right `Player` impls, wires disconnect→bot substitution (see
+  below). Imports `mahjong_net` for `HostServer`/`NetClientPlayer` — used
+  by `HostGameController` and CLI host mode.
 - **`NetClientPlayer`** — host-side adapter wrapping `HostServer` + `Seat`.
   `requestAction(view)` sends `ViewEvent` and awaits the client's `Action`
   via `actionFor(seat)`. `notify(event)` sends `GameEventMessage`.
@@ -302,7 +312,7 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 
 | Controller | CLI mirror | Key file |
 |---|---|---|
-| `LocalGameController` | local mode | `mahjong_cli/bin/mahjong_cli.dart` |
+| `LocalGameController` | local mode | `mahjong_cli/bin/mahjong_cli.dart` (uses `LocalGame`, not `HostedGame`) |
 | `ClientGameController` | `CliClientSession` | `mahjong_cli/lib/cli_client_session.dart` |
 | `HostGameController` | `CliHostSession` | `mahjong_cli/lib/cli_host_session.dart` |
 

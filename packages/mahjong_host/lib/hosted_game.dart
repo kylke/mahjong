@@ -1,36 +1,19 @@
 import 'dart:async';
 
 import 'package:mahjong_bots/heuristic_bot.dart';
-import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/local_human_player.dart';
 import 'package:mahjong_host/net_client_player.dart';
+import 'package:mahjong_host/seat_config.dart';
 import 'package:mahjong_net/host_server.dart';
-import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/game_session.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/player.dart';
-import 'package:mahjong_session/view.dart';
 
-/// Description of how a seat should be filled.
-sealed class SeatConfig {
-  const SeatConfig();
-}
-
-class BotSeat extends SeatConfig {
-  final int seed;
-  const BotSeat(this.seed);
-}
-
-class LocalHumanSeat extends SeatConfig {
-  final Future<Action> Function(View) requestAction;
-  final void Function(GameEvent) onEvent;
-  const LocalHumanSeat(this.requestAction, this.onEvent);
-}
-
-class RemoteHumanSeat extends SeatConfig {
-  const RemoteHumanSeat();
-}
+// Re-export SeatConfig types so existing consumers of hosted_game.dart
+// don't need a separate import. New code should import seat_config.dart
+// directly (or via the mahjong_host.dart barrel).
+export 'package:mahjong_host/seat_config.dart';
 
 /// Assembles a [GameSession] from a per-seat [SeatConfig] map and runs a hand.
 ///
@@ -39,6 +22,10 @@ class RemoteHumanSeat extends SeatConfig {
 /// it via the [hostServer] parameter. The caller is responsible for starting
 /// the [HostServer], accepting connections, and calling `assignSeat` for each
 /// remote seat before calling [runHand].
+///
+/// For local-only games (no remote seats), prefer [LocalGame] which has no
+/// `mahjong_net` dependency and is safe to use from contexts that must not
+/// transitively import `dart:io` (e.g. a future web build).
 class HostedGame {
   final Map<Seat, SeatConfig> _seats;
   final HostServer? hostServer;

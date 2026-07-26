@@ -101,7 +101,9 @@ mahjong/
       pubspec.yaml
     mahjong_host/                     Block 5
       lib/
-        hosted_game.dart              + disconnect→bot substitution wiring
+        seat_config.dart              SeatConfig/BotSeat/LocalHumanSeat/RemoteHumanSeat (pure types, no dart:io)
+        local_game.dart               LocalGame — local-only (BotSeat + LocalHumanSeat), no mahjong_net
+        hosted_game.dart              HostedGame — remote seats + disconnect→bot substitution wiring
         net_client_player.dart        adapts HostServer → Player
         local_human_player.dart       adapts callbacks → Player
         mahjong_host.dart              barrel export

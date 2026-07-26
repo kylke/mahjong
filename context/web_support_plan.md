@@ -13,11 +13,9 @@ which uses no networking at runtime.
 
 ```
 apps/mahjong_app
- ├─ lib/local_game_controller.dart
- │    → mahjong_host/hosted_game.dart
- │         → mahjong_net/host_server.dart    ← dart:io (ServerSocket, Socket)
- │         → mahjong_host/net_client_player.dart
- │              → mahjong_net/host_server.dart   ← dart:io
+ ├─ lib/local_game_controller.dart              ✅ fixed (step 1)
+ │    → mahjong_host/local_game.dart             (no dart:io)
+ │    → mahjong_host/seat_config.dart            (no dart:io)
  │
  ├─ lib/host_game_controller.dart
  │    → dart:io (io.Socket, io.InternetAddress)  ← own import
@@ -45,7 +43,7 @@ impossible in a browser without architecture changes.
 
 ---
 
-## Step 1: Split `HostedGame` so Local mode doesn't import networking
+## Step 1: Split `HostedGame` so Local mode doesn't import networking  ✅ Done (2026-07-26)
 
 **Goal:** `LocalGameController` compiles for web without any `dart:io` in its
 transitive import graph.

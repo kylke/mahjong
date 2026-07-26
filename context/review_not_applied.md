@@ -233,3 +233,16 @@ the `ocr` workflow and are grouped thematically.
   mutable. Making them unmodifiable at construction is a valid improvement but
   requires changing the ScoreResult constructor. The maps are never mutated
   in practice. Low priority.
+
+### 2026-07-26 — pre-commit (web support step 1: HostedGame split)
+
+- **`local_game.dart` / `hosted_game.dart` — duplicated `_buildPlayers`
+  logic**: Both `LocalGame._buildPlayers` and `HostedGame._buildPlayers`
+  contain the same `BotSeat`/`LocalHumanSeat` switch-case (~10 lines).
+  Reason not fixed: `LocalGame` must not import `mahjong_net` (the whole
+  point of the split is to keep `LocalGameController`'s transitive import
+  graph free of `dart:io`). Extracting a shared helper would either need
+  to live in `seat_config.dart` (which has no `HeuristicBot`/
+  `LocalHumanPlayer` imports by design) or create a new shared file that
+  both import — adding indirection for ~10 lines of straightforward code.
+  The duplication is acceptable and intentional.

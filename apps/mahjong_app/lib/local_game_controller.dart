@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
-import 'package:mahjong_host/hosted_game.dart';
+import 'package:mahjong_host/local_game.dart';
+import 'package:mahjong_host/seat_config.dart';
 import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
@@ -13,7 +14,7 @@ import 'game_controller.dart';
 /// heuristic bots, all in-process. No networking.
 ///
 /// Mirrors CLI local mode (`dart run bin/mahjong_cli.dart [seed]`): builds a
-/// [HostedGame] with a [LocalHumanSeat] for [mySeat] and [BotSeat]s for the
+/// [LocalGame] with a [LocalHumanSeat] for [mySeat] and [BotSeat]s for the
 /// other three seats, then drives the turn loop. The UI never touches the
 /// engine directly — it renders [GameState] snapshots from [stateStream] and
 /// forwards the user's picks via [submitAction].
@@ -70,7 +71,7 @@ class LocalGameController extends GameController {
       seats[botSeats[i]] = BotSeat(_seed + i + 1);
     }
 
-    final game = HostedGame(seats: seats);
+    final game = LocalGame(seats: seats);
     try {
       return await game.runHand(
         dealerSeat: mySeat,
