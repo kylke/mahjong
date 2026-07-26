@@ -4,7 +4,7 @@
 
 **Done:** Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 — rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode. Disconnect handling (client→bot substitution, host→friendly message). 195 tests passing across 7 packages. `dart analyze` clean. Git repo on `master`.
 
-**Done:** Flutter app skeleton — `apps/mahjong_app/` (all 9 steps complete). Phase A: pure-Dart `GameController` abstract seam + `GameState`/`GamePhase` + `LocalGameController` + `ClientGameController` + `HostGameController` (8 tests, `dart test`). Phase B: `flutter create` scaffolding + platform permissions + `main.dart` + `mode_selection_view.dart` + full `game_view.dart` with sub-widgets (`hand_widget`, `discard_piles_widget`, `event_log_widget`, `claim_dialog`, `kong_dialog`, `app_screen`, `result_widget`). `./tool/check.sh` green across all 7 packages (183 tests). Execution plan in `context/app_skeleton_plan.md`; spec in `blocks.md` ("Flutter app skeleton" section). Architecture: `GameController` abstract seam (pure Dart, no Flutter import) with 3 implementations (all done). UI is a thin shell rendering `GameState` from a stream + calling `submitAction` on button taps. Minimal text-based rendering (no tile assets, no animations). Multi-platform: Android + iOS via Flutter SDK. Direct IP+port join only (mDNS removed 2026-07-23).
+**Done:** Flutter app skeleton — `apps/mahjong_app/` (all 9 steps complete). Phase A: pure-Dart `GameController` abstract seam + `GameState`/`GamePhase` + `LocalGameController` + `ClientGameController` + `HostGameController` (8 tests, `dart test`). Phase B: `flutter create` scaffolding + platform permissions + `main.dart` + `mode_selection_view.dart` + full `game_view.dart` with sub-widgets (`hand_widget`, `discard_piles_widget`, `event_log_widget`, `claim_dialog`, `kong_dialog`, `app_screen`, `result_widget`). `./tool/check.sh` green across all 7 packages (195 tests). Build history in § "Flutter app skeleton build history" below; spec in `blocks.md` ("Flutter app skeleton" section). Architecture: `GameController` abstract seam (pure Dart, no Flutter import) with 3 implementations (all done). UI is a thin shell rendering `GameState` from a stream + calling `submitAction` on button taps. Minimal text-based rendering (no tile assets, no animations). Multi-platform: Android + iOS via Flutter SDK. Direct IP+port join only (mDNS removed 2026-07-23).
 
 **Open questions needing answers before Block 4/5:** Q5 (robbing kong scope — default: added kong only), Q8 (no late-join in v1 — confirmed).
 
@@ -131,4 +131,50 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 | 2026-07-24 | Fix: center tile + top-bar "Last discard" showed a stale discard during the waiting phase. `ClientGameController` pushes `GameState.waiting` with `pendingView: null` when the host broadcasts another seat's `Discarded` event; `game_view.dart` fell back to `_lastView` (the `View` from the client's own previous turn), whose `lastDiscard`/`discarder` were frozen at that past moment. Added `_deriveLastDiscard(state)` mirroring `_deriveCurrentTurn`: scans `state.events` in reverse for the latest `Discarded` event, preferring `pendingView.lastDiscard` when acting. `_buildCenter` and the top-bar now use it. `view.md` data-source tables updated to note the event-derived fallback. 183 tests pass. |
 | 2026-07-26 | Deterministic CLI smoke tests added. New `packages/mahjong_cli/test/e2e/cli_smoke_test.dart` (11 tests: 5 seeds × {completes-with-valid-result, determinism-across-runs} + 1 vocabulary-coverage) spawns the real CLI binary, drives it through the full input vocabulary (discard, hu/pung/kong/chow/skip claim window — `h`/`k` not guaranteed as they need rare states; covered by engine/session fuzz), and asserts exit 0, empty stderr, valid winType, tai ≤ 10, payments sum to 0, identical results across re-runs. New `cli_host_smoke_test.dart` (1 test) spawns host + 1 client over loopback in parallel, asserts both pass standard invariants AND that host/client results match (host is authoritative). New `test/helpers/cli_driver.dart` exports `spawnCli`/`driveCliToCompletion`/`pickInput`/`parseResultLine`/`assertResultInvariants`/`CliProcess`/`CliResult`/`PromptKind` — spawns the real binary, detects prompts via the `> ` marker (no trailing newline), picks deterministic legal inputs, parses a machine-readable RESULT line, uses a custom UTF-8 chunk decoder for multi-byte characters split across stream chunks. Added `formatResultMachineReadable(HandResult)` helper to `cli_io.dart` (emits `RESULT winner=east winType=selfDraw tai=3 payments=east:+12,south:-4,west:-4,north:-4 nextDealer=east lianZhuang=1`; `winner=none winType=draw tai=0` with zero payments for 流局), called from all 3 result-printing sites (local/client/host modes). `ocr review` findings fixed: UTF-8 multi-byte splitting (chunk decoder), `pickInput` none case (throws StateError). 195 tests pass across 7 packages. |
 | 2026-07-26 | Doc reorganization: slimmed `context/app_skeleton_plan.md` from 473 → 67 lines into a historical record (step table with commit hashes + post-skeleton changes table + cross-references), removing step-by-step "What/Why/Verify" detail now covered in `blocks.md`/`testing.md`/`decisions.md`. Moved the unique content elsewhere: CLI-mirror table + Phase A/B split table added to `blocks.md` § "Flutter app skeleton" → "Implementation order"; "Build environment notes" (Android SDK, iOS/macOS, web, network) added to `architecture.md`. Updated `AGENTS.md` (start-here block-status line + "Current state" app-skeleton paragraph no longer describe the skeleton as unimplemented/in-progress) and `README.md` source-of-truth description for `app_skeleton_plan.md` (now "historical record", not "step-by-step execution plan"). No code or test changes. |
-| 2026-07-26 | Doc reorganization: slimmed `context/blocks.md` from 658 → 342 lines. Removed content duplicated elsewhere: E2E test details (now only in `testing.md`), package structure / file listing + dependency graph (in `architecture.md`), Flutter app skeleton full public surface + widget specs (in `view.md`) + commit history (in `app_skeleton_plan.md`), `Player` interface code block (in `architecture.md`), detailed API signatures (code is the source of truth). Kept block responsibilities, key design decisions per block, disconnect handling narrative, CLI behaviour, `setState` safety pattern, CLI-mirror table, cross-block dependencies, build order, out-of-scope, mDNS removal notes. Added a "Where to find things now" pointer block at the top. No code or test changes (195 tests). Updated `AGENTS.md` start-here item 4 + `README.md` source-of-truth description for `blocks.md` (now "responsibilities + key design decisions", not "specs"). Fixed stale cross-references in `view.md` ("UI widgets — minimal first pass" section removed) and `app_skeleton_plan.md` (`blocks.md:509-528` stale line numbers). Historical change-log rows in `decisions.md` referencing old `blocks.md` line numbers were left as-is (they record what was true at commit time). | |
+| 2026-07-26 | Doc reorganization: slimmed `context/blocks.md` from 658 → 342 lines. Removed content duplicated elsewhere: E2E test details (now only in `testing.md`), package structure / file listing + dependency graph (in `architecture.md`), Flutter app skeleton full public surface + widget specs (in `view.md`) + commit history (in `app_skeleton_plan.md`), `Player` interface code block (in `architecture.md`), detailed API signatures (code is the source of truth). Kept block responsibilities, key design decisions per block, disconnect handling narrative, CLI behaviour, `setState` safety pattern, CLI-mirror table, cross-block dependencies, build order, out-of-scope, mDNS removal notes. Added a "Where to find things now" pointer block at the top. No code or test changes (195 tests). Updated `AGENTS.md` start-here item 4 + `README.md` source-of-truth description for `blocks.md` (now "responsibilities + key design decisions", not "specs"). Fixed stale cross-references in `view.md` ("UI widgets — minimal first pass" section removed) and `app_skeleton_plan.md` (`blocks.md:509-528` stale line numbers). Historical change-log rows in `decisions.md` referencing old `blocks.md` line numbers were left as-is (they record what was true at commit time). |
+| 2026-07-26 | Merged `context/app_skeleton_plan.md` into this file (§ "Flutter app skeleton build history" below) and deleted the standalone file. The plan was a 67-line historical record (step table + post-skeleton changes); the change log above already has per-step entries with full detail. Updated cross-references in `AGENTS.md`, `README.md`, `blocks.md`, `architecture.md`, `view.md`, and `app_skeleton_plan.md`'s own content (moved here). |
+
+## Flutter app skeleton build history
+
+All 9 steps are **done**. The spec (architecture, design decisions, widgets,
+out-of-scope) lives in [`blocks.md`](./blocks.md) § "Flutter app skeleton".
+Test inventory lives in [`testing.md`](./testing.md). For the plan to add
+**web browser support**, see [`web_support_plan.md`](./web_support_plan.md).
+
+### Steps
+
+#### Phase A — Pure Dart controller layer (no Flutter SDK needed)
+
+| Step | Commit | What was built |
+|---|---|---|
+| 1 — Scaffold `apps/mahjong_app/` | `1c76446` | Plain Dart package, path deps to `mahjong_host` + `mahjong_net`, empty barrel export |
+| 2 — `GameController` seam | `51489b2` | `abstract class GameController`, `GameState`, `enum GamePhase` in `lib/game_controller.dart` |
+| 3 — `LocalGameController` | `80a5b51` | `LocalGameController` + 2 tests (hand completes, events flow). Builds `HostedGame` with `LocalHumanSeat` + 3 `BotSeat`s, no networking |
+| 4 — `ClientGameController` | `18202ac` | `ClientGameController` + 2 tests (loopback full hand, host disconnect). Event loop over `ClientTransport.events`, mirrors `CliClientSession` |
+| 5 — `HostGameController` | `d16b5e2` | `HostGameController` + 2 tests (loopback host+client, disconnect→bot substitution). Starts `HostServer`, waits for connections, mirrors `CliHostSession` |
+
+**Phase A checkpoint:** 185 tests (177 in 6 existing packages + 8 in
+`mahjong_app`). `./tool/check.sh` green. Full `GameController` seam tested
+with `dart test` — no Flutter SDK needed.
+
+#### Phase B — Flutter scaffolding + UI (Flutter SDK needed)
+
+| Step | Commit | What was built |
+|---|---|---|
+| 6 — Flutter scaffolding | `0632437` | `flutter create --platforms=android,ios`, pubspec merged to Flutter package, `INTERNET` permission in AndroidManifest, controller tests still pass with `dart test` |
+| 7 — Mode selection screen | `fd86b09` | `lib/main.dart` (`MaterialApp` + `MahjongApp`), `lib/ui/mode_selection_view.dart` (3 cards: Play vs Bots / Host / Join with seed, human count, IP+port inputs) |
+| 8 — Game screen widgets | `aac60a8` | `game_view.dart` + sub-widgets: `hand_widget`, `discard_piles_widget`, `event_log_widget`, `claim_dialog`, `kong_dialog`, `app_screen`. Vertical layout (text labels only, no tile images); 4-quadrant landscape layout added later per `view.md` |
+| 9 — Result screen | `ab83f27` | `result_widget.dart` (winner/winType/tai/payments table + Play Again + Back to Menu). `game_view.dart` updated with `controllerFactory` + `_playAgain` restart logic. **All 9 steps complete.** |
+
+**Phase B checkpoint:** `flutter analyze` clean, `dart test` green (8
+controller tests), `./tool/check.sh` green across all 7 packages.
+
+### Post-skeleton changes
+
+| Date | Commit | Change |
+|---|---|---|
+| 2026-07-14 | (various) | Action timeout countdown (`ActionTimerWidget`, `actionTimeoutSeconds` in `View`). Host crash on client disconnect fix. `ClientGameController.mySeat` crash fix. `Bad state: disposed` fix. |
+| 2026-07-23 | `330a40a` | 4-zone landscape table layout per `view.md` (replaced vertical list) |
+| 2026-07-23 | `6d23469` | `view.md` visual spec written |
+| 2026-07-23 | `ecdf58e` | mDNS removed (Android/iOS permissions cleaned up) |
+| 2026-07-24 | `470f479` | Center tile stale-discard fix (`_deriveLastDiscard` from events) |

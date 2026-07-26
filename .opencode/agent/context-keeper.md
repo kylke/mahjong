@@ -34,7 +34,7 @@ Read `AGENTS.md` first — it lists the canonical doc set. The files you are res
 6. **`context/testing.md`** — if test inventory, CI commands, or fixtures changed.
 7. **`context/architecture.md`** — if package layout, the `Player` seam, or dependency graph changed.
 8. **`context/view.md`** — if UI layout/widgets changed.
-9. **`context/app_skeleton_plan.md`** — if a plan step's status changed (mark steps done).
+9. **`context/decisions.md`** § "Flutter app skeleton build history" — if a step's status changed (mark steps done).
 
 You do NOT touch: `context/mahjong_rules.md` (rules are locked; only the human amends them), `context/review_not_applied.md` (the primary agent owns review findings), or any `packages/**` or `apps/**` source.
 

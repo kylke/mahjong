@@ -20,7 +20,7 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — 5 tests |
 | — | `mahjong_host` | Disconnect handling (bot substitution) | Done — 3 tests |
 | — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — 1 test |
-| — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, plan in `context/app_skeleton_plan.md`) | Done — all 9 steps complete |
+| — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, build history in `decisions.md`) | Done — all 9 steps complete |
 
 **195 tests passing**, `dart analyze` clean across all packages.
 
@@ -59,7 +59,7 @@ All design docs are in [`context/`](./context/):
 - [`conventions.md`](./context/conventions.md) — Naming, RNG/determinism, action vocabulary, code style
 - [`testing.md`](./context/testing.md) — Test strategy, golden replay, test inventory
 - [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items
-- [`app_skeleton_plan.md`](./context/app_skeleton_plan.md) — Step-by-step execution plan for the Flutter app skeleton
+- [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items, change log, app skeleton build history
 - [`view.md`](./context/view.md) — Visual layout spec for the game screen (4-quadrant table, landscape)
 
 **AI agents**: read [`AGENTS.md`](./AGENTS.md) before writing any code.

@@ -9,7 +9,7 @@ compose upward; no block depends on a later one. All blocks are **done**.
 > - `Player` interface + implementations → [`architecture.md`](./architecture.md) § "The Player interface"
 > - Test inventory (files, counts, what they cover) → [`testing.md`](./testing.md)
 > - Flutter app widget specs → [`view.md`](./view.md)
-> - App skeleton build history → [`app_skeleton_plan.md`](./app_skeleton_plan.md)
+> - App skeleton build history → [`decisions.md`](./decisions.md) § "Flutter app skeleton build history"
 > - Web support plan → [`web_support_plan.md`](./web_support_plan.md)
 
 Build order: **1 → 2 → 3 → 6 (early) → 4 → 5 → 7 → 8 → 9 → app skeleton**.
