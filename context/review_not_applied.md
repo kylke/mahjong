@@ -246,3 +246,17 @@ the `ocr` workflow and are grouped thematically.
   `LocalHumanPlayer` imports by design) or create a new shared file that
   both import — adding indirection for ~10 lines of straightforward code.
   The duplication is acceptable and intentional.
+
+### 2026-07-26 — pre-commit (web support step 5: kIsWeb guard)
+
+- **`mode_selection_view.dart` — conditional imports instead of `kIsWeb`
+  guard**: The reviewer suggests using conditional imports
+  (`if (dart.library.html) ...`) for `host_game_controller.dart`,
+  `client_game_controller.dart`, and `client_transport.dart` instead of
+  the runtime `kIsWeb` guard. Reason not fixed: conditional imports are
+  step 3 of the web support plan (WebSocket transport for Join mode).
+  The `kIsWeb` guard is the correct approach for step 5 — it prevents
+  users from reaching Host/Client code paths in the browser without
+  requiring the full conditional-import refactor. The two approaches are
+  complementary: step 5 disables the UI now, step 3 will make the code
+  actually work on web later. Deferred to step 3.

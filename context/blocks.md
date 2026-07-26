@@ -322,9 +322,13 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 - No platform-specific Dart code — `dart:io` is cross-platform
 - Web: platform scaffolded (`web/` dir via `flutter create --platforms web`);
   Local mode (Play vs Bots) works in a browser (`LocalGameController` has no
-  `dart:io` import). Host/Client compile via the `dart:io` stub library but
-  throw at runtime — not functional in a browser yet. See
-  [`web_support_plan.md`](./web_support_plan.md) for remaining steps.
+  `dart:io` import). Host and Join compile via the `dart:io` stub library
+  but are **disabled in the UI via a `kIsWeb` guard** in
+  `mode_selection_view.dart` (step 5 of the web plan): Host Game shows a
+  "use the mobile or desktop app" message, Join Game shows a "WebSocket
+  support pending" note with disabled inputs. See
+  [`web_support_plan.md`](./web_support_plan.md) for remaining steps
+  (step 3: WebSocket transport for Join).
 
 ### Out of scope for the skeleton
 - Tile image assets (text labels only)

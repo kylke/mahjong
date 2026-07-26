@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_app/local_game_controller.dart';
@@ -62,37 +63,55 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
             _SectionCard(
               title: 'Host Game',
               icon: Icons.wifi_tethering,
-              children: [
-                _SeedField(controller: _seedController),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _humanCountController,
-                  decoration: const InputDecoration(
-                    labelText: 'Human players (1-4)',
-                    border: OutlineInputBorder(),
-                    helperText: 'Includes you. Rest filled by bots.',
-                  ),
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _startHost,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Host'),
-                ),
-              ],
+              children: kIsWeb
+                  ? [
+                      const Text(
+                        'Host mode is not available in the browser. '
+                        'Use the mobile or desktop app to host a game.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ]
+                  : [
+                      _SeedField(controller: _seedController),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _humanCountController,
+                        decoration: const InputDecoration(
+                          labelText: 'Human players (1-4)',
+                          border: OutlineInputBorder(),
+                          helperText: 'Includes you. Rest filled by bots.',
+                        ),
+                        keyboardType: TextInputType.number,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _startHost,
+                        icon: const Icon(Icons.play_arrow),
+                        label: const Text('Host'),
+                      ),
+                    ],
             ),
             const SizedBox(height: 16),
             _SectionCard(
               title: 'Join Game',
               icon: Icons.wifi_find,
               children: [
+                if (kIsWeb)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Join mode is not yet available in the browser '
+                      '(WebSocket support pending).',
+                      style: TextStyle(color: Colors.grey[600]),
+                    ),
+                  ),
                 TextField(
                   controller: _hostController,
                   decoration: const InputDecoration(
                     labelText: 'Host IP',
                     border: OutlineInputBorder(),
                   ),
+                  enabled: !kIsWeb,
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -102,10 +121,11 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
                     border: OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.number,
+                  enabled: !kIsWeb,
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: _startClient,
+                  onPressed: kIsWeb ? null : _startClient,
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Join'),
                 ),

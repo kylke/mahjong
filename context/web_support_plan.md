@@ -297,7 +297,7 @@ cd packages/mahjong_net && dart test
 
 ---
 
-## Step 5: Handle Host mode on web (disable or relay)
+## Step 5: Handle Host mode on web (disable or relay)  ✅ Done (2026-07-26)
 
 **Goal:** Decide what "Host Game" means in a browser.
 
@@ -320,6 +320,25 @@ TCP/WS server.
 
 **Recommended:** Option 1 (disable) for now. Revisit relay server if
 browser hosting becomes a real need.
+
+**Done (2026-07-26):** Implemented the `kIsWeb` guard in
+`apps/mahjong_app/lib/ui/mode_selection_view.dart` (added
+`import 'package:flutter/foundation.dart' show kIsWeb`).
+- **Host Game card:** when `kIsWeb` is true, shows a disabled message
+  ("Host mode is not available in the browser. Use the mobile or desktop
+  app to host a game.") instead of the seed/human-count inputs and Host
+  button.
+- **Join Game card:** when `kIsWeb` is true, shows a note ("Join mode is
+  not yet available in the browser (WebSocket support pending).") and
+  disables the IP/port fields and Join button.
+- **Play vs Bots card:** unchanged — it works on web.
+
+`flutter analyze` clean, `flutter build web` succeeds, `./tool/check.sh`
+passes (199 tests). `ocr review`: 1 finding (conditional imports instead
+of `kIsWeb`) — deferred to step 3 (WebSocket transport for Join mode),
+documented in `review_not_applied.md`. The `kIsWeb` guard is the correct
+approach for step 5; the two approaches are complementary (conditional
+imports will be needed to make Join actually work on web later).
 
 **Concrete changes (Option 1):**
 
@@ -395,14 +414,16 @@ flutter test --platform chrome
 | 2 | Scaffold web platform (`flutter create --platforms web`) | Trivial (~10min) | `flutter build web` runs |
 | 3 | Conditional imports for `ClientTransport` (WS on web) | Medium (~3h) | Join mode compiles for web |
 | 4 | WebSocket listener on `HostServer` | Hard (~4h) | Browser clients can join desktop hosts |
-| 5 | Disable Host mode on web (`kIsWeb` guard) | Trivial (~15min) | No crash when opening Host mode in browser |
+| 5 | Disable Host mode on web (`kIsWeb` guard) | Trivial (~15min) ✅ Done | No crash when opening Host mode in browser |
 | 6 | Minor cleanups (`stderr`, API) | Trivial (~15min) | Cleaner code |
 
 **Milestone after steps 1-2:** Local mode (Play vs Bots) works in a
-browser. No networking.
+browser. No networking. ✅ Reached.
 
-**Milestone after steps 1-5:** Local + Join modes work in a browser. Host
-mode disabled on web, enabled on mobile/desktop.
+**Milestone after steps 1-5:** Local works in a browser; Host mode is
+disabled on web (enabled on mobile/desktop). Join mode still pending
+(needs step 3 WebSocket transport). Host mode disabled via `kIsWeb`
+guard — ✅ Done (step 5).
 
 ---
 
