@@ -7,7 +7,7 @@ Read these files **in this order** before writing any code:
 1. **`context/README.md`** — Project overview and locked decisions
 2. **`context/mahjong_rules.md`** — Canonical game rules (bilingual EN + 繁中). If code and rules disagree, rules win.
 3. **`context/architecture.md`** — Layered design, package layout, dependency graph, the `Player` seam
-4. **`context/blocks.md`** — Specs for each block. Blocks 1-9 are **done**. The Flutter app skeleton is **done** (spec in the "Flutter app skeleton" section).
+4. **`context/blocks.md`** — Responsibilities + key design decisions per block (full API surface lives in the code; layout in `architecture.md`, widget specs in `view.md`, tests in `testing.md`). Blocks 1-9 are **done**. The Flutter app skeleton is **done** (see the "Flutter app skeleton" section).
 5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
 6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
 7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log

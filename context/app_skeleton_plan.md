@@ -46,7 +46,7 @@ with `dart test` — no Flutter SDK needed.
 |---|---|---|
 | 6 — Flutter scaffolding | `0632437` | `flutter create --platforms=android,ios`, pubspec merged to Flutter package, `INTERNET` permission in AndroidManifest, controller tests still pass with `dart test` |
 | 7 — Mode selection screen | `fd86b09` | `lib/main.dart` (`MaterialApp` + `MahjongApp`), `lib/ui/mode_selection_view.dart` (3 cards: Play vs Bots / Host / Join with seed, human count, IP+port inputs) |
-| 8 — Game screen widgets | `aac60a8` | `game_view.dart` + sub-widgets: `hand_widget`, `discard_piles_widget`, `event_log_widget`, `claim_dialog`, `kong_dialog`, `app_screen`. Vertical layout per `blocks.md:509-528`. Text labels only (no tile images) |
+| 8 — Game screen widgets | `aac60a8` | `game_view.dart` + sub-widgets: `hand_widget`, `discard_piles_widget`, `event_log_widget`, `claim_dialog`, `kong_dialog`, `app_screen`. Vertical layout (text labels only, no tile images); 4-quadrant landscape layout deferred to `view.md` |
 | 9 — Result screen | `ab83f27` | `result_widget.dart` (winner/winType/tai/payments table + Play Again + Back to Menu). `game_view.dart` updated with `controllerFactory` + `_playAgain` restart logic. **All 9 steps complete.** |
 
 **Phase B checkpoint:** `flutter analyze` clean, `dart test` green (8

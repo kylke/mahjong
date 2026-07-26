@@ -3,8 +3,8 @@
 > Describes the visual layout, information density, and interaction patterns for
 > the Flutter app's game screen. This is the spec for the **next UI iteration**
 > (4-zone table layout). The current skeleton uses a simpler vertical layout
-> (see `blocks.md` "UI widgets — minimal first pass"); this document supersedes
-> it for future UI work.
+> (noted in `blocks.md` § "Flutter app skeleton" → "Out of scope for the
+> skeleton"); this document supersedes it for future UI work.
 
 ## 1. Overview
 

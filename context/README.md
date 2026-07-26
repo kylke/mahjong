@@ -24,7 +24,7 @@ A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and
 
 - **Rules**: [`mahjong_rules.md`](./mahjong_rules.md) — canonical game rules. If code and doc disagree, the doc wins (until explicitly amended).
 - **Architecture**: [`architecture.md`](./architecture.md) — system layout, package boundaries, block plan.
-- **Blocks / milestones**: [`blocks.md`](./blocks.md) — detailed spec for each e2e-testable block.
+- **Blocks / milestones**: [`blocks.md`](./blocks.md) — responsibilities + key design decisions per e2e-testable block (full API surface in the code; layout in `architecture.md`, widget specs in `view.md`, tests in `testing.md`).
 - **Testing strategy**: [`testing.md`](./testing.md) — golden-replay approach, fixtures, CI commands.
 - **Conventions**: [`conventions.md`](./conventions.md) — naming, RNG/determinism, action vocabulary, code style.
 - **Decisions log**: [`decisions.md`](./decisions.md) — locked choices + open questions.
