@@ -5,9 +5,15 @@ How to make the Flutter app (`apps/mahjong_app/`) run in a web browser.
 ## Current state (2026-07-26)
 
 The app supports 3 modes: **Local** (vs bots), **Host** (host networked game),
-**Client** (join remote game). None compile for web today because of
-unconditional `dart:io` imports in the dependency chain — even Local mode,
-which uses no networking at runtime.
+**Client** (join remote game). All three compile for web now:
+- **Local mode** works end-to-end in a browser (no `dart:io` in its import
+  graph — step 1).
+- **Join mode** compiles for web via conditional imports in
+  `ClientTransport` (step 3 done) — TCP on io, WebSocket (`dart:html`) on
+  web. It's still **disabled in the UI** via a `kIsWeb` guard because the
+  host doesn't speak WebSocket yet (step 4 pending).
+- **Host mode** can't run in a browser (browsers can't listen for inbound
+  TCP) and is disabled in the UI via a `kIsWeb` guard (step 5 done).
 
 ### Blocker map
 
@@ -21,8 +27,8 @@ apps/mahjong_app
  │    → dart:io (io.Socket, io.InternetAddress)  ← own import
  │    → mahjong_net/host_server.dart              ← dart:io
  │
- └─ lib/client_game_controller.dart
-      → mahjong_net/client_transport.dart          ← dart:io (Socket)
+  └─ lib/client_game_controller.dart
+       → mahjong_net/client_transport.dart          ✅ fixed (step 3: conditional imports)
 ```
 
 The root cause: `HostedGame` in `mahjong_host` imports
@@ -152,7 +158,7 @@ will hide Host mode). No code changes were needed for the scaffold.
 
 ---
 
-## Step 3: Conditional imports for `ClientTransport` (Join mode)
+## Step 3: Conditional imports for `ClientTransport` (Join mode)  ✅ Done (2026-07-26)
 
 **Goal:** `ClientGameController` compiles and works on web via WebSocket.
 
@@ -240,6 +246,45 @@ cd packages/mahjong_net && dart analyze --fatal-warnings && dart test
 cd apps/mahjong_app && flutter build web
 # Then test in a browser: flutter run -d chrome
 ```
+
+**Done (2026-07-26):** Refactored `client_transport.dart` into an
+`abstract class ClientTransport` with a `factory ClientTransport()`
+constructor that dispatches via conditional import
+(`dart.library.io` → io impl, `dart.library.html` → web impl, else →
+stub). New files:
+- `client_transport_io.dart` — `TcpClientTransport implements
+  ClientTransport` (the former `ClientTransport` class, renamed; TCP
+  `Socket`-based). Factory `createClientTransport()` returns it.
+- `client_transport_web.dart` — `WebSocketClientTransport implements
+  ClientTransport` using `dart:html` `WebSocket`. The existing
+  line-delimited JSON protocol maps directly to WebSocket text messages
+  (no `LineSplitter` needed). Factory `createClientTransport()` returns
+  it.
+- `client_transport_stub.dart` — throws `UnsupportedError` (selected only
+  when neither `dart:io` nor `dart:html` is available; `Never` return
+  type avoids a circular import).
+
+All existing consumers (`ClientGameController`, `CliClientSession`,
+`bin/mahjong_cli.dart`, all test files) work unchanged — the
+`ClientTransport()` factory constructor returns the right impl per
+platform. Updated `mode_selection_view.dart` Join card web message from
+"WebSocket support pending" to "requires a WebSocket-capable host
+(pending)" — the client transport now exists but the host doesn't speak
+WebSocket yet (step 4).
+
+`dart:html` is used for the web impl. It is **deprecated** — `dart
+analyze` reports 1 info: "Importing 'dart:html' is deprecated." Migration
+to `package:web` (the new Wasm-ready web interop) is noted as open
+question #2 below — future work. The current impl works for JS-targeted
+`flutter build web`; Wasm compilation (`flutter build web --wasm`) would
+require `package:web`.
+
+No test count change (still 199) — the io impl is exercised by existing
+loopback tests; the web impl can't be tested with `dart test` (needs a
+browser). `dart analyze` clean (1 info re: `dart:html` deprecation),
+`flutter analyze` clean, `flutter build web` succeeds, `./tool/check.sh`
+passes. `ocr review`: 1 finding (WebSocket error messages discarded the
+original error) — fixed.
 
 ---
 
@@ -410,9 +455,9 @@ flutter test --platform chrome
 
 | Order | Step | Effort | Unblocks |
 |---|---|---|---|
-| 1 | Split `HostedGame` → `LocalGame` + `HostedGame` | Medium (~2h) | Local mode compiles for web |
-| 2 | Scaffold web platform (`flutter create --platforms web`) | Trivial (~10min) | `flutter build web` runs |
-| 3 | Conditional imports for `ClientTransport` (WS on web) | Medium (~3h) | Join mode compiles for web |
+| 1 | Split `HostedGame` → `LocalGame` + `HostedGame` | Medium (~2h) ✅ Done | Local mode compiles for web |
+| 2 | Scaffold web platform (`flutter create --platforms web`) | Trivial (~10min) ✅ Done | `flutter build web` runs |
+| 3 | Conditional imports for `ClientTransport` (WS on web) | Medium (~3h) ✅ Done | Join mode compiles for web |
 | 4 | WebSocket listener on `HostServer` | Hard (~4h) | Browser clients can join desktop hosts |
 | 5 | Disable Host mode on web (`kIsWeb` guard) | Trivial (~15min) ✅ Done | No crash when opening Host mode in browser |
 | 6 | Minor cleanups (`stderr`, API) | Trivial (~15min) | Cleaner code |
@@ -420,10 +465,10 @@ flutter test --platform chrome
 **Milestone after steps 1-2:** Local mode (Play vs Bots) works in a
 browser. No networking. ✅ Reached.
 
-**Milestone after steps 1-5:** Local works in a browser; Host mode is
-disabled on web (enabled on mobile/desktop). Join mode still pending
-(needs step 3 WebSocket transport). Host mode disabled via `kIsWeb`
-guard — ✅ Done (step 5).
+**Milestone after steps 1-3+5:** Local works in a browser; Host mode is
+disabled on web (enabled on mobile/desktop); Join mode compiles for web
+(WebSocket client transport exists) but is still disabled in the UI
+because the host doesn't speak WebSocket yet (step 4 pending). ✅ Reached.
 
 ---
 
@@ -453,10 +498,12 @@ guard — ✅ Done (step 5).
    if the host knows all clients are browsers.
 
 2. **`dart:html` vs `package:web`:** Flutter web is migrating from
-   `dart:html` to `package:web` (the new Wasm-ready web interop). Check
-   which is recommended for the current Flutter version. As of Flutter
-   3.44, `dart:html` still works but `package:web` is the future. Use
-   `package:web` if available, falling back to `dart:html`.
+   `dart:html` to `package:web` (the new Wasm-ready web interop). Step 3
+   (done 2026-07-26) used `dart:html` — it works for JS-targeted `flutter
+   build web` but is deprecated (`dart analyze` reports 1 info).
+   Migration to `package:web` is future work (needed if Wasm
+   compilation becomes a target). The conditional-import structure makes
+   the swap a one-file change (`client_transport_web.dart`).
 
 3. **Wasm compilation:** Flutter web can compile to Wasm (via
    `flutter build web --wasm`). Wasm has stricter constraints than JS

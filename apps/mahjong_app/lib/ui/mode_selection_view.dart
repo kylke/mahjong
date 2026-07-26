@@ -100,8 +100,9 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      'Join mode is not yet available in the browser '
-                      '(WebSocket support pending).',
+                      'Join mode requires a WebSocket-capable host. '
+                      'The host must run a version with WebSocket support '
+                      '(pending).',
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                   ),

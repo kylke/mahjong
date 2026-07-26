@@ -260,3 +260,13 @@ the `ocr` workflow and are grouped thematically.
   requiring the full conditional-import refactor. The two approaches are
   complementary: step 5 disables the UI now, step 3 will make the code
   actually work on web later. Deferred to step 3.
+  **Update (2026-07-26, step 3 done):** `client_transport.dart` is now
+  behind conditional imports (io TCP / web WebSocket). The `kIsWeb`
+  guard remains for the Join card because the host doesn't speak
+  WebSocket yet (step 4 pending) — so even though the client transport
+  compiles for web, a browser client can't connect to a TCP-only host.
+  The Host card `kIsWeb` guard remains for the same reason as step 5
+  (browsers can't `ServerSocket.bind`). The `host_game_controller.dart`
+  and `client_game_controller.dart` files themselves still import
+  `dart:io` directly (via `mahjong_net`/`mahjong_host`) — that's fine,
+  the conditional import is at the `mahjong_net` boundary.

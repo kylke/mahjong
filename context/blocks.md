@@ -135,15 +135,26 @@ clients. TCP on LAN.
   `actionFor(seat) → Future<ClientAction>` (buffered completer) for
   inbound. `onConnection` stream for accepting new clients.
   `onDisconnect` stream + `removeSeat(seat)` for disconnect handling.
-- **`ClientTransport`**: TCP client. `connect(host, port)`,
-  `send(action)`, `events` stream, `close()`.
+- **`ClientTransport`**: abstract class with a factory constructor that
+  dispatches via conditional imports — `TcpClientTransport` (TCP `Socket`,
+  `dart:io`) on mobile/desktop/CLI, `WebSocketClientTransport`
+  (`dart:html` `WebSocket`) on web. Interface: `connect(host, port)`,
+  `send(action)`, `events` stream, `isConnected`, `close()`. A
+  `client_transport_stub.dart` fallback throws `UnsupportedError` when
+  neither `dart:io` nor `dart:html` is available. The line-delimited JSON
+  protocol maps directly to WebSocket text messages on web (no
+  `LineSplitter`).
 - **Block 4 boundary**: transport + protocol only. `NetClientPlayer`
   (adapting `HostServer` → `Player`) is Block 5.
 
 ### Web support
-`dart:io` `Socket`/`ServerSocket` block web compilation. See
-[`web_support_plan.md`](./web_support_plan.md) for the WebSocket
-conditional-import plan.
+`dart:io` `Socket`/`ServerSocket` block web compilation. `ClientTransport`
+now uses conditional imports (step 3 of the web plan done, 2026-07-26):
+TCP on io, WebSocket (`dart:html`) on web. `dart:html` is deprecated —
+migration to `package:web` is an open question (see
+[`web_support_plan.md`](./web_support_plan.md)). `HostServer` still uses
+raw TCP only; step 4 (WebSocket listener on `HostServer`) is pending —
+that's why Join mode is still disabled in the UI on web.
 
 ---
 
@@ -322,13 +333,14 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 - No platform-specific Dart code — `dart:io` is cross-platform
 - Web: platform scaffolded (`web/` dir via `flutter create --platforms web`);
   Local mode (Play vs Bots) works in a browser (`LocalGameController` has no
-  `dart:io` import). Host and Join compile via the `dart:io` stub library
-  but are **disabled in the UI via a `kIsWeb` guard** in
-  `mode_selection_view.dart` (step 5 of the web plan): Host Game shows a
-  "use the mobile or desktop app" message, Join Game shows a "WebSocket
-  support pending" note with disabled inputs. See
+  `dart:io` import). Join mode now compiles for web via conditional imports
+  in `ClientTransport` (step 3 done) but is **still disabled in the UI via
+  a `kIsWeb` guard** in `mode_selection_view.dart` because the host doesn't
+  speak WebSocket yet (step 4 pending) — the Join card shows a "requires a
+  WebSocket-capable host (pending)" note with disabled inputs. Host Game
+  shows a "use the mobile or desktop app" message on web. See
   [`web_support_plan.md`](./web_support_plan.md) for remaining steps
-  (step 3: WebSocket transport for Join).
+  (step 4: WebSocket listener on `HostServer`).
 
 ### Out of scope for the skeleton
 - Tile image assets (text labels only)

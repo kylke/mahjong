@@ -1,78 +1,35 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:mahjong_net/protocol.dart';
+import 'package:mahjong_net/client_transport_stub.dart'
+    if (dart.library.io) 'package:mahjong_net/client_transport_io.dart'
+    if (dart.library.html) 'package:mahjong_net/client_transport_web.dart';
 
-/// TCP client that connects to a host's [HostServer].
+/// Client transport that connects to a host and exchanges [ServerEvent] /
+/// [ClientAction] messages.
 ///
-/// Sends [ClientAction]s to the host and receives [ServerEvent]s via
-/// the [events] stream.
-class ClientTransport {
-  Socket? _socket;
-  StreamSubscription<String>? _subscription;
-  StreamController<ServerEvent> _eventController = StreamController.broadcast();
-
+/// Two implementations are selected via conditional imports:
+/// - **io** (`dart:io`): TCP `Socket` — used on mobile, desktop, CLI.
+/// - **web** (`dart:html`): `WebSocket` — used in the browser.
+///
+/// The factory [ClientTransport] constructor dispatches to the correct
+/// implementation at compile time.
+abstract class ClientTransport {
   /// Stream of [ServerEvent]s received from the host.
-  Stream<ServerEvent> get events => _eventController.stream;
+  Stream<ServerEvent> get events;
 
   /// Whether the transport is connected.
-  bool get isConnected => _socket != null && !_eventController.isClosed;
+  bool get isConnected;
 
   /// Connect to the host at [host]:[port].
-  Future<void> connect(String host, int port) async {
-    await _cleanup();
-    _eventController = StreamController.broadcast();
-    try {
-      final socket = await Socket.connect(host, port);
-      _socket = socket;
-      _subscription = socket
-          .cast<List<int>>()
-          .transform(const Utf8Decoder())
-          .transform(const LineSplitter())
-          .listen(_onLine, onDone: _onDone, onError: _onError);
-    } catch (e) {
-      _socket = null;
-      _eventController.addError(e);
-      rethrow;
-    }
-  }
+  Future<void> connect(String host, int port);
 
   /// Send a [ClientAction] to the host.
-  void send(ClientAction action) {
-    _socket?.writeln(encodeClientAction(action));
-  }
-
-  void _onLine(String line) {
-    if (line.trim().isEmpty) return;
-    try {
-      _eventController.add(decodeServerEvent(line));
-    } catch (e) {
-      if (!_eventController.isClosed) _eventController.addError(e);
-    }
-  }
-
-  void _onDone() {
-    _socket = null;
-    if (!_eventController.isClosed) _eventController.close();
-  }
-
-  void _onError(Object e) {
-    if (!_eventController.isClosed) _eventController.addError(e);
-  }
-
-  Future<void> _cleanup() async {
-    await _subscription?.cancel();
-    _subscription = null;
-    await _socket?.close();
-    _socket = null;
-    if (!_eventController.isClosed) {
-      await _eventController.close();
-    }
-  }
+  void send(ClientAction action);
 
   /// Disconnect from the host.
-  Future<void> close() async {
-    await _cleanup();
-  }
+  Future<void> close();
+
+  /// Factory constructor — returns the platform-appropriate implementation.
+  factory ClientTransport() => createClientTransport();
 }
