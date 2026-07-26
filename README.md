@@ -1,6 +1,6 @@
 # Taiwanese Mahjong (台灣麻將)
 
-A Flutter game for Android + iOS, playable against bots and/or with other humans over LAN. Built on a pure Dart rules engine with no Flutter/IO/network deps.
+A Flutter game for Android + iOS + web, playable against bots and/or with other humans over LAN. Built on a pure Dart rules engine with no Flutter/IO/network deps. (Web is scaffolded — Local mode works in a browser; Host/Client modes compile but are not functional yet; see [`context/web_support_plan.md`](./context/web_support_plan.md).)
 
 ## Status
 

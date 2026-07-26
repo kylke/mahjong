@@ -110,7 +110,7 @@ networking).
 
 ---
 
-## Step 2: Scaffold the web platform
+## Step 2: Scaffold the web platform  ✅ Done (2026-07-26)
 
 **Goal:** Add `web/` directory and platform config so `flutter build web`
 can run.
@@ -141,6 +141,14 @@ step 3.
 Temporarily comment out the Host and Client mode buttons in
 `mode_selection_view.dart` so only "Play vs Bots" is available. Or use
 conditional imports (step 3) immediately.
+
+**Done (2026-07-26):** `flutter create --platforms web .` ran
+successfully. `flutter build web` succeeds for all three modes — the
+`dart:io` stub library exists on web so `host_game_controller.dart` and
+`client_game_controller.dart` compile (their classes throw
+`UnsupportedError` at runtime). Local mode works end-to-end in a
+browser; Host/Client are not reachable yet (the `kIsWeb` guard in step 5
+will hide Host mode). No code changes were needed for the scaffold.
 
 ---
 
