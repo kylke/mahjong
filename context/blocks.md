@@ -585,6 +585,26 @@ Widget tests (pump game screen, assert tile labels render, button taps produce a
 
 ### Implementation order
 
+The build was split into two phases:
+
+| Phase | Steps | Tooling | Flutter SDK needed? |
+|---|---|---|---|
+| **A** — Pure Dart controller layer | 1–5 | `dart` / `dart test` | No |
+| **B** — Flutter scaffolding + UI | 6–9 | `flutter` / `flutter test` | Yes |
+
+Phase A was done first so the controller layer could be tested with `dart test`
+and integrated into `./tool/check.sh` without a Flutter SDK. Phase B added
+`flutter create` scaffolding + UI widgets.
+
+**CLI as template:** each controller mirrors a CLI session, replacing
+stdin/stdout I/O with `Stream<GameState>` + `submitAction`:
+
+| Controller | CLI mirror | Key file |
+|---|---|---|
+| `LocalGameController` | local mode (`dart run ... [seed]`) | `mahjong_cli/bin/mahjong_cli.dart` (local branch) |
+| `ClientGameController` | `CliClientSession` | `mahjong_cli/lib/cli_client_session.dart` |
+| `HostGameController` | `CliHostSession` | `mahjong_cli/lib/cli_host_session.dart` |
+
 1. `game_controller.dart` — abstract class + `GameState` + `GamePhase`
 2. `local_game_controller.dart` + test — simplest, no networking
 3. `client_game_controller.dart` + test — mirrors `CliClientSession`

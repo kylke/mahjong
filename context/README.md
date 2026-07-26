@@ -29,7 +29,7 @@ A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and
 - **Conventions**: [`conventions.md`](./conventions.md) — naming, RNG/determinism, action vocabulary, code style.
 - **Decisions log**: [`decisions.md`](./decisions.md) — locked choices + open questions.
 - **Review findings not applied**: [`review_not_applied.md`](./review_not_applied.md) — code review findings deliberately not fixed, with reasons.
-- **App skeleton plan**: [`app_skeleton_plan.md`](./app_skeleton_plan.md) — step-by-step execution plan for the Flutter app skeleton (companion to the spec in `blocks.md`).
+- **App skeleton plan**: [`app_skeleton_plan.md`](./app_skeleton_plan.md) — historical record of the Flutter app skeleton build (commit hashes per step + post-skeleton changes; companion to the spec in `blocks.md`).
 - **Visual spec**: [`view.md`](./view.md) — visual layout, information density, and interaction patterns for the game screen (4-quadrant table layout, landscape, text labels v1 with image-ready dimensions).
 
 ## Non-goals (v1)
@@ -63,4 +63,4 @@ for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 
 ## Current status
 
-Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 are done (rules engine, game session, bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode — 195 tests passing). Disconnect handling is done (client→bot substitution, host→friendly message). The Flutter app skeleton is done — `apps/mahjong_app/` all 9 steps complete, spec in [`blocks.md`](./blocks.md) ("Flutter app skeleton" section), execution plan in [`app_skeleton_plan.md`](./app_skeleton_plan.md). See [`decisions.md`](./decisions.md) § "Current status" for details.
+Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 are done (rules engine, game session, bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode — 195 tests passing). Disconnect handling is done (client→bot substitution, host→friendly message). The Flutter app skeleton is done — `apps/mahjong_app/` all 9 steps complete, spec in [`blocks.md`](./blocks.md) ("Flutter app skeleton" section), build history in [`app_skeleton_plan.md`](./app_skeleton_plan.md). See [`decisions.md`](./decisions.md) § "Current status" for details.

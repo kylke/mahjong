@@ -7,7 +7,7 @@ Read these files **in this order** before writing any code:
 1. **`context/README.md`** — Project overview and locked decisions
 2. **`context/mahjong_rules.md`** — Canonical game rules (bilingual EN + 繁中). If code and rules disagree, rules win.
 3. **`context/architecture.md`** — Layered design, package layout, dependency graph, the `Player` seam
-4. **`context/blocks.md`** — Specs for each block. Blocks 1-9 are **done**. The Flutter app skeleton is unimplemented.
+4. **`context/blocks.md`** — Specs for each block. Blocks 1-9 are **done**. The Flutter app skeleton is **done** (spec in the "Flutter app skeleton" section).
 5. **`context/conventions.md`** — Naming, action vocabulary, RNG/determinism, package boundaries, code style
 6. **`context/testing.md`** — Test strategy, golden replay, test inventory, CI commands
 7. **`context/decisions.md`** — Locked decisions, open questions, deferred items, change log
@@ -19,7 +19,7 @@ Read these files **in this order** before writing any code:
 
 **Done:** Flutter app skeleton — `apps/mahjong_app/` (all 9 steps complete: `GameController` seam + 3 controllers + Flutter scaffolding + mode selection screen + full game screen widgets + result screen).
 
-The `apps/mahjong_app/` package is a Flutter app (Android + iOS) with the complete pure-Dart `GameController` layer (Phase A) and Flutter UI (Phase B — both done). Its full spec is in `blocks.md` ("Flutter app skeleton" section), and the step-by-step execution plan is in `context/app_skeleton_plan.md` — **read that plan before starting work on the app skeleton**. It breaks the spec into 9 ordered steps (Phase A: pure-Dart controller layer with `dart test` — done; Phase B: Flutter scaffolding + UI — done) with per-step commit messages, tests, and verification commands. The architecture uses a `GameController` abstract seam (pure Dart, no Flutter import) with 3 implementations: `LocalGameController` (vs bots), `HostGameController` (host networked), `ClientGameController` (join remote). The UI is a thin Flutter shell rendering `GameState` from a stream + calling `submitAction` on button taps. Minimal text-based rendering first (no tile assets, no animations). Multi-platform: Android + iOS.
+The `apps/mahjong_app/` package is a Flutter app (Android + iOS) with the complete pure-Dart `GameController` layer (Phase A) and Flutter UI (Phase B — both done). Its full spec is in `blocks.md` ("Flutter app skeleton" section). The step-by-step execution history (commit hashes per step, post-skeleton changes) is in `context/app_skeleton_plan.md`. The architecture uses a `GameController` abstract seam (pure Dart, no Flutter import) with 3 implementations: `LocalGameController` (vs bots), `HostGameController` (host networked), `ClientGameController` (join remote). The UI is a thin Flutter shell rendering `GameState` from a stream + calling `submitAction` on button taps. Minimal text-based rendering first (no tile assets, no animations). Multi-platform: Android + iOS.
 
 ## Setup
 
