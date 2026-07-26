@@ -77,6 +77,7 @@ Future<void> _runLocal(List<String> args) async {
 
   stdout.writeln(
       'Next dealer: ${result.nextDealer}, 連莊: ${result.nextLianZhuangTai}');
+  stdout.writeln(formatResultMachineReadable(result));
 }
 
 Future<void> _runHost(List<String> args) async {

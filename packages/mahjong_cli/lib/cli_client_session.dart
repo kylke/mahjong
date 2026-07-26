@@ -92,5 +92,6 @@ class CliClientSession {
     }
     stdout.writeln(
         'Next dealer: ${result.nextDealer}, 連莊: ${result.nextLianZhuangTai}');
+    stdout.writeln(formatResultMachineReadable(result));
   }
 }

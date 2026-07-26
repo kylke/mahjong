@@ -8,6 +8,7 @@ import 'package:mahjong_engine/hu.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
+import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
 import 'package:mahjong_cli/cli_view.dart';
 
@@ -141,6 +142,32 @@ void printEvent(GameEvent event, Seat mySeat, IOSink stdout) {
 }
 
 // ---- Private helpers -------------------------------------------------------
+
+/// Formats [result] as a single machine-readable line for test harnesses.
+///
+/// Emitted after the human-readable result block by all CLI modes (local,
+/// client, host). Format:
+///
+///     RESULT winner=east winType=selfDraw tai=3 payments=east:+12,south:-4,west:-4,north:-4 nextDealer=east lianZhuang=1
+///
+/// For 流局 (draw): `winner=none winType=draw tai=0` with zero payments.
+String formatResultMachineReadable(HandResult result) {
+  final winner = result.winner?.name ?? 'none';
+  final tai = result.scoreResult?.totalTai ?? 0;
+  final payments = result.scoreResult?.payments ??
+      {for (final s in Seat.values) s: 0};
+  final paymentsStr = Seat.values
+      .map((s) {
+        final p = payments[s] ?? 0;
+        final sign = p >= 0 ? '+' : '';
+        return '${s.name}:$sign$p';
+      })
+      .join(',');
+  return 'RESULT winner=$winner winType=${result.winType.name} '
+      'tai=$tai payments=$paymentsStr '
+      'nextDealer=${result.nextDealer.name} '
+      'lianZhuang=${result.nextLianZhuangTai}';
+}
 
 Future<Action> _readClaimAction(
   View view,

@@ -110,11 +110,12 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 | 7 Net | (mDNS tests removed — see decisions.md 2026-07-23) | — |
 | 8 CLI | promptAction unit + loopback CliClientSession | client mode IO + real TCP connection to HostedGame |
 | 9 CLI | 1-human host subprocess + 2-human host+client loopback | full networked CLI: host + client subprocesses over TCP |
+| — CLI | subprocess smoke (local + host/client) | deeper CLI subprocess coverage: full input vocabulary (discard + claim window), result-line invariants (winType/tai/payments), determinism across re-runs, host/client result agreement |
 | Fuzz | 100 hands, varied seeds/dealer/連莊 | tile conservation, non-duplication, wall accounting, determinism across edge cases goldens miss |
 
 ## Test inventory
 
-Current test files and what they cover (183 tests total):
+Current test files and what they cover (195 tests total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -148,13 +149,16 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
 | `test/fuzz/fuzz_legal_moves_test.dart` | fuzz | 2 | 100 hands with varied seeds/dealer/連莊: tile conservation (144), per-tile non-duplication, wall accounting, concealed-count ≥ 0, payments sum to 0, tai ≤ 10, move cap; plus 20-seed determinism check. Uses `InstrumentedBot` + `EventLog` (in `test/helpers/instrumented_bot.dart`) to reconstruct full state from Views + broadcast events |
 
-### `mahjong_cli` (15 tests)
+### `mahjong_cli` (27 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/cli_piped_test.dart` | e2e | 2 | Spawns the CLI binary, pipes scripted stdin (seed 42 + 99), asserts process exits 0 and stdout contains "Game Over" |
 | `test/e2e/cli_io_test.dart` | unit | 9 | Block 8 — promptAction with piped stdin (discard, pass, pung, chow, hu), printEvent output for HandStarted/Discarded/Discarded-suppressed/HandEnded |
 | `test/e2e/cli_client_test.dart` | e2e | 2 | Block 8 — loopback CliClientSession connected to HostedGame with 1 remote + 3 bots, auto-discard stdin, game completes with "Game Over"; disconnect handling — host disconnect → friendly message, no throw |
 | `test/e2e/cli_host_test.dart` | e2e | 2 | Block 9 — 1-human host subprocess (passes); 2-human host+client loopback subprocess (passes) |
+| `test/e2e/cli_smoke_test.dart` | e2e | 11 | Deterministic CLI subprocess smoke (local mode): 5 seeds (42, 100, 999, 7, 13) × {completes with valid result, deterministic across runs} + 1 vocabulary-coverage. Spawns the real binary via `helpers/cli_driver.dart`, drives it through the full input vocabulary (discard + claim window: hu/pung/kong/chow/skip — `h`/`k` not guaranteed as they need rare states; covered by engine/session fuzz), asserts exit 0, empty stderr, valid winType, tai ≤ 10, payments sum to 0, identical results across re-runs |
+| `test/e2e/cli_host_smoke_test.dart` | e2e | 1 | Networked CLI subprocess smoke: spawns host (`host --humans 2 --seed 42 --port 0`) + 1 client (`join --host 127.0.0.1 --port <parsed>`) over loopback, drives both in parallel, asserts both pass standard invariants AND host/client results match (host authoritative) |
+| `test/helpers/cli_driver.dart` | helper | — | Subprocess driver: `spawnCli`/`driveCliToCompletion`/`pickInput`/`parseResultLine`/`assertResultInvariants`/`CliProcess`/`CliResult`/`PromptKind`. Spawns real binary, detects prompts via `> ` marker (no trailing newline), picks deterministic legal inputs (hu > kong > discard on own turn; hu > pung > kong > chow > skip on claim), parses machine-readable RESULT line. Uses a custom UTF-8 chunk decoder for multi-byte chars split across stream chunks |
 
 ### `mahjong_net` (14 tests)
 | File | Type | Tests | What it covers |

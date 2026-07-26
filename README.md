@@ -15,13 +15,14 @@ A Flutter game for Android + iOS, playable against bots and/or with other humans
 | 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind) | Done — 0 tests (mDNS removed) |
 | 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 10 tests |
 | 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 2 tests |
+| — | `mahjong_cli` | Deterministic CLI subprocess smoke tests (local + host/client, full input vocabulary, determinism, result invariants) | Done — 12 tests |
 | — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — 5 tests |
 | — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — 5 tests |
 | — | `mahjong_host` | Disconnect handling (bot substitution) | Done — 3 tests |
 | — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — 1 test |
 | — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, plan in `context/app_skeleton_plan.md`) | Done — all 9 steps complete |
 
-**183 tests passing**, `dart analyze` clean across all packages.
+**195 tests passing**, `dart analyze` clean across all packages.
 
 ## Quick start
 
