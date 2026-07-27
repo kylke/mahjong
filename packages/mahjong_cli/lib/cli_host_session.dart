@@ -39,17 +39,24 @@ class CliHostSession {
     final botCount = 4 - humanCount;
 
     final host = HostServer();
-    await host.start(port: port ?? 0, address: io.InternetAddress.anyIPv4);
+    await host.start(
+      port: port ?? 0,
+      wsPort: 0,
+      address: io.InternetAddress.anyIPv4,
+    );
 
     stdout.writeln('=== Taiwanese Mahjong CLI — Host Mode ===');
     stdout.writeln('You are East (莊家).');
     stdout.writeln('Humans: $humanCount (1 host + $remoteCount remote), '
         'Bots: $botCount');
-    stdout.writeln('Host port: ${host.port}');
+    stdout.writeln('Host port: ${host.port} (TCP)');
+    stdout.writeln('WebSocket port: ${host.wsPort} (browser clients)');
     if (remoteCount > 0) {
-      stdout.writeln('Share your IP + port ${host.port} with players to connect:');
-      stdout.writeln('  dart run bin/mahjong_cli.dart join --host <your-IP> '
-          '--port ${host.port}');
+      stdout.writeln('Share your IP + port with players to connect:');
+      stdout.writeln('  CLI/mobile: dart run bin/mahjong_cli.dart join '
+          '--host <your-IP> --port ${host.port}');
+      stdout.writeln('  Browser: open the web app and join with '
+          '<your-IP> port ${host.wsPort}');
     }
 
     try {

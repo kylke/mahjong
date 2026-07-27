@@ -62,6 +62,7 @@ dart run bin/mahjong_cli.dart join --host 192.168.1.50 --port 54321
 
 # Networked host mode (Block 9, implemented):
 dart run bin/mahjong_cli.dart host --humans 2 [--seed 42] [--port 0]
+# Prints TCP port (CLI/mobile) + WebSocket port (browser clients)
 ```
 
 Local mode: you are East (莊家/dealer), playing against 3 heuristic bots. Type a number to discard that tile, `h` for hu, `k` for kong (own turn only), `p` for pung, `g` for kong (claim window), `c0`/`c1`/etc for chow (indexed by available meld), `s` to skip a claim.
