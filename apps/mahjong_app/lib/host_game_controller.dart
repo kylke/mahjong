@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io' as io;
 
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/hosted_game.dart';
+import 'package:mahjong_net/host_connection.dart';
 import 'package:mahjong_net/host_server.dart';
 import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/hand_result.dart';
@@ -53,7 +53,7 @@ class HostGameController extends GameController {
   Completer<Action>? _pendingAction;
 
   HostServer? _host;
-  StreamSubscription<io.Socket>? _connectionSub;
+  StreamSubscription<HostConnection>? _connectionSub;
   int _connectedCount = 0;
 
   bool _disposed = false;
@@ -102,34 +102,34 @@ class HostGameController extends GameController {
     _host = HostServer();
     await _host!.start(
       port: _port ?? 0,
-      address: io.InternetAddress.anyIPv4,
+      wsPort: _port ?? 0,
     );
 
     _pushStatus('Hosting on port ${_host!.port} — '
         'share your IP + port with players to connect');
 
-    final remoteSeats = <Seat, io.Socket>{};
+    final remoteSeats = <Seat, HostConnection>{};
     if (remoteCount > 0) {
       final seats = [Seat.south, Seat.west, Seat.north].take(remoteCount);
       final completer = Completer<void>();
 
-      _connectionSub = _host!.onConnection.listen((socket) {
+      _connectionSub = _host!.onConnection.listen((connection) {
         if (_disposed) {
-          socket.destroy();
+          connection.close();
           return;
         }
         if (_connectedCount >= remoteCount) {
-          socket.destroy();
+          connection.close();
           return;
         }
         final host = _host;
         if (host == null) {
-          socket.destroy();
+          connection.close();
           return;
         }
         final seat = seats.elementAt(_connectedCount);
-        host.assignSeat(seat, socket);
-        remoteSeats[seat] = socket;
+        host.assignSeat(seat, connection);
+        remoteSeats[seat] = connection;
         _connectedCount++;
         _pushStatus('${seat.name} connected '
             '($_connectedCount/$remoteCount)');

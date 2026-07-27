@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_net/client_transport.dart';
+import 'package:mahjong_net/host_connection.dart';
 import 'package:mahjong_net/host_server.dart';
 import 'package:mahjong_net/protocol.dart';
 import 'package:test/test.dart';
@@ -79,7 +80,7 @@ void main() {
       await host.close();
     });
 
-    test('onDisconnect fires on socket error', () async {
+    test('onDisconnect fires on socket close', () async {
       final host = HostServer();
       await host.start(port: 0, address: InternetAddress.loopbackIPv4);
 
@@ -91,7 +92,7 @@ void main() {
 
       final disconnected = host.onDisconnect.first;
 
-      socket.destroy();
+      socket.close();
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       final seat = await disconnected.timeout(

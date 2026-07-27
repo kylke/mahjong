@@ -3,6 +3,7 @@ import 'dart:io' as io;
 
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/hosted_game.dart';
+import 'package:mahjong_net/host_connection.dart';
 import 'package:mahjong_net/host_server.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_cli/cli_io.dart';
@@ -52,7 +53,7 @@ class CliHostSession {
     }
 
     try {
-      final remoteSeats = <Seat, io.Socket>{};
+      final remoteSeats = <Seat, HostConnection>{};
       if (remoteCount > 0) {
         stdout.writeln('Waiting for $remoteCount remote player(s) to '
             'connect...');
@@ -60,18 +61,16 @@ class CliHostSession {
         final completer = Completer<void>();
         var connected = 0;
 
-        late StreamSubscription<io.Socket> sub;
-        sub = host.onConnection.listen((socket) {
+        late StreamSubscription<HostConnection> sub;
+        sub = host.onConnection.listen((connection) {
           if (connected >= remoteCount) {
-            socket.destroy();
+            connection.close();
             return;
           }
           final seat = seats.elementAt(connected);
-          host.assignSeat(seat, socket);
-          remoteSeats[seat] = socket;
-          final remoteAddr = socket.remoteAddress;
-          stdout.writeln('  ${seat.name} connected from '
-              '${remoteAddr.address}:${socket.remotePort}');
+          host.assignSeat(seat, connection);
+          remoteSeats[seat] = connection;
+          stdout.writeln('  ${seat.name} connected');
           connected++;
           if (connected >= remoteCount && !completer.isCompleted) {
             completer.complete();

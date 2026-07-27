@@ -7,6 +7,7 @@ import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/hosted_game.dart';
 import 'package:mahjong_net/client_transport.dart';
+import 'package:mahjong_net/host_connection.dart';
 import 'package:mahjong_net/host_server.dart';
 import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_session/hand_result.dart';
@@ -152,7 +153,7 @@ class _LoopbackHarness {
   final ClientTransport client;
   final List<ServerEvent> receivedEvents = [];
   late final StreamSubscription<ServerEvent> subscription;
-  late final StreamSubscription<Socket> _connSub;
+  late final StreamSubscription<HostConnection> _connSub;
 
   _LoopbackHarness._(this.host, this.client);
 
@@ -160,7 +161,7 @@ class _LoopbackHarness {
     final host = HostServer();
     await host.start(port: 0, address: InternetAddress.loopbackIPv4);
 
-    final sockets = <Socket>[];
+    final sockets = <HostConnection>[];
     final connSub = host.onConnection.listen(sockets.add);
     final client = ClientTransport();
     await client.connect('127.0.0.1', host.port);

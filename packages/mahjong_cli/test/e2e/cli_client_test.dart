@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_net/client_transport.dart';
+import 'package:mahjong_net/host_connection.dart';
 import 'package:mahjong_net/host_server.dart';
 import 'package:mahjong_host/hosted_game.dart';
 import 'package:mahjong_cli/cli_client_session.dart';

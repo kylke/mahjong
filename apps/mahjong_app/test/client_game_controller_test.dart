@@ -108,7 +108,11 @@ void main() {
 
       final startFuture = controller.start();
 
-      await host.close();
+      // Close the host — this will cause the client's transport stream to
+      // close, which triggers _onDisconnect in the controller. Use
+      // unawaited + catchError to avoid the error from the closing
+      // connection being reported as unhandled before expectLater runs.
+      unawaited(host.close().catchError((_) {}));
 
       await expectLater(
         startFuture,

@@ -164,7 +164,7 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
-| `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` on socket close, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` on socket error, `onDisconnect` fires once per connection |
+| `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` emits seat when client socket closes, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` fires on socket close (renamed from "socket error" in step 4 — `destroy()` is no longer available on `HostConnection`, `close()` is the equivalent), `onDisconnect` fires only once per connection |
 
 ### `mahjong_host` (16 tests)
 | File | Type | Tests | What it covers |

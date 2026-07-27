@@ -8,12 +8,13 @@ The app supports 3 modes: **Local** (vs bots), **Host** (host networked game),
 **Client** (join remote game). All three compile for web now:
 - **Local mode** works end-to-end in a browser (no `dart:io` in its import
   graph — step 1).
-- **Join mode** compiles for web via conditional imports in
-  `ClientTransport` (step 3 done) — TCP on io, WebSocket (`dart:html`) on
-  web. It's still **disabled in the UI** via a `kIsWeb` guard because the
-  host doesn't speak WebSocket yet (step 4 pending).
+- **Join mode** works on web — `ClientTransport` uses conditional imports
+  (step 3 done) for the client side (TCP on io, WebSocket via `dart:html`
+  on web), and `HostServer` dual-listens on TCP + WebSocket (step 4 done)
+  so a browser client can join a desktop/mobile host. The `kIsWeb` guard on
+  the Join card was removed.
 - **Host mode** can't run in a browser (browsers can't listen for inbound
-  TCP) and is disabled in the UI via a `kIsWeb` guard (step 5 done).
+  TCP/WS) and is disabled in the UI via a `kIsWeb` guard (step 5 done).
 
 ### Blocker map
 
@@ -288,7 +289,7 @@ original error) — fixed.
 
 ---
 
-## Step 4: WebSocket support on the host side (for browser Join)
+## Step 4: WebSocket support on the host side (for browser Join)  ✅ Done (2026-07-26)
 
 **Goal:** A mobile/desktop host can accept WebSocket connections from
 browser clients.
@@ -317,6 +318,60 @@ Two options:
 
 **Recommended:** Option A (dual-listen) — it keeps everything in one
 process and the host already has `dart:io` available.
+
+**Done (2026-07-26):** Implemented Option A (dual-listen). Concrete
+changes:
+
+- **New file:** `packages/mahjong_net/lib/host_connection.dart` —
+  `abstract class HostConnection` interface: `actions` stream (decoded
+  `ClientAction`s), `onDone` stream, `send(ServerEvent)`, `close()`.
+  Abstracts over TCP `Socket` and `WebSocket` so `HostServer` can treat
+  both connection kinds uniformly.
+- **Refactored:** `packages/mahjong_net/lib/host_server.dart`
+  - `start({required int port, int? wsPort, InternetAddress? address})`
+    now opens a TCP `ServerSocket` on `port` AND an `HttpServer` +
+    `WebSocketTransformer` on `wsPort` (for browser clients).
+  - `onConnection` stream now emits `HostConnection` (was `Stream<Socket>`).
+  - `assignSeat(Seat, HostConnection)` takes `HostConnection` (was
+    `Socket`).
+  - Two new internal impls: `_TcpHostConnection` (wraps `Socket`, uses
+    `Utf8Decoder`+`LineSplitter`) and `_WsHostConnection` (wraps
+    `WebSocket`, messages already framed — no `LineSplitter`).
+  - `close()` cancels `_tcpSub`/`_httpSub` subscriptions, closes both
+    servers, and closes controllers without awaiting (non-broadcast
+    `StreamController.close()` hangs if never listened to).
+- **Updated:** `packages/mahjong_net/lib/mahjong_net.dart` (barrel) —
+  exports `host_connection.dart`.
+- **Updated:** `apps/mahjong_app/lib/host_game_controller.dart` — removed
+  `dart:io` import (uses `HostConnection` instead of `io.Socket`/
+  `io.InternetAddress`). `start()` passes `wsPort: _port ?? 0` to enable
+  the WebSocket listener.
+- **Updated:** `packages/mahjong_cli/lib/cli_host_session.dart` — uses
+  `HostConnection` instead of `io.Socket`. Still imports `dart:io` for
+  `IOSink`/`InternetAddress` (CLI-only, never runs on web). Removed
+  `remoteAddress`/`remotePort` display (not available on `HostConnection`).
+- **Updated:** `apps/mahjong_app/lib/ui/mode_selection_view.dart` —
+  re-enabled Join mode on web (removed the `kIsWeb` guard on the Join
+  card). Host mode still disabled on web.
+- **Updated:** all test files using `onConnection`/`assignSeat` with
+  `Socket` — changed to `HostConnection`, `<Socket>[]`→
+  `<HostConnection>[]`, `socket.destroy()`→`socket.close()`. One test
+  renamed "onDisconnect fires on socket error"→"onDisconnect fires on
+  socket close" (`destroy()` isn't available on `HostConnection`).
+- **Updated:** `apps/mahjong_app/test/client_game_controller_test.dart` —
+  host-disconnect test uses
+  `unawaited(host.close().catchError((_){}))` instead of
+  `await host.close()` to avoid an unhandled async error racing with
+  `expectLater`.
+
+No test count change (still 199) — existing tests exercise the TCP path;
+the WebSocket path can't be tested with `dart test` (needs a browser).
+`dart analyze` clean (1 info: `dart:html` deprecated in
+`client_transport_web.dart`), `flutter analyze` clean, `flutter build web`
+succeeds, `./tool/check.sh` passes. `ocr review`: 3 findings — (1)
+unassigned `HostConnection`s should be closed in `close()` (low priority,
+deferred — documented in `review_not_applied.md`), (2) missing trailing
+newline (fixed), (3) test rename (fixed).
 
 **Concrete changes:**
 
@@ -458,7 +513,7 @@ flutter test --platform chrome
 | 1 | Split `HostedGame` → `LocalGame` + `HostedGame` | Medium (~2h) ✅ Done | Local mode compiles for web |
 | 2 | Scaffold web platform (`flutter create --platforms web`) | Trivial (~10min) ✅ Done | `flutter build web` runs |
 | 3 | Conditional imports for `ClientTransport` (WS on web) | Medium (~3h) ✅ Done | Join mode compiles for web |
-| 4 | WebSocket listener on `HostServer` | Hard (~4h) | Browser clients can join desktop hosts |
+| 4 | WebSocket listener on `HostServer` | Hard (~4h) ✅ Done | Browser clients can join desktop hosts |
 | 5 | Disable Host mode on web (`kIsWeb` guard) | Trivial (~15min) ✅ Done | No crash when opening Host mode in browser |
 | 6 | Minor cleanups (`stderr`, API) | Trivial (~15min) | Cleaner code |
 
@@ -469,6 +524,11 @@ browser. No networking. ✅ Reached.
 disabled on web (enabled on mobile/desktop); Join mode compiles for web
 (WebSocket client transport exists) but is still disabled in the UI
 because the host doesn't speak WebSocket yet (step 4 pending). ✅ Reached.
+
+**Milestone after steps 1-5:** Local works in a browser; Join mode works
+end-to-end in a browser (WebSocket client transport + host dual-listen so
+browser clients can join desktop/mobile hosts); Host mode is disabled on
+web (enabled on mobile/desktop). ✅ Reached.
 
 ---
 

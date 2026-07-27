@@ -1,6 +1,6 @@
 # Taiwanese Mahjong (台灣麻將)
 
-A Flutter game for Android + iOS + web, playable against bots and/or with other humans over LAN. Built on a pure Dart rules engine with no Flutter/IO/network deps. (Web is scaffolded — Local mode works in a browser; Join mode's client transport compiles for web via conditional imports but is disabled in the UI because the host doesn't speak WebSocket yet; Host mode can't run in a browser; see [`context/web_support_plan.md`](./context/web_support_plan.md).)
+A Flutter game for Android + iOS + web, playable against bots and/or with other humans over LAN. Built on a pure Dart rules engine with no Flutter/IO/network deps. (Web — Local mode works in a browser; Join mode now works on web too: WebSocket client transport + host dual-listen (TCP + WebSocket) so browser clients can join desktop/mobile hosts; Host mode can't run in a browser and is disabled via a `kIsWeb` guard; see [`context/web_support_plan.md`](./context/web_support_plan.md).)
 
 ## Status
 

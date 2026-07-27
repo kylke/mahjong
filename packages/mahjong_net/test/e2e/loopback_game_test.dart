@@ -8,6 +8,7 @@ import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_net/client_transport.dart';
+import 'package:mahjong_net/host_connection.dart';
 import 'package:mahjong_net/host_server.dart';
 import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_session/events.dart';
@@ -162,7 +163,7 @@ void main() {
       final host = HostServer();
       await host.start(port: 0, address: InternetAddress.loopbackIPv4);
 
-      final sockets = <Socket>[];
+      final sockets = <HostConnection>[];
       host.onConnection.listen(sockets.add);
 
       final transports = <Seat, ClientTransport>{};

@@ -130,11 +130,23 @@ clients. TCP on LAN.
   `GameEventMessage(GameEvent)`, `ResultEvent(HandResult)`,
   `RejectedEvent(String)`.
 - **`ClientAction`** (client → host): sealed class — `ActionMessage(Action)`.
-- **`HostServer`**: TCP server with per-seat connection management.
-  `sendTo(seat, event)` / `broadcast(event)` for outbound;
-  `actionFor(seat) → Future<ClientAction>` (buffered completer) for
-  inbound. `onConnection` stream for accepting new clients.
-  `onDisconnect` stream + `removeSeat(seat)` for disconnect handling.
+- **`HostServer`**: dual-listen TCP + WebSocket server with per-seat
+  connection management. `start({required int port, int? wsPort,
+  InternetAddress? address})` opens a `ServerSocket` on `port` (TCP, for
+  CLI/mobile clients) and an `HttpServer` + `WebSocketTransformer` on
+  `wsPort` (WebSocket, for browser clients) — both behind a common
+  `HostConnection` abstraction (see below). `sendTo(seat, event)` /
+  `broadcast(event)` for outbound; `actionFor(seat) → Future<ClientAction>`
+  (buffered completer) for inbound. `onConnection` stream emits
+  `HostConnection` (not `Socket`) for accepting new clients — works for
+  both TCP and WebSocket connections. `onDisconnect` stream +
+  `removeSeat(seat)` for disconnect handling.
+- **`HostConnection`**: abstract interface (`actions` stream, `onDone`
+  stream, `send(ServerEvent)`, `close()`) abstracting over TCP `Socket`
+  and `WebSocket`. Two internal impls: `_TcpHostConnection` (wraps
+  `Socket`, `Utf8Decoder`+`LineSplitter`) and `_WsHostConnection` (wraps
+  `WebSocket`, messages already framed). Step 4 of the web plan (done
+  2026-07-26) — enables browser Join mode.
 - **`ClientTransport`**: abstract class with a factory constructor that
   dispatches via conditional imports — `TcpClientTransport` (TCP `Socket`,
   `dart:io`) on mobile/desktop/CLI, `WebSocketClientTransport`
@@ -152,9 +164,11 @@ clients. TCP on LAN.
 now uses conditional imports (step 3 of the web plan done, 2026-07-26):
 TCP on io, WebSocket (`dart:html`) on web. `dart:html` is deprecated —
 migration to `package:web` is an open question (see
-[`web_support_plan.md`](./web_support_plan.md)). `HostServer` still uses
-raw TCP only; step 4 (WebSocket listener on `HostServer`) is pending —
-that's why Join mode is still disabled in the UI on web.
+[`web_support_plan.md`](./web_support_plan.md)). `HostServer` now
+dual-listens on TCP + WebSocket (step 4 done, 2026-07-26) via the
+`HostConnection` abstraction — browser clients can join desktop/mobile
+hosts. Join mode is now **enabled in the UI on web** (the `kIsWeb` guard
+on the Join card was removed); Host mode remains disabled on web.
 
 ---
 
@@ -333,14 +347,15 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 - No platform-specific Dart code — `dart:io` is cross-platform
 - Web: platform scaffolded (`web/` dir via `flutter create --platforms web`);
   Local mode (Play vs Bots) works in a browser (`LocalGameController` has no
-  `dart:io` import). Join mode now compiles for web via conditional imports
-  in `ClientTransport` (step 3 done) but is **still disabled in the UI via
-  a `kIsWeb` guard** in `mode_selection_view.dart` because the host doesn't
-  speak WebSocket yet (step 4 pending) — the Join card shows a "requires a
-  WebSocket-capable host (pending)" note with disabled inputs. Host Game
-  shows a "use the mobile or desktop app" message on web. See
+  `dart:io` import). Join mode now works on web — `ClientTransport` uses
+  conditional imports (step 3 done) for the client side, and `HostServer`
+  dual-listens on TCP + WebSocket (step 4 done, 2026-07-26) so a browser
+  client can join a desktop/mobile host. The `kIsWeb` guard on the Join
+  card was removed. Host Game shows a "use the mobile or desktop app"
+  message on web (browsers can't listen for inbound TCP/WS — Host mode
+  disabled via `kIsWeb` guard). See
   [`web_support_plan.md`](./web_support_plan.md) for remaining steps
-  (step 4: WebSocket listener on `HostServer`).
+  (step 6: minor cleanups).
 
 ### Out of scope for the skeleton
 - Tile image assets (text labels only)

@@ -96,23 +96,12 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
               title: 'Join Game',
               icon: Icons.wifi_find,
               children: [
-                if (kIsWeb)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      'Join mode requires a WebSocket-capable host. '
-                      'The host must run a version with WebSocket support '
-                      '(pending).',
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                  ),
                 TextField(
                   controller: _hostController,
                   decoration: const InputDecoration(
                     labelText: 'Host IP',
                     border: OutlineInputBorder(),
                   ),
-                  enabled: !kIsWeb,
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -122,11 +111,10 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
                     border: OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.number,
-                  enabled: !kIsWeb,
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: kIsWeb ? null : _startClient,
+                  onPressed: _startClient,
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Join'),
                 ),

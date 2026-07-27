@@ -270,3 +270,17 @@ the `ocr` workflow and are grouped thematically.
   and `client_game_controller.dart` files themselves still import
   `dart:io` directly (via `mahjong_net`/`mahjong_host`) — that's fine,
   the conditional import is at the `mahjong_net` boundary.
+
+### 2026-07-26 — pre-commit (web support step 4: HostServer WebSocket listener)
+
+- **`host_server.dart` — unassigned `HostConnection`s not closed in
+  `close()`**: When `HostServer.close()` runs, connections that connected
+  but were never assigned a seat (e.g. a fourth client connecting after
+  all seats are filled) are not explicitly closed. Reason not fixed: low
+  priority — in practice, unassigned connections are rare (the host stops
+  accepting after all seats are filled) and they'll be cleaned up when the
+  underlying `ServerSocket`/`HttpServer` closes. The `close()` method
+  already cancels the `_tcpSub`/`_httpSub` subscriptions and closes both
+  servers, which tears down the underlying listeners. Adding explicit
+  tracking + closure of unassigned connections would add complexity for
+  marginal benefit. Deferred.
