@@ -22,6 +22,7 @@ class HostServer {
   ServerSocket? _serverSocket;
   HttpServer? _httpServer;
   final Map<Seat, _ClientConnection> _connections = {};
+  final List<HostConnection> _unassigned = [];
   final StreamController<Seat> _disconnectController =
       StreamController<Seat>.broadcast();
   final StreamController<HostConnection> _connectionController =
@@ -69,7 +70,9 @@ class HostServer {
       socket.destroy();
       return;
     }
-    _connectionController.add(_TcpHostConnection(socket));
+    final conn = _TcpHostConnection(socket);
+    _unassigned.add(conn);
+    _connectionController.add(conn);
   }
 
   void _onHttpRequest(HttpRequest request) {
@@ -78,7 +81,9 @@ class HostServer {
       return;
     }
     WebSocketTransformer.upgrade(request).then((ws) {
-      _connectionController.add(_WsHostConnection(ws));
+      final conn = _WsHostConnection(ws);
+      _unassigned.add(conn);
+      _connectionController.add(conn);
     }).catchError((_) {
       request.response.statusCode = HttpStatus.badRequest;
       request.response.close();
@@ -87,6 +92,7 @@ class HostServer {
 
   /// Register a connected client to a seat. Call after the client connects.
   void assignSeat(Seat seat, HostConnection connection) {
+    _unassigned.remove(connection);
     _connections[seat]?.close();
     _connections[seat] = _ClientConnection(seat, connection, _disconnectController);
   }
@@ -134,6 +140,11 @@ class HostServer {
       conn.markRemoved();
       conn.close();
     }
+    final unassigned = _unassigned.toList();
+    _unassigned.clear();
+    for (final conn in unassigned) {
+      conn.close();
+    }
     await _tcpSub?.cancel();
     _tcpSub = null;
     await _httpSub?.cancel();
@@ -142,8 +153,8 @@ class HostServer {
     _serverSocket = null;
     await _httpServer?.close();
     _httpServer = null;
-    _connectionController.close();
-    _disconnectController.close();
+    unawaited(_connectionController.close());
+    unawaited(_disconnectController.close());
   }
 }
 
