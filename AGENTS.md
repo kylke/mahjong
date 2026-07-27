@@ -70,6 +70,25 @@ Host mode: you host a game with 1–4 humans (rest filled by bots). Other player
 
 Client mode: connect to a host on your LAN. Requires `--host <IP>` and `--port <P>`.
 
+## Playing the web app
+
+```bash
+cd apps/mahjong_app
+flutter run -d chrome
+```
+
+This launches the app in a browser. Three modes are available:
+- **Play vs Bots**: works on web (no networking).
+- **Join Game**: works on web — connects to a host via WebSocket. The host must be a desktop/mobile app running with WebSocket support (the host's `HostServer` dual-listens on TCP + WebSocket).
+- **Host Game**: disabled on web (browsers can't listen for inbound connections). Use the mobile or desktop app to host.
+
+To build a static web bundle:
+```bash
+cd apps/mahjong_app
+flutter build web
+# Output: build/web/  (serve with any static file server, e.g. `python3 -m http.server -d build/web`)
+```
+
 ## Key conventions
 
 - **Pure engine**: `mahjong_engine` and `mahjong_session` have zero IO/Flutter/network deps. Never import `dart:io`, `dart:html`, or `package:flutter/*` in these packages.

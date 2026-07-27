@@ -47,6 +47,14 @@ dart run bin/mahjong_cli.dart join --host 192.168.1.50 --port 54321
 
 # Host with 4 humans (no bots):
 dart run bin/mahjong_cli.dart host --humans 4
+
+# Play the web app (Local + Join modes work in a browser)
+cd apps/mahjong_app
+flutter run -d chrome
+
+# Or build a static web bundle:
+flutter build web
+# Output: build/web/ — serve with any static file server
 ```
 
 ## Documentation
