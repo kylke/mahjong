@@ -143,8 +143,7 @@ Locked decisions are settled. Open questions need an answer before the relevant 
 
 All 9 steps are **done**. The spec (architecture, design decisions, widgets,
 out-of-scope) lives in [`blocks.md`](./blocks.md) § "Flutter app skeleton".
-Test inventory lives in [`testing.md`](./testing.md). For the plan to add
-**web browser support**, see [`web_support_plan.md`](./web_support_plan.md).
+Test inventory lives in [`testing.md`](./testing.md).
 
 ### Steps
 
@@ -183,3 +182,61 @@ controller tests), `./tool/check.sh` green across all 7 packages.
 | 2026-07-23 | `6d23469` | `view.md` visual spec written |
 | 2026-07-23 | `ecdf58e` | mDNS removed (Android/iOS permissions cleaned up) |
 | 2026-07-24 | `470f479` | Center tile stale-discard fix (`_deriveLastDiscard` from events) |
+
+## Web browser support build history
+
+All steps are **done**. The app runs in a web browser: Local mode (Play
+vs Bots) works end-to-end; Join mode works (WebSocket client → host
+dual-listen); Host mode is disabled in the UI (`kIsWeb` guard — browsers
+can't be servers). Architecture and design decisions for the web transport
+live in [`blocks.md`](./blocks.md) § Block 4 ("Web support") and
+[`architecture.md`](./architecture.md) § "Build environment notes".
+
+### What browsers can't do
+
+| Capability | `dart:io` API | Browser alternative |
+|---|---|---|
+| Raw TCP client | `Socket.connect()` | WebSocket (`dart:html`) |
+| Raw TCP server | `ServerSocket.bind()` | **None** — browsers can't listen. Relay server needed (deferred). |
+| `stderr` | `stderr.writeln()` | `print()` (kept `stderr` — `HostServer` is io-only) |
+
+### Steps
+
+| Step | Commit | What was done |
+|---|---|---|
+| 1 — Split `HostedGame` | `05b0468` | New `seat_config.dart` (shared `SeatConfig` types, no `dart:io`) + `local_game.dart` (`LocalGame`, no `mahjong_net`). `LocalGameController` uses `LocalGame` — no `dart:io` in its import graph. 4 new tests. |
+| 2 — Scaffold web platform | `ea9b902` | `flutter create --platforms web .` — `web/` directory generated. `flutter build web` succeeds. `.metadata` restored with both `linux` + `web` platforms. |
+| 3 — Conditional imports for `ClientTransport` | `1a43970` | `client_transport.dart` → abstract class + factory with conditional imports. `client_transport_io.dart` (TCP `Socket`). `client_transport_web.dart` (`dart:html` `WebSocket`). `client_transport_stub.dart` (fallback). All consumers unchanged. |
+| 4 — WebSocket listener on `HostServer` | `9e6a123` | New `host_connection.dart` (`HostConnection` abstraction). `HostServer` dual-listens (TCP `ServerSocket` + WebSocket `HttpServer`/`WebSocketTransformer` via `wsPort`). `onConnection` emits `HostConnection`. All consumers updated. |
+| 5 — Disable Host mode on web | `30d3230` | `kIsWeb` guard in `mode_selection_view.dart` — Host card shows disabled message; Join card re-enabled (step 4 makes it work). |
+| 6 — Cleanup | `45ed3a3` | Close unassigned `HostConnection`s in `HostServer.close()`. `unawaited()` on `StreamController.close()` calls. |
+
+### Architecture after web support
+
+```
+                          Mobile/Desktop          Web Browser
+                         ─────────────────      ─────────────
+  Play vs Bots (Local)   LocalGameController    LocalGameController
+                         → LocalGame            → LocalGame
+                         (no networking)        (no networking)
+
+  Host Game              HostGameController      [disabled — kIsWeb]
+                         → HostedGame
+                         → HostServer (TCP+WS)
+
+  Join Game              ClientGameController    ClientGameController
+                         → ClientTransport       → ClientTransport
+                           (TCP, dart:io)          (WebSocket, dart:html)
+```
+
+### Open questions
+
+1. **`dart:html` vs `package:web`:** `dart:html` is deprecated (1 info from
+   `dart analyze`). Migration to `package:web` (Wasm-ready) is future work —
+   the conditional-import structure makes it a one-file swap
+   (`client_transport_web.dart`). Needed if Wasm compilation becomes a target.
+
+2. **TLS/WSS:** If the app is served over HTTPS, WebSocket connections must
+   use `wss://` (not `ws://`). The host would need a TLS certificate. For LAN
+   play this is usually fine with `ws://` + HTTP, but browsers on HTTPS pages
+   block mixed content. Consider when deploying.

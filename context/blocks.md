@@ -10,7 +10,7 @@ compose upward; no block depends on a later one. All blocks are **done**.
 > - Test inventory (files, counts, what they cover) → [`testing.md`](./testing.md)
 > - Flutter app widget specs → [`view.md`](./view.md)
 > - App skeleton build history → [`decisions.md`](./decisions.md) § "Flutter app skeleton build history"
-> - Web support plan → [`web_support_plan.md`](./web_support_plan.md)
+> - Web support history → [`decisions.md`](./decisions.md) § "Web browser support build history"
 
 Build order: **1 → 2 → 3 → 6 (early) → 4 → 5 → 7 → 8 → 9 → app skeleton**.
 Rationale: 6 is small and gives a playable sanity check before networking
@@ -164,7 +164,7 @@ clients. TCP on LAN.
 now uses conditional imports (step 3 of the web plan done, 2026-07-26):
 TCP on io, WebSocket (`dart:html`) on web. `dart:html` is deprecated —
 migration to `package:web` is an open question (see
-[`web_support_plan.md`](./web_support_plan.md)). `HostServer` now
+[`decisions.md`](./decisions.md) § "Web browser support build history"). `HostServer` now
 dual-listens on TCP + WebSocket (step 4 done, 2026-07-26) via the
 `HostConnection` abstraction — browser clients can join desktop/mobile
 hosts. Join mode is now **enabled in the UI on web** (the `kIsWeb` guard
@@ -354,7 +354,7 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   card was removed. Host Game shows a "use the mobile or desktop app"
   message on web (browsers can't listen for inbound TCP/WS — Host mode
   disabled via `kIsWeb` guard). See
-  [`web_support_plan.md`](./web_support_plan.md) for remaining steps
+  [`decisions.md`](./decisions.md) § "Web browser support build history" for details.
   (step 6: minor cleanups).
 
 ### Out of scope for the skeleton
