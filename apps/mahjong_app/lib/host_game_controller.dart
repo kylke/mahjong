@@ -105,8 +105,9 @@ class HostGameController extends GameController {
       wsPort: _port ?? 0,
     );
 
-    _pushStatus('Hosting on port ${_host!.port} — '
-        'share your IP + port with players to connect');
+    _pushStatus('Hosting — TCP port ${_host!.port} (desktop/mobile), '
+        'WS port ${_host!.wsPort} (browser) — '
+        'share your IP + the relevant port');
 
     final remoteSeats = <Seat, HostConnection>{};
     if (remoteCount > 0) {
