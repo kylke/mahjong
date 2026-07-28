@@ -464,10 +464,14 @@ class _GameViewState extends State<GameView> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (_selectedTile != null)
-          FilledButton.icon(
-            onPressed: () => _discardSelected(),
-            icon: const Icon(Icons.delete, size: 18),
-            label: const Text('Discard'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              'Tap ${_selectedTile!.shortName} again to discard',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.secondary,
+                  ),
+            ),
           ),
         if (canHu) ...[
           const SizedBox(height: 4),
@@ -493,13 +497,11 @@ class _GameViewState extends State<GameView> {
   }
 
   void _onTileTap(Tile tile) {
-    setState(() {
-      if (_selectedTile == tile) {
-        _selectedTile = null;
-      } else {
-        _selectedTile = tile;
-      }
-    });
+    if (_selectedTile == tile) {
+      _discardSelected();
+    } else {
+      setState(() => _selectedTile = tile);
+    }
   }
 
   void _discardSelected() {
