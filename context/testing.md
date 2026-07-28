@@ -115,7 +115,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (199 tests total):
+Current test files and what they cover (199 tests in 7 `packages/` + 15 in `apps/mahjong_app` = 214 total):
 
 ### `mahjong_engine` (112 tests)
 | File | Type | Tests | What it covers |
@@ -174,20 +174,21 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 | `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
-### `mahjong_app` (10 tests)
+### `mahjong_app` (15 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
 | `test/local_game_controller_test.dart` | e2e | 4 | LocalGameController — hand completes with valid winType + stream reaches `ended` + `HandEnded` emitted exactly once; `submitAction` throws when no action pending; `myTurn`/`claimWindow` states carry the pending view with `isMyTurn`/`isClaimWindow` flags; dispose mid-hand does not leak unhandled exception |
 | `test/client_game_controller_test.dart` | e2e | 3 | ClientGameController — loopback full hand completes with valid winType + `mySeat` auto-detected as south; host disconnect mid-game → `start()` throws `StateError` + `stateStream` emits ended state with disconnect message; dispose mid-hand does not leak unhandled exception + host completes via bot substitution |
 | `test/host_game_controller_test.dart` | e2e | 2 | HostGameController — loopback host + 1 remote client full hand completes with valid winType + `mySeat`=East; client disconnect mid-hand → bot substitution + hand completes |
+| `test/widget/hand_widget_test.dart` | widget | 5 | HandWidget + GameView tap-to-discard — tap selects tile, tap again calls `onTileTap`; tapping a different tile switches selection; disabled widget does not respond to taps; drawn tile marked with `*`; `GameView` tap→discard via `submitAction` (uses a `_FakeGameController`). Run with `flutter test` (widget tests need the Flutter SDK) |
 
 ## CI command
 
-`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across all packages:
+`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across the 7 `packages/`, then `flutter analyze` + `flutter test` for `apps/mahjong_app/` (the app package needs the Flutter SDK for widget tests):
 
 ```bash
-./tool/check.sh          # full check (all packages)
+./tool/check.sh          # full check (all 7 packages + the app)
 ```
 
 ### Running tests during development
@@ -202,6 +203,8 @@ cd packages/mahjong_session && dart test          # all session tests
 cd packages/mahjong_bots && dart test             # all bot tests
 cd packages/mahjong_cli && dart test
 cd packages/mahjong_net && dart test
+cd packages/mahjong_host && dart test
+cd apps/mahjong_app && flutter test              # app tests (controller + widget)
 ```
 
 Run a single named test:

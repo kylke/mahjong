@@ -150,25 +150,28 @@ clients. TCP on LAN.
 - **`ClientTransport`**: abstract class with a factory constructor that
   dispatches via conditional imports — `TcpClientTransport` (TCP `Socket`,
   `dart:io`) on mobile/desktop/CLI, `WebSocketClientTransport`
-  (`dart:html` `WebSocket`) on web. Interface: `connect(host, port)`,
-  `send(action)`, `events` stream, `isConnected`, `close()`. A
-  `client_transport_stub.dart` fallback throws `UnsupportedError` when
-  neither `dart:io` nor `dart:html` is available. The line-delimited JSON
-  protocol maps directly to WebSocket text messages on web (no
-  `LineSplitter`).
+  (`package:web` WebSocket, migrated from `dart:html` 2026-07-26) on web.
+  Interface: `connect(host, port)`, `send(action)`, `events` stream,
+  `isConnected`, `close()`. A `client_transport_stub.dart` fallback throws
+  `UnsupportedError` when neither `dart:io` nor `package:web` is available.
+  The line-delimited JSON protocol maps directly to WebSocket text messages
+  on web (no `LineSplitter`).
 - **Block 4 boundary**: transport + protocol only. `NetClientPlayer`
   (adapting `HostServer` → `Player`) is Block 5.
 
 ### Web support
 `dart:io` `Socket`/`ServerSocket` block web compilation. `ClientTransport`
 now uses conditional imports (step 3 of the web plan done, 2026-07-26):
-TCP on io, WebSocket (`dart:html`) on web. `dart:html` is deprecated —
-migration to `package:web` is an open question (see
-[`decisions.md`](./decisions.md) § "Web browser support build history"). `HostServer` now
-dual-listens on TCP + WebSocket (step 4 done, 2026-07-26) via the
-`HostConnection` abstraction — browser clients can join desktop/mobile
-hosts. Join mode is now **enabled in the UI on web** (the `kIsWeb` guard
-on the Join card was removed); Host mode remains disabled on web.
+TCP on io, WebSocket on web. The web client (`client_transport_web.dart`)
+was migrated from the deprecated `dart:html` to `package:web`
+(`web/helpers.dart` — JS interop extension types; 2026-07-26) —
+`dart analyze` still emits 1 info (`package:web/helpers.dart` deprecated,
+but the helpers are the only way to get stream-based event handlers; the
+deprecation is info-only). `HostServer` now dual-listens on TCP + WebSocket
+(step 4 done, 2026-07-26) via the `HostConnection` abstraction — browser
+clients can join desktop/mobile hosts. Join mode is now **enabled in the
+UI on web** (the `kIsWeb` guard on the Join card was removed); Host mode
+remains disabled on web.
 
 ---
 
@@ -348,14 +351,14 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 - Web: platform scaffolded (`web/` dir via `flutter create --platforms web`);
   Local mode (Play vs Bots) works in a browser (`LocalGameController` has no
   `dart:io` import). Join mode now works on web — `ClientTransport` uses
-  conditional imports (step 3 done) for the client side, and `HostServer`
-  dual-listens on TCP + WebSocket (step 4 done, 2026-07-26) so a browser
-  client can join a desktop/mobile host. The `kIsWeb` guard on the Join
-  card was removed. Host Game shows a "use the mobile or desktop app"
-  message on web (browsers can't listen for inbound TCP/WS — Host mode
-  disabled via `kIsWeb` guard). See
-  [`decisions.md`](./decisions.md) § "Web browser support build history" for details.
-  (step 6: minor cleanups).
+  conditional imports (step 3 done) for the client side (web impl migrated
+  from `dart:html` to `package:web` 2026-07-26), and `HostServer` dual-listens
+  on TCP + WebSocket (step 4 done, 2026-07-26) so a browser client can join a
+  desktop/mobile host. The `kIsWeb` guard on the Join card was removed. Host
+  Game shows a "use the mobile or desktop app" message on web (browsers
+  can't listen for inbound TCP/WS — Host mode disabled via `kIsWeb` guard).
+  See [`decisions.md`](./decisions.md) § "Web browser support build history"
+  for details. (step 6: minor cleanups).
 
 ### Out of scope for the skeleton
 - Tile image assets (text labels only)
@@ -367,7 +370,11 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   mDNS)
 - Theme / dark mode
 - Settings screen
-- Widget tests (deferred — controller tests cover the logic)
+- ~~Widget tests (deferred — controller tests cover the logic)~~ — **Added**
+  2026-07-26: `apps/mahjong_app/test/widget/hand_widget_test.dart` (5 tests)
+  covering `HandWidget` tap-to-select/tap-to-discard + `GameView`
+  tap→`submitAction`. Run with `flutter test` (the `tool/check.sh` now uses
+  `flutter analyze` + `flutter test` for the app package).
 
 ---
 

@@ -10,6 +10,7 @@ dependencies:
     path: ../mahjong_engine
   mahjong_session:
     path: ../mahjong_session
+  web: ^1.1.1
 
 dev_dependencies:
   test: ^1.25.0

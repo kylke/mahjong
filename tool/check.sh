@@ -27,8 +27,8 @@ if [ -d "$root/apps" ]; then
   for app in "$root"/apps/*; do
     if [ -f "$app/pubspec.yaml" ]; then
       echo "==> app: $(basename "$app")"
-      (cd "$app" && dart analyze --fatal-warnings)
-      (cd "$app" && dart test)
+      (cd "$app" && flutter analyze)
+      (cd "$app" && flutter test)
     fi
   done
 fi

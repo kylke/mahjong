@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:html' show WebSocket;
+import 'dart:js_interop';
+
+import 'package:web/helpers.dart';
 
 import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_net/client_transport.dart';
@@ -10,6 +12,9 @@ import 'package:mahjong_net/client_transport.dart';
 /// JSON — WebSocket messages are already framed, so each message is one
 /// JSON line (no `LineSplitter` needed). Sends [ClientAction]s to the host
 /// and receives [ServerEvent]s via the [events] stream.
+///
+/// Uses `package:web` (the Wasm-ready web interop) instead of the
+/// deprecated `dart:html`.
 class WebSocketClientTransport implements ClientTransport {
   WebSocket? _ws;
   StreamController<ServerEvent> _eventController =
@@ -19,7 +24,8 @@ class WebSocketClientTransport implements ClientTransport {
   Stream<ServerEvent> get events => _eventController.stream;
 
   @override
-  bool get isConnected => _ws != null &&
+  bool get isConnected =>
+      _ws != null &&
       _ws!.readyState == WebSocket.OPEN &&
       !_eventController.isClosed;
 
@@ -41,8 +47,10 @@ class WebSocketClientTransport implements ClientTransport {
 
       ws.onMessage.listen((event) {
         final data = event.data;
-        if (data is String) {
-          _onMessage(data);
+        if (data != null) {
+          if (data.typeofEquals('string')) {
+            _onMessage((data as JSString).toDart);
+          }
         }
       });
 
@@ -72,7 +80,7 @@ class WebSocketClientTransport implements ClientTransport {
 
   @override
   void send(ClientAction action) {
-    _ws?.send(encodeClientAction(action));
+    _ws?.send(encodeClientAction(action).toJS);
   }
 
   void _onMessage(String message) {
