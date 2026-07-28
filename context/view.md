@@ -222,17 +222,14 @@ A fixed-height bar at the top of the screen:
 
 ### Your turn (`GamePhase.myTurn`)
 
-**Discarding a tile** — tap-to-select, then confirm:
+**Discarding a tile** — tap-to-select, tap again to discard:
 
-1. Tap a tile in your hand → tile is **selected** (distinct highlight: secondary
-   color background, slightly enlarged).
-2. A **Discard** button appears (or becomes enabled) on the right side.
-3. Tap **Discard** → `submitAction(Discard(selectedTile))`.
+1. Tap a tile in your hand → tile is **selected** (distinct highlight:
+   secondary color background, slightly enlarged).
+2. A hint message appears: "Tap `<tile>` again to discard".
+3. Tap the same tile again → `submitAction(Discard(selectedTile))`.
 4. Tapping a different tile re-selects. Tapping the selected tile again
-   deselects it.
-
-This prevents accidental mis-taps (an improvement over the current direct
-tap-to-discard).
+   discards it.
 
 **Hu button** — visible when `HuDetector.isWinning(view.hand)` is true. Tap →
 `submitAction(Hu())`.
