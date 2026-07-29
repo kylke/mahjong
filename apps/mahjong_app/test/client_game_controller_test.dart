@@ -24,9 +24,9 @@ void main() {
       await clientTransport.connect('127.0.0.1', host.port);
       addTearDown(clientTransport.close);
 
-      final socket =
+      final connection =
           await host.onConnection.first.timeout(const Duration(seconds: 5));
-      host.assignSeat(Seat.south, socket);
+      host.assignSeat(Seat.south, connection);
 
       final game = HostedGame(
         seats: {
@@ -95,9 +95,9 @@ void main() {
       await clientTransport.connect('127.0.0.1', host.port);
       addTearDown(clientTransport.close);
 
-      final socket =
+      final connection =
           await host.onConnection.first.timeout(const Duration(seconds: 5));
-      host.assignSeat(Seat.south, socket);
+      host.assignSeat(Seat.south, connection);
 
       final controller = ClientGameController(transport: clientTransport);
       addTearDown(controller.dispose);
@@ -142,9 +142,9 @@ void main() {
       final clientTransport = ClientTransport();
       await clientTransport.connect('127.0.0.1', host.port);
 
-      final socket =
+      final connection =
           await host.onConnection.first.timeout(const Duration(seconds: 5));
-      host.assignSeat(Seat.south, socket);
+      host.assignSeat(Seat.south, connection);
 
       final game = HostedGame(
         seats: {
@@ -176,7 +176,7 @@ void main() {
       await controller.dispose();
       await sub.cancel();
 
-      // Give the host time to detect the socket close and substitute a bot.
+      // Give the host time to detect the connection close and substitute a bot.
       await Future<void>.delayed(const Duration(milliseconds: 500));
 
       // The host should complete via bot substitution.

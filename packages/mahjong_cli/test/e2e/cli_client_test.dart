@@ -24,9 +24,9 @@ void main() {
         await clientTransport.connect('127.0.0.1', host.port);
         addTearDown(clientTransport.close);
 
-        final socket =
+        final connection =
             await host.onConnection.first.timeout(const Duration(seconds: 5));
-        host.assignSeat(Seat.south, socket);
+        host.assignSeat(Seat.south, connection);
 
         final game = HostedGame(
           seats: {
@@ -86,9 +86,9 @@ void main() {
         await clientTransport.connect('127.0.0.1', host.port);
         addTearDown(clientTransport.close);
 
-        final socket =
+        final connection =
             await host.onConnection.first.timeout(const Duration(seconds: 5));
-        host.assignSeat(Seat.south, socket);
+        host.assignSeat(Seat.south, connection);
 
         final stdoutBuf = StringBuffer();
         final stdoutSink = _StringBufferSink(stdoutBuf);

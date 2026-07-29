@@ -164,14 +164,14 @@ clients. TCP on LAN.
 now uses conditional imports (step 3 of the web plan done, 2026-07-26):
 TCP on io, WebSocket on web. The web client (`client_transport_web.dart`)
 was migrated from the deprecated `dart:html` to `package:web`
-(`web/helpers.dart` — JS interop extension types; 2026-07-26) —
-`dart analyze` still emits 1 info (`package:web/helpers.dart` deprecated,
-but the helpers are the only way to get stream-based event handlers; the
-deprecation is info-only). `HostServer` now dual-listens on TCP + WebSocket
-(step 4 done, 2026-07-26) via the `HostConnection` abstraction — browser
-clients can join desktop/mobile hosts. Join mode is now **enabled in the
-UI on web** (the `kIsWeb` guard on the Join card was removed); Host mode
-remains disabled on web.
+(`package:web/web.dart` — JS interop extension types; 2026-07-26; switched
+from `web/helpers.dart` to `web/web.dart` in the cleanup pass — `web.dart`
+re-exports the same helpers and is NOT deprecated, so `dart analyze` is
+now fully clean with 0 infos). `HostServer` now dual-listens on TCP +
+WebSocket (step 4 done, 2026-07-26) via the `HostConnection` abstraction —
+browser clients can join desktop/mobile hosts. Join mode is now
+**enabled in the UI on web** (the `kIsWeb` guard on the Join card was
+removed); Host mode remains disabled on web.
 
 ---
 
@@ -186,6 +186,11 @@ Glue layer. A host device fills 4 seats with a mix of: local bots
   `BotSeat(seed)`, `LocalHumanSeat(requestAction, onEvent)`,
   `RemoteHumanSeat()`. Pure types — no `dart:io`, no `mahjong_net` import.
   Shared by `LocalGame` and `HostedGame`.
+- **`buildLocalPlayer`** (in `host_player_builder.dart`) — shared helper
+  that constructs a `Player` from a `BotSeat` or `LocalHumanSeat`
+  (returns `null` for `RemoteHumanSeat`, which the caller must handle via
+  `NetClientPlayer`). Used by both `LocalGame._buildPlayers` and
+  `HostedGame._buildPlayers` to avoid duplicating the switch-case logic.
 - **`LocalGame`** (in `local_game.dart`) — local-only assembly: accepts
   `BotSeat` + `LocalHumanSeat` only (throws on `RemoteHumanSeat`). No
   `HostServer`/`NetClientPlayer`/`mahjong_net` dependency, so no transitive
@@ -196,7 +201,9 @@ Glue layer. A host device fills 4 seats with a mix of: local bots
   `Map<Seat, SeatConfig>` (all three seat kinds), builds the `GameSession`
   with the right `Player` impls, wires disconnect→bot substitution (see
   below). Imports `mahjong_net` for `HostServer`/`NetClientPlayer` — used
-  by `HostGameController` and CLI host mode.
+  by `HostGameController` and CLI host mode. Still imports `HeuristicBot`
+  directly for `substituteBot` (disconnect-specific logic, not shared via
+  `buildLocalPlayer`).
 - **`NetClientPlayer`** — host-side adapter wrapping `HostServer` + `Seat`.
   `requestAction(view)` sends `ViewEvent` and awaits the client's `Action`
   via `actionFor(seat)`. `notify(event)` sends `GameEventMessage`.
@@ -352,12 +359,14 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   Local mode (Play vs Bots) works in a browser (`LocalGameController` has no
   `dart:io` import). Join mode now works on web — `ClientTransport` uses
   conditional imports (step 3 done) for the client side (web impl migrated
-  from `dart:html` to `package:web` 2026-07-26), and `HostServer` dual-listens
-  on TCP + WebSocket (step 4 done, 2026-07-26) so a browser client can join a
-  desktop/mobile host. The `kIsWeb` guard on the Join card was removed. Host
-  Game shows a "use the mobile or desktop app" message on web (browsers
-  can't listen for inbound TCP/WS — Host mode disabled via `kIsWeb` guard).
-  See [`decisions.md`](./decisions.md) § "Web browser support build history"
+  from `dart:html` to `package:web` 2026-07-26; now imports
+  `package:web/web.dart` rather than the deprecated `web/helpers.dart`), and
+  `HostServer` dual-listens on TCP + WebSocket (step 4 done, 2026-07-26) so a
+  browser client can join a desktop/mobile host. The `kIsWeb` guard on the
+  Join card was removed. Host Game shows a "use the mobile or desktop app"
+  message on web (browsers can't listen for inbound TCP/WS — Host mode
+  disabled via `kIsWeb` guard). See
+  [`decisions.md`](./decisions.md) § "Web browser support build history"
   for details. (step 6: minor cleanups).
 
 ### Out of scope for the skeleton

@@ -246,6 +246,14 @@ the `ocr` workflow and are grouped thematically.
   `LocalHumanPlayer` imports by design) or create a new shared file that
   both import — adding indirection for ~10 lines of straightforward code.
   The duplication is acceptable and intentional.
+  **Resolved (2026-07-26, cleanup pass):** extracted
+  `buildLocalPlayer(Seat, SeatConfig)` into `host_player_builder.dart`
+  (lives in `mahjong_host`, imports `HeuristicBot` + `LocalHumanPlayer` —
+  both already `mahjong_host` deps, no new `dart:io`/`mahjong_net` import).
+  Both `LocalGame._buildPlayers` and `HostedGame._buildPlayers` now call
+  it. `hosted_game.dart` still imports `HeuristicBot` directly for
+  `substituteBot` (disconnect-specific logic — see the cleanup-pass section
+  below).
 
 ### 2026-07-26 — pre-commit (web support step 5: kIsWeb guard)
 
@@ -284,3 +292,18 @@ the `ocr` workflow and are grouped thematically.
   servers, which tears down the underlying listeners. Adding explicit
   tracking + closure of unassigned connections would add complexity for
   marginal benefit. Deferred.
+
+### 2026-07-26 — pre-commit (code cleanup pass)
+
+- **`hosted_game.dart` — still imports `HeuristicBot` directly after
+  extracting `buildLocalPlayer`**: The reviewer flagged that
+  `hosted_game.dart` imports `HeuristicBot` even though
+  `buildLocalPlayer` (in `host_player_builder.dart`) now handles
+  `BotSeat` → `HeuristicBot` construction. Reason not fixed: the
+  import is needed for `substituteBot` — the disconnect handler that
+  swaps in a fresh `HeuristicBot` when a remote client disconnects
+  mid-hand. `substituteBot` is disconnect-specific logic (it builds a
+  bot with a derived seed `handSeed + seatIndex + 1`, not from the
+  seat's original `SeatConfig`), so it does not belong in the shared
+  `buildLocalPlayer` helper. The direct `HeuristicBot` import is
+  correct and intentional.

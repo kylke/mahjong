@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:web/helpers.dart';
+import 'package:web/web.dart';
 
 import 'package:mahjong_net/protocol.dart';
 import 'package:mahjong_net/client_transport.dart';

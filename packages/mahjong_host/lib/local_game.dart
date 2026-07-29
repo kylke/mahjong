@@ -1,6 +1,5 @@
-import 'package:mahjong_bots/heuristic_bot.dart';
 import 'package:mahjong_engine/seat.dart';
-import 'package:mahjong_host/local_human_player.dart';
+import 'package:mahjong_host/host_player_builder.dart';
 import 'package:mahjong_host/seat_config.dart';
 import 'package:mahjong_session/game_session.dart';
 import 'package:mahjong_session/hand_result.dart';
@@ -26,20 +25,13 @@ class LocalGame {
       if (config == null) {
         throw StateError('No seat config provided for $seat');
       }
-      switch (config) {
-        case BotSeat(:final seed):
-          players.add(HeuristicBot(seat, seed: seed));
-        case LocalHumanSeat(:final requestAction, :final onEvent):
-          players.add(LocalHumanPlayer(
-            seat: seat,
-            requestAction: requestAction,
-            onEvent: onEvent,
-          ));
-        case RemoteHumanSeat():
-          throw StateError(
-              'RemoteHumanSeat at $seat is not supported by LocalGame. '
-              'Use HostedGame with a HostServer instead.');
+      final player = buildLocalPlayer(seat, config);
+      if (player == null) {
+        throw StateError(
+            'RemoteHumanSeat at $seat is not supported by LocalGame. '
+            'Use HostedGame with a HostServer instead.');
       }
+      players.add(player);
     }
     return players;
   }

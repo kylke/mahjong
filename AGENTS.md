@@ -15,17 +15,18 @@ Read these files **in this order** before writing any code:
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode, disconnect handling (client→bot substitution, host→friendly message). 199 tests passing across 7 packages. `dart analyze` clean.
+**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode, disconnect handling (client→bot substitution, host→friendly message). 199 tests passing across 7 packages. `dart analyze` fully clean (0 issues, 0 infos across all packages).
 
 **Done:** Flutter app skeleton — `apps/mahjong_app/` (all 9 steps complete: `GameController` seam + 3 controllers + Flutter scaffolding + mode selection screen + full game screen widgets + result screen).
 
-The `apps/mahjong_app/` package is a Flutter app (Android + iOS + web) with the complete pure-Dart `GameController` layer (Phase A) and Flutter UI (Phase B — both done). Its full spec is in `blocks.md` ("Flutter app skeleton" section). The step-by-step execution history (commit hashes per step, post-skeleton changes) is in `context/decisions.md` § "Flutter app skeleton build history". The web browser support history is in `context/decisions.md` § "Web browser support build history". The architecture uses a `GameController` abstract seam (pure Dart, no Flutter import) with 3 implementations: `LocalGameController` (vs bots), `HostGameController` (host networked), `ClientGameController` (join remote). The UI is a thin Flutter shell rendering `GameState` from a stream + calling `submitAction` on button taps. Minimal text-based rendering first (no tile assets, no animations). Multi-platform: Android + iOS + web (web — Local mode works in a browser; Join mode works on web too: `ClientTransport` uses conditional imports in `mahjong_net` — TCP on io, WebSocket via `package:web` on web (migrated from the deprecated `dart:html` 2026-07-26), and `HostServer` dual-listens on TCP + WebSocket via the `HostConnection` abstraction + `wsPort` parameter so browser clients can join desktop/mobile hosts; Host mode is disabled in the UI via a `kIsWeb` guard since browsers can't listen for inbound TCP/WS).
+The `apps/mahjong_app/` package is a Flutter app (Android + iOS + web) with the complete pure-Dart `GameController` layer (Phase A) and Flutter UI (Phase B — both done). Its full spec is in `blocks.md` ("Flutter app skeleton" section). The step-by-step execution history (commit hashes per step, post-skeleton changes) is in `context/decisions.md` § "Flutter app skeleton build history". The web browser support history is in `context/decisions.md` § "Web browser support build history". The architecture uses a `GameController` abstract seam (pure Dart, no Flutter import) with 3 implementations: `LocalGameController` (vs bots), `HostGameController` (host networked), `ClientGameController` (join remote). The UI is a thin Flutter shell rendering `GameState` from a stream + calling `submitAction` on button taps. Minimal text-based rendering first (no tile assets, no animations). Multi-platform: Android + iOS + web (web — Local mode works in a browser; Join mode works on web too: `ClientTransport` uses conditional imports in `mahjong_net` — TCP on io, WebSocket via `package:web/web.dart` on web (migrated from `dart:html` 2026-07-26), and `HostServer` dual-listens on TCP + WebSocket via the `HostConnection` abstraction + `wsPort` parameter so browser clients can join desktop/mobile hosts; Host mode is disabled in the UI via a `kIsWeb` guard since browsers can't listen for inbound TCP/WS).
 
 ## Setup
 
 ```bash
 # Install dependencies for all packages
 for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
+(cd apps/mahjong_app && flutter pub get)
 ```
 
 ## Running tests

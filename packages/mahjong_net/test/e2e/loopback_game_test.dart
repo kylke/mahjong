@@ -135,8 +135,8 @@ void main() {
       final client = ClientTransport();
       await client.connect('127.0.0.1', host.port);
 
-      final socket = await host.onConnection.first;
-      host.assignSeat(Seat.south, socket);
+      final connection = await host.onConnection.first;
+      host.assignSeat(Seat.south, connection);
 
       final receivedEvents = <ServerEvent>[];
       final sub = client.events.listen(receivedEvents.add);

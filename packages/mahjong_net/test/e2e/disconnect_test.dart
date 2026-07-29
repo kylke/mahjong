@@ -17,8 +17,8 @@ void main() {
       final client = ClientTransport();
       await client.connect('127.0.0.1', host.port);
 
-      final socket = await host.onConnection.first;
-      host.assignSeat(Seat.south, socket);
+      final connection = await host.onConnection.first;
+      host.assignSeat(Seat.south, connection);
 
       final disconnected = host.onDisconnect.first;
 
@@ -41,8 +41,8 @@ void main() {
       final client = ClientTransport();
       await client.connect('127.0.0.1', host.port);
 
-      final socket = await host.onConnection.first;
-      host.assignSeat(Seat.west, socket);
+      final connection = await host.onConnection.first;
+      host.assignSeat(Seat.west, connection);
 
       expect(host.hasClient(Seat.west), isTrue);
 
@@ -61,8 +61,8 @@ void main() {
       final client = ClientTransport();
       await client.connect('127.0.0.1', host.port);
 
-      final socket = await host.onConnection.first;
-      host.assignSeat(Seat.north, socket);
+      final connection = await host.onConnection.first;
+      host.assignSeat(Seat.north, connection);
 
       final disconnectSeats = <Seat>[];
       final sub = host.onDisconnect.listen(disconnectSeats.add);
@@ -87,12 +87,12 @@ void main() {
       final client = ClientTransport();
       await client.connect('127.0.0.1', host.port);
 
-      final socket = await host.onConnection.first;
-      host.assignSeat(Seat.south, socket);
+      final connection = await host.onConnection.first;
+      host.assignSeat(Seat.south, connection);
 
       final disconnected = host.onDisconnect.first;
 
-      socket.close();
+      connection.close();
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       final seat = await disconnected.timeout(
@@ -112,8 +112,8 @@ void main() {
       final client = ClientTransport();
       await client.connect('127.0.0.1', host.port);
 
-      final socket = await host.onConnection.first;
-      host.assignSeat(Seat.south, socket);
+      final connection = await host.onConnection.first;
+      host.assignSeat(Seat.south, connection);
 
       final disconnectSeats = <Seat>[];
       final sub = host.onDisconnect.listen(disconnectSeats.add);

@@ -24,13 +24,17 @@ for pkg in "$root"/packages/*; do
 done
 
 if [ -d "$root/apps" ]; then
-  for app in "$root"/apps/*; do
-    if [ -f "$app/pubspec.yaml" ]; then
-      echo "==> app: $(basename "$app")"
-      (cd "$app" && flutter analyze)
-      (cd "$app" && flutter test)
-    fi
-  done
+  if command -v flutter >/dev/null 2>&1; then
+    for app in "$root"/apps/*; do
+      if [ -f "$app/pubspec.yaml" ]; then
+        echo "==> app: $(basename "$app")"
+        (cd "$app" && flutter analyze)
+        (cd "$app" && flutter test)
+      fi
+    done
+  else
+    echo "==> flutter not found; skipping app checks (apps/mahjong_app)"
+  fi
 fi
 
 echo "All checks passed."

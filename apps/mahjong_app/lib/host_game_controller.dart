@@ -102,7 +102,7 @@ class HostGameController extends GameController {
     _host = HostServer();
     await _host!.start(
       port: _port ?? 0,
-      wsPort: _port ?? 0,
+      wsPort: 0,
     );
 
     _pushStatus('Hosting — TCP port ${_host!.port} (desktop/mobile), '

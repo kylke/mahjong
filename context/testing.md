@@ -185,7 +185,7 @@ Golden fixtures (4 files in `test/e2e/golden/`):
 
 ## CI command
 
-`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across the 7 `packages/`, then `flutter analyze` + `flutter test` for `apps/mahjong_app/` (the app package needs the Flutter SDK for widget tests):
+`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across the 7 `packages/`, then `flutter analyze` + `flutter test` for `apps/mahjong_app/` (the app package needs the Flutter SDK for widget tests). The app loop is guarded by `command -v flutter` — if Flutter isn't installed, it prints "flutter not found; skipping app checks" instead of failing:
 
 ```bash
 ./tool/check.sh          # full check (all 7 packages + the app)

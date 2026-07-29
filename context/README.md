@@ -56,6 +56,7 @@ When working on a block:
 ```bash
 # Install dependencies for all packages
 for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
+(cd apps/mahjong_app && flutter pub get)
 
 # Run all tests + analyze
 ./tool/check.sh

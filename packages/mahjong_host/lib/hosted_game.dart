@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:mahjong_bots/heuristic_bot.dart';
 import 'package:mahjong_engine/seat.dart';
-import 'package:mahjong_host/local_human_player.dart';
+import 'package:mahjong_host/host_player_builder.dart';
 import 'package:mahjong_host/net_client_player.dart';
 import 'package:mahjong_host/seat_config.dart';
 import 'package:mahjong_net/host_server.dart';
@@ -42,25 +42,20 @@ class HostedGame {
       if (config == null) {
         throw StateError('No seat config provided for $seat');
       }
-      switch (config) {
-        case BotSeat(:final seed):
-          players.add(HeuristicBot(seat, seed: seed));
-        case LocalHumanSeat(:final requestAction, :final onEvent):
-          players.add(LocalHumanPlayer(
-            seat: seat,
-            requestAction: requestAction,
-            onEvent: onEvent,
-          ));
-        case RemoteHumanSeat():
-          if (hostServer == null) {
-            throw StateError('RemoteHumanSeat at $seat requires a HostServer');
-          }
-          if (!hostServer!.hasClient(seat)) {
-            throw StateError(
-                'RemoteHumanSeat at $seat has no connected client');
-          }
-          players.add(NetClientPlayer(seat, hostServer!));
+      final localPlayer = buildLocalPlayer(seat, config);
+      if (localPlayer != null) {
+        players.add(localPlayer);
+        continue;
       }
+      // RemoteHumanSeat — requires a connected HostServer client.
+      if (hostServer == null) {
+        throw StateError('RemoteHumanSeat at $seat requires a HostServer');
+      }
+      if (!hostServer!.hasClient(seat)) {
+        throw StateError(
+            'RemoteHumanSeat at $seat has no connected client');
+      }
+      players.add(NetClientPlayer(seat, hostServer!));
     }
     return players;
   }

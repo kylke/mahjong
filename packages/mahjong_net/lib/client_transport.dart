@@ -10,7 +10,7 @@ import 'package:mahjong_net/client_transport_stub.dart'
 ///
 /// Two implementations are selected via conditional imports:
 /// - **io** (`dart:io`): TCP `Socket` — used on mobile, desktop, CLI.
-/// - **web** (`dart:html`): `WebSocket` — used in the browser.
+/// - **web** (`package:web`): `WebSocket` — used in the browser.
 ///
 /// The factory [ClientTransport] constructor dispatches to the correct
 /// implementation at compile time.
