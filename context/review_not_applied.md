@@ -124,6 +124,8 @@ Findings fixed:
 Findings not fixed:
 - **`local_game_controller.dart` — unbounded `_events` growth (O(n²) per snapshot)**: Each `GameEvent` is appended to `_events` and every `GameState` push copies the full history via `List.unmodifiable(List.of(events))`. For a long hand or multi-hand session this is O(n²) memory + CPU. Reason not fixed: the v1 scope is a single hand (per `blocks.md:595` — "Play Again" restarts, no multi-hand chaining), and a single Taiwanese mahjong hand produces at most a few hundred events. The cap would be a speculative optimization that complicates the snapshot-diff contract the UI relies on. Deferred to a multi-hand milestone if event-log retention becomes a concern.
 
+  **Update (2026-07-26):** `LocalGameController` now chains hands (multi-hand loop in `start()`), but `_events.clear()` runs at the start of each hand, so the per-snapshot list is still bounded by a single hand's event count. The O(n²)-per-snapshot concern is therefore unchanged in magnitude; this finding remains deferred. The stale "single-hand scope" premise above is superseded — the relevant bound is now "events are cleared between hands".
+
 ### 2026-07-09 — pre-commit (app-skeleton step 5: HostGameController)
 
 Findings fixed:

@@ -46,12 +46,16 @@ class GameState {
   /// "Host disconnected"). Null when there's no special status to show.
   final String? statusMessage;
 
+  /// The 1-based hand number in a multi-hand session. Starts at 1.
+  final int handNumber;
+
   const GameState._({
     required this.pendingView,
     required this.events,
     required this.phase,
     this.result,
     this.statusMessage,
+    this.handNumber = 1,
   });
 
   /// Wraps [events] in an unmodifiable list so callers can't mutate the
@@ -63,6 +67,7 @@ class GameState {
     required GamePhase phase,
     HandResult? result,
     String? statusMessage,
+    int handNumber = 1,
   }) =>
       GameState._(
         pendingView: pendingView,
@@ -70,18 +75,21 @@ class GameState {
         phase: phase,
         result: result,
         statusMessage: statusMessage,
+        handNumber: handNumber,
       );
 
   /// Convenience for a "nothing to act on yet" state.
   static GameState waiting({
     required List<GameEvent> events,
     String? statusMessage,
+    int handNumber = 1,
   }) =>
       GameState._(
         pendingView: null,
         events: List.unmodifiable(List.of(events)),
         phase: GamePhase.waiting,
         statusMessage: statusMessage,
+        handNumber: handNumber,
       );
 
   @override
@@ -123,13 +131,24 @@ abstract class GameController {
   /// [GamePhase.claimWindow]).
   void submitAction(Action action);
 
-  /// Start the game. Returns the [HandResult] when the hand ends.
+  /// Start the game. Returns the [HandResult] when the session ends.
   ///
-  /// For local/host controllers this drives the [HostedGame] turn loop; for
-  /// the client controller this runs the [ClientTransport] event loop. The
-  /// returned future completes when the hand terminates (win, draw, or
-  /// disconnect).
+  /// For [LocalGameController], this runs a multi-hand loop: after each
+  /// hand, it pushes `GameState(ended)` and waits for [continueToNextHand]
+  /// before starting the next hand with the correct dealer + 連莊台.
+  /// The returned future completes when the user stops playing (dispose
+  /// or no more hands).
+  ///
+  /// For [HostGameController] and [ClientGameController], a single hand
+  /// is played (multi-hand chaining is deferred for networked modes).
   Future<HandResult> start();
+
+  /// Continue to the next hand after the current hand ends.
+  ///
+  /// Called by the UI when the user taps "Play Again" on the result
+  /// screen. Only meaningful for [LocalGameController] (multi-hand
+  /// chaining). Other controllers throw [UnsupportedError].
+  void continueToNextHand();
 
   /// Cancel/abort the game (user navigated away, app closed).
   ///

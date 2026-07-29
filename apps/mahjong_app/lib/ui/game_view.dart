@@ -129,6 +129,20 @@ class _GameViewState extends State<GameView> {
 
   Future<void> _playAgain() async {
     if (_isRestarting) return;
+
+    // Try multi-hand continuation first (LocalGameController supports it).
+    // Host/Client controllers throw UnsupportedError — fall back to factory.
+    try {
+      _controller.continueToNextHand();
+      setState(() {
+        _selectedTile = null;
+        _claimDialogShown = false;
+      });
+      return;
+    } on UnsupportedError {
+      // Fall through to factory-based restart below.
+    }
+
     final factory = widget.controllerFactory;
     if (factory == null) {
       if (mounted) Navigator.of(context).pop();
@@ -580,6 +594,7 @@ class _GameViewState extends State<GameView> {
     return ResultWidget(
       result: state.result,
       statusMessage: state.statusMessage,
+      handNumber: state.handNumber,
       onPlayAgain: _playAgain,
       onBackToMenu: () => Navigator.of(context).pop(),
     );

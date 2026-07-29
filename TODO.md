@@ -2,7 +2,9 @@
 
 ## Priority 1 — Gameplay
 
-- [ ] **Multi-hand chaining (D1)** — 連莊 rotation: dealer stays on win/draw, rotates on loss. Carry 連莊台 across hands. "Play Again" continues with the next hand instead of restarting the same seed. Touches: `GameSession` (multi-hand loop), `HandResult` (already has `nextDealer`/`nextLianZhuangTai`), `GameController` + UI (Play Again flows into next hand, not a restart). CLI `mahjong_cli.dart` local mode would need a "play N hands" or "play until quit" loop.
+- [x] **Multi-hand chaining (D1)** — 連莊 rotation: dealer stays on win/draw, rotates on loss. Carry 連莊台 across hands. "Play Again" continues with the next hand instead of restarting the same seed. Touches: `GameSession` (multi-hand loop), `HandResult` (already has `nextDealer`/`nextLianZhuangTai`), `GameController` + UI (Play Again flows into next hand, not a restart). CLI `mahjong_cli.dart` local mode would need a "play N hands" or "play until quit" loop.
+
+  **Done (2026-07-26, partial):** `LocalGameController` now chains hands — `GameState.handNumber`, `GameController.continueToNextHand()`, multi-hand loop in `start()` with per-hand seed (`_seed + handNumber - 1`) + carried dealer/連莊台, `result_widget.dart` shows "Hand N". `_playAgain()` tries `continueToNextHand()` first, falls back to factory-recreate for Host/Client. Networked modes (Host/Client) still single-hand (deferred). CLI local mode multi-hand loop still TODO. Full round (四圈, D2) still deferred.
 
 - [ ] **Special-hand patterns (D3)** — add patterns one at a time, each with a golden test file:
   - 對對胡 (all pungs)

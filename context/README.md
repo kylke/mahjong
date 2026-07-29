@@ -17,7 +17,7 @@ A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and
 | Testing strategy | **Golden / recorded games** — replay deterministic action streams as e2e fixtures |
 | v1 scope | **Single hand (一局)** only; special hands beyond standard 5-melds+pair are deferred |
 | Tai cap | **10 台** (per `mahjong_rules.md`) |
-| 連莊 | Engine/bookkeeping supported; full multi-hand chaining is a later milestone |
+| 連莊 | Engine/bookkeeping supported; `LocalGameController` chains hands (Local mode), full round + networked-mode chaining still a later milestone |
 | Language for rules doc | Bilingual EN + 繁中 (see `mahjong_rules.md`) |
 
 ## Source of truth

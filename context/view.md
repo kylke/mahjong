@@ -330,8 +330,11 @@ result screen (`ResultWidget`):
 | Tai total | `ScoreResult.totalTai` | `Tai: 3` |
 | Tai breakdown | `ScoreResult.taiBreakdown` | Chips: `[自摸: 1] [門清: 1] ...` |
 | Payments | `ScoreResult.payments[seat]` | Per-seat row: `南 (South)  +24` (green for +, red for -) |
-| Play Again | `controllerFactory` | Disposes current controller, creates fresh one with same seed |
+| Play Again | `controllerFactory` / `continueToNextHand` | Local mode: calls `controller.continueToNextHand()` to start the next hand (dealer + 連莊台 carried, new seed) without recreating the controller. Host/Client modes: `continueToNextHand` throws `UnsupportedError`, so `_playAgain` falls back to disposing + creating a fresh controller with the same seed. |
 | Back to Menu | Navigator pop | Returns to `ModeSelectionView` |
+
+The result screen also shows "Hand N" (1-based `GameState.handNumber`)
+above the winner line.
 
 If `result == null` (e.g. host disconnect): shows `statusMessage` (e.g.
 "Connection to host lost") or "Game ended" as fallback.

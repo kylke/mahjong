@@ -5,7 +5,9 @@ import 'package:mahjong_app/local_game_controller.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/hu.dart';
 import 'package:mahjong_engine/scoring.dart';
+import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_session/events.dart';
+import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
 import 'package:test/test.dart';
 
@@ -25,11 +27,15 @@ void main() {
       );
       addTearDown(autoResponder.cancel);
 
-      final result = await controller.start().timeout(
-            const Duration(seconds: 30),
-            onTimeout: () => throw TimeoutException('Hand did not complete'),
-          );
+      // start() now runs a multi-hand loop. Start it in the background
+      // and wait for the first hand to end.
+      final startFuture = controller.start();
 
+      // Wait for the ended state.
+      await _waitForPhase(states, GamePhase.ended,
+          timeout: const Duration(seconds: 30));
+
+      final result = states.last.result!;
       expect(
         result.winType,
         anyOf(
@@ -39,8 +45,6 @@ void main() {
         ),
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-
       expect(states, isNotEmpty);
       expect(states.last.phase, GamePhase.ended);
       expect(states.last.result, isNotNull);
@@ -49,6 +53,17 @@ void main() {
       final endedEvents =
           states.expand((s) => s.events).whereType<HandEnded>().toList();
       expect(endedEvents, hasLength(1));
+
+      // Dispose to break the multi-hand loop.
+      await controller.dispose();
+      unawaited(startFuture.catchError(
+        (_) => HandResult(
+          winner: null,
+          winType: WinType.draw,
+          nextDealer: Seat.east,
+          nextLianZhuangTai: 0,
+        ),
+      ));
     });
 
     test('submitAction throws when no action is pending', () async {
@@ -75,10 +90,11 @@ void main() {
       );
       addTearDown(autoResponder.cancel);
 
-      await controller.start().timeout(
-            const Duration(seconds: 30),
-            onTimeout: () => throw TimeoutException('Hand did not complete'),
-          );
+      final startFuture = controller.start();
+
+      // Wait for the ended state.
+      await _waitForPhase(states, GamePhase.ended,
+          timeout: const Duration(seconds: 30));
 
       final myTurnStates =
           states.where((s) => s.phase == GamePhase.myTurn).toList();
@@ -94,6 +110,16 @@ void main() {
         expect(s.pendingView, isNotNull);
         expect(s.pendingView!.isClaimWindow, isTrue);
       }
+
+      await controller.dispose();
+      unawaited(startFuture.catchError(
+        (_) => HandResult(
+          winner: null,
+          winType: WinType.draw,
+          nextDealer: Seat.east,
+          nextLianZhuangTai: 0,
+        ),
+      ));
     });
 
     test('dispose mid-hand does not leak an unhandled exception', () async {
@@ -147,7 +173,72 @@ void main() {
             'completer (zone caught ${zoneErrors.length} errors: $zoneErrors)',
       );
     });
+
+    test('multi-hand chaining: continueToNextHand starts next hand', () async {
+      final controller = LocalGameController(seed: 42);
+      addTearDown(controller.dispose);
+
+      final states = <GameState>[];
+      final sub = controller.stateStream.listen(states.add);
+      addTearDown(sub.cancel);
+
+      final autoResponder = Timer.periodic(
+        const Duration(milliseconds: 20),
+        (_) => _autoRespond(controller, states),
+      );
+      addTearDown(autoResponder.cancel);
+
+      final startFuture = controller.start();
+
+      // Wait for hand 1 to end.
+      await _waitForPhase(states, GamePhase.ended,
+          timeout: const Duration(seconds: 30));
+      final hand1Result = states.last.result!;
+      final hand1Number = states.last.handNumber;
+      expect(hand1Number, 1);
+
+      // Continue to hand 2.
+      controller.continueToNextHand();
+
+      // Wait for hand 2 to end.
+      states.clear();
+      await _waitForPhase(states, GamePhase.ended,
+          timeout: const Duration(seconds: 30));
+      final hand2Result = states.last.result!;
+      final hand2Number = states.last.handNumber;
+      expect(hand2Number, 2);
+
+      // Different seeds should produce different results.
+      expect(hand2Result, isNot(equals(hand1Result)),
+          reason: 'different seed should produce a different result');
+
+      // Dispose to break the loop.
+      await controller.dispose();
+      unawaited(startFuture.catchError(
+        (_) => HandResult(
+          winner: null,
+          winType: WinType.draw,
+          nextDealer: Seat.east,
+          nextLianZhuangTai: 0,
+        ),
+      ));
+    });
   });
+}
+
+Future<void> _waitForPhase(
+  List<GameState> states,
+  GamePhase phase, {
+  required Duration timeout,
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (states.isEmpty || states.last.phase != phase) {
+    if (DateTime.now().isAfter(deadline)) {
+      throw TimeoutException('Did not reach $phase within $timeout. '
+          'Last state: ${states.isNotEmpty ? states.last : "none"}');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
 }
 
 void _autoRespond(LocalGameController controller, List<GameState> states) {

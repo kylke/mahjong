@@ -209,6 +209,9 @@ class _FakeGameController extends GameController {
   final Completer<HandResult> _handComplete = Completer<HandResult>();
 
   @override
+  void continueToNextHand() {}
+
+  @override
   Future<HandResult> start() => _handComplete.future;
 
   @override

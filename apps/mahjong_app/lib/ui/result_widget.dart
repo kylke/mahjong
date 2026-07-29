@@ -16,6 +16,7 @@ import 'package:mahjong_session/hand_result.dart';
 class ResultWidget extends StatelessWidget {
   final HandResult? result;
   final String? statusMessage;
+  final int handNumber;
   final VoidCallback onPlayAgain;
   final VoidCallback onBackToMenu;
 
@@ -23,6 +24,7 @@ class ResultWidget extends StatelessWidget {
     super.key,
     required this.result,
     this.statusMessage,
+    this.handNumber = 1,
     required this.onPlayAgain,
     required this.onBackToMenu,
   });
@@ -45,6 +47,13 @@ class ResultWidget extends StatelessWidget {
                   : null,
             ),
             const SizedBox(height: 16),
+            if (handNumber > 0)
+              Text(
+                'Hand $handNumber',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+              ),
             if (result?.winner != null)
               Text(
                 'Winner: ${_seatLabel(result!.winner!)} (${_winTypeLabel(result.winType)})',

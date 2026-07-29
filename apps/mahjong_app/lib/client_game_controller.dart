@@ -94,6 +94,11 @@ class ClientGameController extends GameController {
   }
 
   @override
+  void continueToNextHand() {
+    throw UnsupportedError('Multi-hand chaining is not supported in Client mode');
+  }
+
+  @override
   Future<void> dispose() async {
     _disposed = true;
     final pending = _pendingAction;

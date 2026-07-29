@@ -210,7 +210,9 @@ This seam is why the session can be tested with 4 scripted players, then 4 bots,
 
 ## What's explicitly out of scope in v1
 
-- Full match / 四圈 — only single hand.
+- Full round / 四圈 — only single hand. (`LocalGameController` now chains
+  hands via `continueToNextHand` so Local mode continues to the next hand
+  on "Play Again"; full round and networked-mode chaining remain deferred.)
 - Special hands beyond standard 5-melds+pair (slots reserved in `HuDetector` and `Scorer`).
 - Internet play, accounts, persistence, ranking.
 - Late-join / reconnection (all seats present before hand starts).

@@ -191,6 +191,11 @@ class HostGameController extends GameController {
   }
 
   @override
+  void continueToNextHand() {
+    throw UnsupportedError('Multi-hand chaining is not supported in Host mode');
+  }
+
+  @override
   Future<void> dispose() async {
     _disposed = true;
     final pending = _pendingAction;

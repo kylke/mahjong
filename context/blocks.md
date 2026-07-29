@@ -374,7 +374,10 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 - Animations / transitions
 - Full 4-seat table layout (vertical list layout; 4-quadrant landscape
   layout added later — see [`view.md`](./view.md))
-- Multi-hand chaining (single hand; "Play Again" restarts)
+- Multi-hand chaining for networked modes (Host/Client controllers still
+  single-hand; `LocalGameController` now chains hands — "Play Again"
+  continues to the next hand instead of restarting, see
+  `decisions.md` 2026-07-26)
 - Game discovery (direct IP+port only; automatic discovery removed with
   mDNS)
 - Theme / dark mode

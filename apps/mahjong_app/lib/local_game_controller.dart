@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:mahjong_engine/action.dart';
+import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/local_game.dart';
 import 'package:mahjong_host/seat_config.dart';
@@ -13,18 +14,19 @@ import 'game_controller.dart';
 /// [GameController] for local play: 1 human (this seat, default East) + 3
 /// heuristic bots, all in-process. No networking.
 ///
-/// Mirrors CLI local mode (`dart run bin/mahjong_cli.dart [seed]`): builds a
-/// [LocalGame] with a [LocalHumanSeat] for [mySeat] and [BotSeat]s for the
-/// other three seats, then drives the turn loop. The UI never touches the
-/// engine directly — it renders [GameState] snapshots from [stateStream] and
-/// forwards the user's picks via [submitAction].
+/// Runs a multi-hand loop: after each hand ends, pushes `GameState(ended)`
+/// and waits for [continueToNextHand] before starting the next hand with
+/// the correct dealer + 連莊台 carried over from the previous hand's
+/// [HandResult]. Each hand uses a different seed (`_seed + handIndex`).
 ///
 /// Lifecycle:
 /// 1. Construct with a [seed] (and optional [mySeat]).
 /// 2. The UI subscribes to [stateStream] in `initState`.
-/// 3. Call [start] to kick off the hand; it returns when the hand ends.
+/// 3. Call [start] to begin the first hand.
 /// 4. The UI calls [submitAction] on each user action.
-/// 5. Call [dispose] when the widget is torn down.
+/// 5. When the hand ends, the UI shows the result screen. "Play Again"
+///    calls [continueToNextHand] to start the next hand.
+/// 6. Call [dispose] when the widget is torn down.
 class LocalGameController extends GameController {
   @override
   final Seat mySeat;
@@ -35,13 +37,18 @@ class LocalGameController extends GameController {
   final List<GameEvent> _events = [];
 
   Completer<Action>? _pendingAction;
+  Completer<void>? _playAgainCompleter;
 
   bool _disposed = false;
+  int _handNumber = 0;
+  Seat _dealerSeat;
+  int _lianZhuangTai = 0;
 
   LocalGameController({
     required int seed,
     this.mySeat = Seat.east,
-  }) : _seed = seed;
+  })  : _seed = seed,
+        _dealerSeat = Seat.east;
 
   @override
   Stream<GameState> get stateStream => _stateController.stream;
@@ -59,31 +66,68 @@ class LocalGameController extends GameController {
   }
 
   @override
+  void continueToNextHand() {
+    final completer = _playAgainCompleter;
+    if (completer != null && !completer.isCompleted) {
+      _playAgainCompleter = null;
+      completer.complete();
+    }
+  }
+
+  @override
   Future<HandResult> start() async {
     if (_disposed) {
       throw StateError('Cannot start a disposed controller');
     }
-    final seats = <Seat, SeatConfig>{
-      mySeat: LocalHumanSeat(_handleRequestAction, _handleEvent),
-    };
-    final botSeats = Seat.values.where((s) => s != mySeat).toList();
-    for (var i = 0; i < botSeats.length; i++) {
-      seats[botSeats[i]] = BotSeat(_seed + i + 1);
+
+    HandResult? lastResult;
+
+    while (!_disposed) {
+      _handNumber++;
+      _events.clear();
+
+      final seats = <Seat, SeatConfig>{
+        mySeat: LocalHumanSeat(_handleRequestAction, _handleEvent),
+      };
+      final botSeats = Seat.values.where((s) => s != mySeat).toList();
+      for (var i = 0; i < botSeats.length; i++) {
+        seats[botSeats[i]] = BotSeat(_seed + i + 1);
+      }
+
+      final game = LocalGame(seats: seats);
+      try {
+        lastResult = await game.runHand(
+          dealerSeat: _dealerSeat,
+          lianZhuangTai: _lianZhuangTai,
+          seed: _seed + _handNumber - 1,
+        );
+      } catch (e) {
+        if (!_disposed && !_stateController.isClosed) {
+          _stateController.addError(e);
+        }
+        rethrow;
+      }
+
+      if (_disposed) break;
+
+      _dealerSeat = lastResult.nextDealer;
+      _lianZhuangTai = lastResult.nextLianZhuangTai;
+
+      _playAgainCompleter = Completer<void>();
+      try {
+        await _playAgainCompleter!.future;
+      } on StateError {
+        // dispose() was called while waiting for Play Again.
+        break;
+      }
     }
 
-    final game = LocalGame(seats: seats);
-    try {
-      return await game.runHand(
-        dealerSeat: mySeat,
-        lianZhuangTai: 0,
-        seed: _seed,
-      );
-    } catch (e) {
-      if (!_disposed && !_stateController.isClosed) {
-        _stateController.addError(e);
-      }
-      rethrow;
-    }
+    return lastResult ?? HandResult(
+      winner: null,
+      winType: WinType.draw,
+      nextDealer: _dealerSeat,
+      nextLianZhuangTai: _lianZhuangTai,
+    );
   }
 
   @override
@@ -96,6 +140,11 @@ class LocalGameController extends GameController {
         unawaited(pending.future.catchError((_) => const Pass()));
         pending.completeError(StateError('disposed'));
       }
+    }
+    final playAgain = _playAgainCompleter;
+    if (playAgain != null && !playAgain.isCompleted) {
+      _playAgainCompleter = null;
+      playAgain.completeError(StateError('disposed'));
     }
     if (!_stateController.isClosed) {
       await _stateController.close();
@@ -112,6 +161,7 @@ class LocalGameController extends GameController {
       pendingView: view,
       events: _events,
       phase: phase,
+      handNumber: _handNumber,
     ));
     return _pendingAction!.future;
   }
@@ -125,12 +175,16 @@ class LocalGameController extends GameController {
           events: _events,
           phase: GamePhase.ended,
           result: event.result,
+          handNumber: _handNumber,
         ));
       }
       return;
     }
     if (!_disposed) {
-      _stateController.add(GameState.waiting(events: _events));
+      _stateController.add(GameState.waiting(
+        events: _events,
+        handNumber: _handNumber,
+      ));
     }
   }
 }
