@@ -228,15 +228,15 @@ class _GameViewState extends State<GameView> {
               textAlign: TextAlign.center,
             ),
           ),
-        // North zone (full width)
-        if (view != null) _buildNorthZone(view),
-        // Middle row: West | Center | East
+        // North zone (full width) — the seat across from the player
+        if (view != null) _buildNorthZone(view, _mySeat),
+        // Middle row: Left | Center | Right
         Expanded(
           flex: 38,
           child: Row(
             children: [
-              if (view != null)
-                Expanded(flex: 18, child: _buildSideZone(view, Seat.west))
+              if (view != null && _mySeat != null)
+                Expanded(flex: 18, child: _buildSideZone(view, _mySeat!.next))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
               if (view != null)
@@ -244,8 +244,8 @@ class _GameViewState extends State<GameView> {
               else
                 const Expanded(
                     flex: 64, child: Center(child: Text('Waiting…'))),
-              if (view != null)
-                Expanded(flex: 18, child: _buildSideZone(view, Seat.east))
+              if (view != null && _mySeat != null)
+                Expanded(flex: 18, child: _buildSideZone(view, _mySeat!.previous))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
             ],
@@ -303,22 +303,23 @@ class _GameViewState extends State<GameView> {
     );
   }
 
-  // ---- North zone (full width, horizontal layout) ----
+  // ---- North zone (full width, horizontal layout) — seat across from player
 
-  Widget _buildNorthZone(View view) {
+  Widget _buildNorthZone(View view, Seat? mySeat) {
+    final acrossSeat = mySeat == null ? Seat.north : mySeat.next.next;
     final dealerSeat = _extractDealer(_state!);
-    final isActive = _currentTurn == Seat.north;
+    final isActive = _currentTurn == acrossSeat;
     return SizedBox(
       height: 80,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: OpponentZoneWidget(
-          seat: Seat.north,
-          isDealer: dealerSeat == Seat.north,
+          seat: acrossSeat,
+          isDealer: dealerSeat == acrossSeat,
           isActive: isActive,
-          isThinking: isActive && _mySeat != Seat.north,
-          melds: view.allMelds[Seat.north] ?? [],
-          discards: view.discards[Seat.north] ?? [],
+          isThinking: isActive && mySeat != acrossSeat,
+          melds: view.allMelds[acrossSeat] ?? [],
+          discards: view.discards[acrossSeat] ?? [],
           isHorizontal: true,
         ),
       ),
@@ -445,11 +446,12 @@ class _GameViewState extends State<GameView> {
 
   Widget _buildSouthHeader(View view, bool isActivePhase) {
     final theme = Theme.of(context);
+    final mySeat = _mySeat ?? view.seat;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '南 (South) — you',
+          '${_seatLabel(mySeat)} — you',
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: isActivePhase ? FontWeight.bold : FontWeight.normal,
             color: isActivePhase ? theme.colorScheme.primary : null,
