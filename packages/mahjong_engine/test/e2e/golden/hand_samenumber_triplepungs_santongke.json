@@ -1,0 +1,23 @@
+{
+  "name": "hand_samenumber_triplepungs_santongke",
+  "description": "三同刻: three pungs of the same number across three suits (m5, p5, s5). East self-draws. Tests 三同刻 (5台) + 自摸 + 門清 + 對對胡 + 三暗刻 + 四暗刻.",
+  "seed": 88888,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m5","m5","m5","p5","p5","p5","s5","s5","s5","m1","m1","m1","p9","p9","p9","s9"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "s9",
+  "expected": {
+    "isWinning": true,
+    "pair": "s9",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "對對胡": 4, "三暗刻": 2, "四暗刻": 5, "三同刻": 5},
+    "totalTai": 10,
+    "payments": {"east": 6144, "south": -2048, "west": -2048, "north": -2048}
+  }
+}

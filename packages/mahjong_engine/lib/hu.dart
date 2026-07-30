@@ -1,4 +1,5 @@
 import 'package:mahjong_engine/hand.dart';
+import 'package:mahjong_engine/hand_patterns.dart';
 import 'package:mahjong_engine/tiles.dart';
 
 /// A decomposition of a winning hand into 5 melds + 1 pair.
@@ -71,7 +72,8 @@ class HuDetector {
   }
 
   /// True iff [hand] is a winning hand.
-  bool isWinning(Hand hand) => decompositions(hand).isNotEmpty;
+  bool isWinning(Hand hand) =>
+      decompositions(hand).isNotEmpty || const SevenPairsPattern().matches(hand);
 }
 
 /// Recursively partition [counts] into [meldsRemaining] 3-tile melds and

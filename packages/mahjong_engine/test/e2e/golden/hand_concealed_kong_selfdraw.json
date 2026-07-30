@@ -16,8 +16,8 @@
     "isWinning": true,
     "pair": "發",
     "meldCount": 5,
-    "taiBreakdown": {"自摸": 1, "門清": 1, "三元牌刻子(中)": 1, "花牌": 1, "連莊": 2},
-    "totalTai": 6,
-    "payments": {"east": 384, "south": -128, "west": -128, "north": -128}
+    "taiBreakdown": {"自摸": 1, "門清": 1, "花牌": 1, "三元牌刻子(中)": 1, "連莊": 2, "三色三同順": 4},
+    "totalTai": 10,
+    "payments": {"east": 6144, "south": -2048, "west": -2048, "north": -2048}
   }
 }

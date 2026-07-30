@@ -1,0 +1,23 @@
+{
+  "name": "hand_seven_pairs_qidui",
+  "description": "七對 (seven pairs): 8 distinct pairs, 16 tiles, no melds. East self-draws. Tests 七對 (5台) + 自摸 + 門清 + 清一色. This hand also decomposes as standard (m8 pung + 4 chows + m7 pair), so both 七對 and standard patterns apply.",
+  "seed": 77777,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m1","m2","m2","m3","m3","m4","m4","m5","m5","m6","m6","m7","m7","m8","m8"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "m8",
+  "expected": {
+    "isWinning": true,
+    "pair": "m7",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "七對": 5, "清一色": 5},
+    "totalTai": 10,
+    "payments": {"east": 6144, "south": -2048, "west": -2048, "north": -2048}
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "hand_threesuits_same_chow_sansesantongsun",
+  "description": "三色三同順: same chow sequence across three suits (m1-2-3, p1-2-3, s1-2-3). South self-draws. Tests 三色三同順 (4台) + 自摸 + 門清 + 平胡.",
+  "seed": 22222,
+  "dealerSeat": "east",
+  "winnerSeat": "south",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m2","m3","p1","p2","p3","s1","s2","s3","m4","m5","m6","s4","s5","s6","p5"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "p5",
+  "expected": {
+    "isWinning": true,
+    "pair": "p5",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "平胡": 2, "三色三同順": 4},
+    "totalTai": 8,
+    "payments": {"east": -512, "south": 1024, "west": -256, "north": -256}
+  }
+}

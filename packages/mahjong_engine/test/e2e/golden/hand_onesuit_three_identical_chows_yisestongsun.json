@@ -1,0 +1,23 @@
+{
+  "name": "hand_onesuit_three_identical_chows_yisestongsun",
+  "description": "一色三同順: three identical chows in the same suit (m1-2-3 ×3). South self-draws. Note: the HuDetector finds the pung decomposition first (m1/m2/m3 pungs), so 一色三同順 doesn't trigger with this decomposition. This golden documents the current behavior — a future improvement would check all decompositions for maximum tai.",
+  "seed": 11111,
+  "dealerSeat": "east",
+  "winnerSeat": "south",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m2","m3","m1","m2","m3","m1","m2","m3","m4","m5","m6","m7","m8","m9","m5"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "m5",
+  "expected": {
+    "isWinning": true,
+    "pair": "m5",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "清一色": 5, "三暗刻": 2},
+    "totalTai": 9,
+    "payments": {"east": -1024, "south": 2048, "west": -512, "north": -512}
+  }
+}

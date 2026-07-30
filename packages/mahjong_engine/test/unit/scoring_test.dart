@@ -20,7 +20,7 @@ void main() {
   const scorer = Scorer(base: 1);
 
   group('Scorer — basic tai', () {
-    test('self-draw concealed hand scores 自摸 + 門清 + 中刻 = 3 tai', () {
+    test('self-draw concealed hand scores 自摸 + 門清 + 中刻 + 三色三同順 = 7 tai', () {
       final h = _winningConcealedHand(Seat.east);
       final ctx = WinContext(
         winnerSeat: Seat.east,
@@ -33,7 +33,8 @@ void main() {
       expect(r.taiBreakdown['自摸'], 1);
       expect(r.taiBreakdown['門清'], 1);
       expect(r.taiBreakdown['三元牌刻子(中)'], 1);
-      expect(r.totalTai, 3);
+      expect(r.taiBreakdown['三色三同順'], 4);
+      expect(r.totalTai, 7);
     });
 
     test('deal-in by non-dealer: no 自摸 tai', () {
@@ -49,7 +50,8 @@ void main() {
       final r = scorer.score(ctx);
       expect(r.taiBreakdown.containsKey('自摸'), isFalse);
       expect(r.taiBreakdown['門清'], 1);
-      expect(r.totalTai, 2); // 門清 + 中刻
+      expect(r.taiBreakdown['三色三同順'], 4);
+      expect(r.totalTai, 6); // 門清 + 中刻 + 三色三同順
     });
   });
 
@@ -219,8 +221,8 @@ void main() {
       );
       final r = scorer.score(ctx);
       expect(r.taiBreakdown['連莊'], 2);
-      // 自摸 1 + 門清 1 + 中刻 1 + 連莊 2 = 5
-      expect(r.totalTai, 5);
+      // 自摸 1 + 門清 1 + 中刻 1 + 三色三同順 4 + 連莊 2 = 9
+      expect(r.totalTai, 9);
     });
   });
 
@@ -297,9 +299,8 @@ void main() {
 
   group('Scorer — payments', () {
     test('self-draw: 3 non-winners pay; dealer pays double', () {
-      // Winner is South, dealer is East. tai = 2 (門清 + 中刻, no 自摸 since deal-in
-      // — wait, self-draw here). Let's do: South self-draws, dealer is East.
-      // tai: 自摸 1 + 門清 1 + 中刻 1 = 3.
+      // Winner is South, dealer is East. South self-draws.
+      // tai: 自摸 1 + 門清 1 + 中刻 1 + 三色三同順 4 = 7.
       final h = _winningConcealedHand(Seat.south);
       final ctx = WinContext(
         winnerSeat: Seat.south,
@@ -309,18 +310,19 @@ void main() {
         hand: h,
       );
       final r = scorer.score(ctx);
-      // base=1, tai=3 → 2^3 = 8 per non-dealer payer, dealer pays 2^4 = 16.
-      expect(r.payments[Seat.south], 8 + 8 + 16);
-      expect(r.payments[Seat.east], -16); // dealer
-      expect(r.payments[Seat.west], -8);
-      expect(r.payments[Seat.north], -8);
+      // base=1, tai=7 → 2^7 = 128 per non-dealer payer, dealer pays 2^8 = 256.
+      expect(r.payments[Seat.south], 128 + 128 + 256);
+      expect(r.payments[Seat.east], -256); // dealer
+      expect(r.payments[Seat.west], -128);
+      expect(r.payments[Seat.north], -128);
       // Conservation
       final sum = r.payments.values.fold(0, (s, v) => s + v);
       expect(sum, 0);
     });
 
     test('deal-in: only discarder pays', () {
-      // South wins on West's discard. Dealer is East. tai = 2 (門清 + 中刻).
+      // South wins on West's discard. Dealer is East.
+      // tai: 門清 1 + 中刻 1 + 三色三同順 4 = 6.
       final h = _winningConcealedHand(Seat.south);
       final ctx = WinContext(
         winnerSeat: Seat.south,
@@ -331,16 +333,16 @@ void main() {
         hand: h,
       );
       final r = scorer.score(ctx);
-      // base=1, tai=2 → 2^2 = 4. Discarder is West (not dealer), winner is South
-      // (not dealer) → exponent = 2. West pays 4.
-      expect(r.payments[Seat.west], -4);
-      expect(r.payments[Seat.south], 4);
+      // base=1, tai=6 → 2^6 = 64. Discarder is West (not dealer), winner is South
+      // (not dealer) → exponent = 6. West pays 64.
+      expect(r.payments[Seat.west], -64);
+      expect(r.payments[Seat.south], 64);
       expect(r.payments[Seat.east], 0);
       expect(r.payments[Seat.north], 0);
     });
 
     test('deal-in: dealer discarder pays double', () {
-      // South wins on dealer (East)'s discard. tai = 2.
+      // South wins on dealer (East)'s discard. tai = 6.
       final h = _winningConcealedHand(Seat.south);
       final ctx = WinContext(
         winnerSeat: Seat.south,
@@ -351,13 +353,13 @@ void main() {
         hand: h,
       );
       final r = scorer.score(ctx);
-      // payer is dealer → exponent +1 → 2^3 = 8.
-      expect(r.payments[Seat.east], -8);
-      expect(r.payments[Seat.south], 8);
+      // payer is dealer → exponent +1 → 2^7 = 128.
+      expect(r.payments[Seat.east], -128);
+      expect(r.payments[Seat.south], 128);
     });
 
     test('deal-in: winner is dealer → discarder pays double', () {
-      // East (dealer) wins on South's discard. tai = 2.
+      // East (dealer) wins on South's discard. tai = 6.
       final h = _winningConcealedHand(Seat.east);
       final ctx = WinContext(
         winnerSeat: Seat.east,
@@ -368,9 +370,9 @@ void main() {
         hand: h,
       );
       final r = scorer.score(ctx);
-      // winner is dealer → exponent +1 → 2^3 = 8.
-      expect(r.payments[Seat.south], -8);
-      expect(r.payments[Seat.east], 8);
+      // winner is dealer → exponent +1 → 2^7 = 128.
+      expect(r.payments[Seat.south], -128);
+      expect(r.payments[Seat.east], 128);
     });
 
     test('deal-in: winner is dealer, discarder is not → exponent +1', () {
@@ -385,9 +387,9 @@ void main() {
         hand: h,
       );
       final r = scorer.score(ctx);
-      // winner is dealer (East), discarder North is not dealer → exponent = 2+1 = 3.
-      expect(r.payments[Seat.north], -8);
-      expect(r.payments[Seat.east], 8);
+      // winner is dealer (East), discarder North is not dealer → exponent = 6+1 = 7.
+      expect(r.payments[Seat.north], -128);
+      expect(r.payments[Seat.east], 128);
     });
 
     test('draw: no payments', () {

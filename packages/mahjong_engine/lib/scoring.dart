@@ -114,9 +114,18 @@ class Scorer {
       );
     }
 
+    // Check for 七對 (seven pairs) — a special win pattern that doesn't
+    // use the standard 5-melds + 1-pair decomposition.
+    final sevenPairs = const SevenPairsPattern();
+    final isSevenPairs = sevenPairs.matches(hand);
+
     // Use the provided decomposition, or compute one if omitted.
+    // For 七對, a standard decomposition may not exist (seven pairs don't
+    // partition into 5 melds + 1 pair in general). We allow scoring without
+    // a decomposition in that case.
     final decomp = ctx.decomposition ?? _huDetector.decompositions(hand).firstOrNull;
-    if (decomp == null) {
+
+    if (decomp == null && !isSevenPairs) {
       throw StateError('No valid hand decomposition found for winning hand');
     }
 
@@ -124,8 +133,10 @@ class Scorer {
     // melded melds and concealed melds — don't double-count by iterating
     // hand.melds separately).
     final tripletTiles = <Tile>[];
-    for (final m in decomp.melds) {
-      if (m.isTriplet) tripletTiles.add(m.tripletTile!);
+    if (decomp != null) {
+      for (final m in decomp.melds) {
+        if (m.isTriplet) tripletTiles.add(m.tripletTile!);
+      }
     }
 
     // --- Per-tile / per-situation tai (from mahjong_rules.md §8.2) --------
@@ -166,9 +177,18 @@ class Scorer {
     // if it matches. Multiple patterns can stack (all contribute to the
     // total before the 10-tai cap).
 
-    for (final pattern in handPatterns) {
-      if (pattern.applies(ctx, decomp)) {
-        add(pattern.name, pattern.tai);
+    // 七對 (seven pairs) is a special case — it doesn't use the standard
+    // decomposition, so it's checked separately.
+    if (isSevenPairs) {
+      add('七對', sevenPairs.tai);
+    }
+
+    // Standard patterns require a decomposition.
+    if (decomp != null) {
+      for (final pattern in handPatterns) {
+        if (pattern.applies(ctx, decomp)) {
+          add(pattern.name, pattern.tai);
+        }
       }
     }
 

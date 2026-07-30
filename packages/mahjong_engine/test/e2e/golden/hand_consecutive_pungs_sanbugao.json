@@ -1,0 +1,23 @@
+{
+  "name": "hand_consecutive_pungs_sanbugao",
+  "description": "三步高: three pungs with consecutive numbers in different suits (m3, p4, s5). East self-draws. Tests 三步高 (4台) + 自摸 + 門清 + 對對胡 + 三暗刻 + 四暗刻.",
+  "seed": 99999,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m3","m3","m3","p4","p4","p4","s5","s5","s5","m9","m9","m9","p9","p9","p9","s9"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "s9",
+  "expected": {
+    "isWinning": true,
+    "pair": "s9",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "對對胡": 4, "三暗刻": 2, "四暗刻": 5, "三步高": 4},
+    "totalTai": 10,
+    "payments": {"east": 6144, "south": -2048, "west": -2048, "north": -2048}
+  }
+}

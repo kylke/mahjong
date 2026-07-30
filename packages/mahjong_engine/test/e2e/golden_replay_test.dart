@@ -107,7 +107,7 @@ class _MeldSpec {
 class _ExpectedSpec {
   final bool isWinning;
   final String? pair;
-  final int meldCount;
+  final int? meldCount;
   final Map<String, int> taiBreakdown;
   final int totalTai;
   final Map<String, int> payments;
@@ -121,7 +121,7 @@ class _ExpectedSpec {
     return _ExpectedSpec(
       json['isWinning'] as bool,
       json['pair'] as String?,
-      json['meldCount'] as int,
+      json['meldCount'] as int?,
       breakdown,
       json['totalTai'] as int,
       payments,
@@ -166,20 +166,24 @@ void main() {
 
       // 3. Run hu detection on the 17-tile hand.
       final decomps = huDetector.decompositions(handWithWin);
-      final isWinning = decomps.isNotEmpty;
+      final isWinning = huDetector.isWinning(handWithWin);
       expect(isWinning, fx.expected.isWinning,
           reason: 'isWinning mismatch for ${fx.name}');
 
       if (!fx.expected.isWinning) return;
 
-      final decomp = decomps.first;
+      // 4. Score the hand. For 七對 (seven pairs), there may be no standard
+      // decomposition — the scorer handles that case.
+      final decomp = decomps.isNotEmpty ? decomps.first : null;
 
-      // 4. Assert decomposition shape.
-      expect(decomp.melds.length, fx.expected.meldCount,
-          reason: 'meld count mismatch for ${fx.name}');
-      if (fx.expected.pair != null) {
-        expect(decomp.pair.tile.shortName, fx.expected.pair,
-            reason: 'pair mismatch for ${fx.name}');
+      // 4a. Assert decomposition shape (only for standard decompositions).
+      if (decomp != null) {
+        expect(decomp.melds.length, fx.expected.meldCount,
+            reason: 'meld count mismatch for ${fx.name}');
+        if (fx.expected.pair != null) {
+          expect(decomp.pair.tile.shortName, fx.expected.pair,
+              reason: 'pair mismatch for ${fx.name}');
+        }
       }
 
       // 5. Score the hand.
