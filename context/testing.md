@@ -74,6 +74,11 @@ packages/mahjong_engine/test/e2e/golden/
   hand_dealin_dragon_pung.json       (✅ exists)
   hand_concealed_kong_selfdraw.json  (✅ exists)
   hand_draw_liuju.json               (✅ exists — 流局 scenario)
+  hand_allpungs_duiduihu.json        (✅ exists — 對對胡 + stacking: 三暗刻/四暗刻/五門齊)
+  hand_allchows_pinghu.json          (✅ exists — 平胡)
+  hand_fullflush_qingyise.json       (✅ exists — 清一色)
+  hand_halfflush_hunyise.json        (✅ exists — 混一色)
+  hand_allhonors_ziyise.json         (✅ exists — 字一色 + stacking)
   ...
 ```
 
@@ -115,9 +120,9 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (189 tests in 7 `packages/` + 16 in `apps/mahjong_app` = 205 total):
+Current test files and what they cover (205 tests in 7 `packages/` + 16 in `apps/mahjong_app` = 221 total):
 
-### `mahjong_engine` (112 tests)
+### `mahjong_engine` (117 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/unit/tiles_test.dart` | unit | 19 | Tile equality, hashCode consistency, classification, suit/number (all suit tiles + boundaries), seat matching, flower matching (spring/summer/autumn/winter + plum/orchid/bamboo/chrysanthemum), byId round-trip + out-of-range, byShortName round-trip (incl. seasons) + unknown name |
@@ -127,14 +132,19 @@ Current test files and what they cover (189 tests in 7 `packages/` + 16 in `apps
 | `test/unit/hand_test.dart` | unit | 15 | Meld construction (chow/pung/kong), Pair, Hand add/remove/effectiveSize/isConcealed/copy/removePung |
 | `test/unit/claims_test.dart` | unit | 19 | claimsFor pung/kong/chow/boundary, canHu with HuDetector, canDeclareKong, canAddKong |
 | `test/unit/hu_test.dart` | unit | 13 | Winning hand detection, melded+pung, too many melds, all-pungs, multi-decomp, 2-kong hands, effectiveSize invariants (after-draw + winning) |
-| `test/unit/scoring_test.dart` | unit | 22 | Self-draw/deal-in tai, flowers (matching/non-matching/season), seat-wind pung, dragon pung, 連莊, 10-tai cap (over + exact boundary), payments (all dealer combos), conservation, ScoreResult equality |
-| `test/e2e/golden_replay_test.dart` | e2e | 5 | Auto-discovers golden JSON files (sorted, dir-exists guard, empty guard), constructs hands, runs hu+scoring, asserts breakdown/payments/conservation |
+| `test/unit/scoring_test.dart` | unit | 22 | Self-draw/deal-in tai, flowers (matching/non-matching/season), seat-wind pung, dragon pung, 連莊, 10-tai cap (over + exact boundary — updated 2026-07-30 for pattern stacking on all-pungs hand), payments (all dealer combos), conservation, ScoreResult equality |
+| `test/e2e/golden_replay_test.dart` | e2e | 10 | Auto-discovers golden JSON files (sorted, dir-exists guard, empty guard), constructs hands, runs hu+scoring, asserts breakdown/payments/conservation. Covers 9 golden fixtures (4 original + 5 special-hand-pattern goldens added 2026-07-30) |
 
-Golden fixtures (4 files in `test/e2e/golden/`):
+Golden fixtures (9 files in `test/e2e/golden/`):
 - `hand_basic_selfdraw.json` — concealed self-draw win with 中 pung
 - `hand_dealin_dragon_pung.json` — deal-in win with melded 中 pung
 - `hand_concealed_kong_selfdraw.json` — self-draw with concealed kong + flowers + 連莊
 - `hand_draw_liuju.json` — 流局 (draw) scenario, zero payments
+- `hand_allpungs_duiduihu.json` — 對對胡 (all pungs, 4台) + stacking (三暗刻, 四暗刻, 五門齊)
+- `hand_allchows_pinghu.json` — 平胡 (all chows + suit pair, 2台)
+- `hand_fullflush_qingyise.json` — 清一色 (full flush, 5台)
+- `hand_halfflush_hunyise.json` — 混一色 (half flush, 3台)
+- `hand_allhonors_ziyise.json` — 字一色 (all honors, 7台) + stacking patterns
 
 ### `mahjong_session` (17 tests)
 | File | Type | Tests | What it covers |

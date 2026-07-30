@@ -1,0 +1,23 @@
+{
+  "name": "hand_allchows_pinghu",
+  "description": "All-chows hand (平胡): 5 chows + 1 pair, no honors, no triplets. South self-draws. Tests 平胡 (2台) + 自摸 + 門清.",
+  "seed": 44444,
+  "dealerSeat": "east",
+  "winnerSeat": "south",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m2","m3","m4","m5","m6","p1","p2","p3","p7","p8","p9","s4","s5","s6","s7"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "s7",
+  "expected": {
+    "isWinning": true,
+    "pair": "s7",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "平胡": 2},
+    "totalTai": 4,
+    "payments": {"east": -32, "south": 64, "west": -16, "north": -16}
+  }
+}

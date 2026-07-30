@@ -1,4 +1,5 @@
 import 'package:mahjong_engine/hand.dart';
+import 'package:mahjong_engine/hand_patterns.dart';
 import 'package:mahjong_engine/hu.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
@@ -161,9 +162,15 @@ class Scorer {
 
     // --- Hand-pattern tai (from mahjong_rules.md §8.3) -------------------
     //
-    // Only standard 5-melds + 1-pair wins are detected in v1. Pattern slots
-    // (對對胡, 清一色, ...) are reserved for later commits; each will add its
-    // own check here and its own golden test.
+    // Each pattern checks the decomposition + win context and awards tai
+    // if it matches. Multiple patterns can stack (all contribute to the
+    // total before the 10-tai cap).
+
+    for (final pattern in handPatterns) {
+      if (pattern.applies(ctx, decomp)) {
+        add(pattern.name, pattern.tai);
+      }
+    }
 
     final rawTai = breakdown.values.fold(0, (s, v) => s + v);
     final cappedTai = rawTai > taiCap ? taiCap : rawTai;

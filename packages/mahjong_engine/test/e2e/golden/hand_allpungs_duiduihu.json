@@ -1,0 +1,23 @@
+{
+  "name": "hand_allpungs_duiduihu",
+  "description": "All-pungs hand (對對胡): 5 pungs + 1 pair, no chows. East self-draws. Concealed hand with 中 pung and E pung. Tests 對對胡 (4台) + 自摸 + 門清 + 三元牌刻子 + 風牌刻子 + 三暗刻 + 四暗刻 + 五門齊.",
+  "seed": 33333,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m1","m1","p5","p5","p5","s3","s3","s3","中","中","中","E","E","E","發"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "發",
+  "expected": {
+    "isWinning": true,
+    "pair": "發",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "三元牌刻子(中)": 1, "風牌刻子(E)": 1, "對對胡": 4, "三暗刻": 2, "四暗刻": 5, "五門齊": 2},
+    "totalTai": 10,
+    "payments": {"east": 6144, "south": -2048, "west": -2048, "north": -2048}
+  }
+}

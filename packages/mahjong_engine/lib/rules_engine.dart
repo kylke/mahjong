@@ -6,6 +6,7 @@ library;
 export 'action.dart';
 export 'claims.dart';
 export 'hand.dart';
+export 'hand_patterns.dart';
 export 'hu.dart';
 export 'scoring.dart';
 export 'seat.dart';

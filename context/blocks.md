@@ -36,9 +36,11 @@ everything else stands on.
   protocol and CLI rendering.
 
 ### Out of scope for v1
-- Special-hand patterns (對對胡, 七對, 清一色, etc.). Slots reserved in
-  `HuDetector` and `Scorer`; each becomes a later commit with its own
-  golden file.
+- Most special-hand patterns are now implemented (D3 partial, 2026-07-30):
+  對對胡, 平胡, 清一色, 混一色, 字一色, 三暗刻, 四暗刻, 五門齊, 全求人,
+  半求人 (10 of 14). Remaining: 三同刻, 三步高, 一色三同順, 三色三同順
+  (need cross-meld comparison) and 七對 (pair-based detection). Each gets its
+  own golden file when added.
 
 ---
 

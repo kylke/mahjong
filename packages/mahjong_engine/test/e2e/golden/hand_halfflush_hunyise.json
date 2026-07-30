@@ -1,0 +1,23 @@
+{
+  "name": "hand_halfflush_hunyise",
+  "description": "Half flush (混一色): one suit (萬) + honor tiles (中 pung). East self-draws. Tests 混一色 (3台) + 自摸 + 門清 + 三元牌刻子.",
+  "seed": 66666,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m2","m3","m4","m5","m6","m7","m8","m9","m1","m1","中","中","中","m2","m2"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "m2",
+  "expected": {
+    "isWinning": true,
+    "pair": "m1",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "三元牌刻子(中)": 1, "混一色": 3},
+    "totalTai": 6,
+    "payments": {"east": 384, "south": -128, "west": -128, "north": -128}
+  }
+}

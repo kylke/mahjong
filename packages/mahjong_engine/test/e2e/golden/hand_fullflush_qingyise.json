@@ -1,0 +1,23 @@
+{
+  "name": "hand_fullflush_qingyise",
+  "description": "Full flush (清一色): all tiles in one suit (萬), no honors. East self-draws. Tests 清一色 (5台) + 自摸 + 門清.",
+  "seed": 55555,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["m1","m2","m3","m4","m5","m6","m7","m8","m9","m1","m1","m1","m2","m2","m2","m3"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "m3",
+  "expected": {
+    "isWinning": true,
+    "pair": "m3",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "清一色": 5},
+    "totalTai": 7,
+    "payments": {"east": 768, "south": -256, "west": -256, "north": -256}
+  }
+}

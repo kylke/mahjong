@@ -1,0 +1,23 @@
+{
+  "name": "hand_allhonors_ziyise",
+  "description": "All honors (字一色): all tiles are honor tiles. East self-draws. Tests 字一色 (7台) + 自摸 + 門清 + 風牌刻子 + 三元牌刻子 + 對對胡.",
+  "seed": 77777,
+  "dealerSeat": "east",
+  "winnerSeat": "east",
+  "winType": "selfDraw",
+  "lianZhuangTai": 0,
+  "hand": {
+    "concealed": ["E","E","E","S","S","S","W","W","W","中","中","中","發","發","發","白"],
+    "melds": [],
+    "flowers": []
+  },
+  "winningTile": "白",
+  "expected": {
+    "isWinning": true,
+    "pair": "白",
+    "meldCount": 5,
+    "taiBreakdown": {"自摸": 1, "門清": 1, "風牌刻子(E)": 1, "三元牌刻子(中)": 1, "三元牌刻子(發)": 1, "對對胡": 4, "字一色": 7, "三暗刻": 2, "四暗刻": 5},
+    "totalTai": 10,
+    "payments": {"east": 6144, "south": -2048, "west": -2048, "north": -2048}
+  }
+}
