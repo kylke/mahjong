@@ -135,6 +135,8 @@ class _GameViewState extends State<GameView> {
     try {
       _controller.continueToNextHand();
       setState(() {
+        _state = null;
+        _lastView = null;
         _selectedTile = null;
         _claimDialogShown = false;
       });
@@ -667,7 +669,7 @@ class _GameViewState extends State<GameView> {
       case GamePhase.claimWindow:
         return 'Claim';
       case GamePhase.ended:
-        return 'Game Over';
+        return 'Hand Complete';
     }
   }
 
