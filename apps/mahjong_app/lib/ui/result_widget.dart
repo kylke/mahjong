@@ -88,8 +88,8 @@ class ResultWidget extends StatelessWidget {
               children: [
                 FilledButton.icon(
                   onPressed: onPlayAgain,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Play Again'),
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Continue'),
                 ),
                 const SizedBox(width: 12),
                 OutlinedButton(
