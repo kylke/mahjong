@@ -13,8 +13,8 @@ import 'package:mahjong_session/player.dart';
 /// BotSeat/LocalHumanSeat construction logic.
 Player? buildLocalPlayer(Seat seat, SeatConfig config) {
   switch (config) {
-    case BotSeat(:final seed):
-      return HeuristicBot(seat, seed: seed);
+    case BotSeat(:final seed, :final delay):
+      return HeuristicBot(seat, seed: seed, delay: delay);
     case LocalHumanSeat(:final requestAction, :final onEvent):
       return LocalHumanPlayer(
         seat: seat,

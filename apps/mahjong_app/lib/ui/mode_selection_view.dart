@@ -4,9 +4,11 @@ import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_app/local_game_controller.dart';
 import 'package:mahjong_app/host_game_controller.dart';
 import 'package:mahjong_app/client_game_controller.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_net/client_transport.dart';
 
 import 'game_view.dart';
+import 'settings_view.dart';
 
 /// Mode selection screen — the app's home page.
 ///
@@ -16,7 +18,9 @@ import 'game_view.dart';
 ///   seed and human count.
 /// - **Join Game**: connect to a remote host. Needs an IP + port.
 class ModeSelectionView extends StatefulWidget {
-  const ModeSelectionView({super.key});
+  final AppSettings settings;
+
+  const ModeSelectionView({super.key, required this.settings});
 
   @override
   State<ModeSelectionView> createState() => _ModeSelectionViewState();
@@ -39,47 +43,59 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
 
   @override
   Widget build(BuildContext context) {
+    final s = widget.settings;
     return Scaffold(
-      appBar: AppBar(title: const Text('Taiwanese Mahjong')),
+      appBar: AppBar(
+        title: Text('Taiwanese Mahjong'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SettingsView(settings: s),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _SectionCard(
-              title: 'Play vs Bots',
+              title: s.playVsBotsLabel,
               icon: Icons.smart_toy,
               children: [
-                _SeedField(controller: _seedController),
+                _SeedField(controller: _seedController, settings: s),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _startLocal,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Start'),
+                  label: Text(s.startLabel),
                 ),
               ],
             ),
             const SizedBox(height: 16),
             _SectionCard(
-              title: 'Host Game',
+              title: s.hostGameLabel,
               icon: Icons.wifi_tethering,
               children: kIsWeb
                   ? [
-                      const Text(
-                        'Host mode is not available in the browser. '
-                        'Use the mobile or desktop app to host a game.',
-                        style: TextStyle(color: Colors.grey),
+                      Text(
+                        s.hostDisabledMsg,
+                        style: const TextStyle(color: Colors.grey),
                       ),
                     ]
                   : [
-                      _SeedField(controller: _seedController),
+                      _SeedField(controller: _seedController, settings: s),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _humanCountController,
-                        decoration: const InputDecoration(
-                          labelText: 'Human players (1-4)',
-                          border: OutlineInputBorder(),
-                          helperText: 'Includes you. Rest filled by bots.',
+                        decoration: InputDecoration(
+                          labelText: s.humanCountLabel,
+                          border: const OutlineInputBorder(),
+                          helperText: s.humanCountHelper,
                         ),
                         keyboardType: TextInputType.number,
                       ),
@@ -87,28 +103,28 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
                       FilledButton.icon(
                         onPressed: _startHost,
                         icon: const Icon(Icons.play_arrow),
-                        label: const Text('Host'),
+                        label: Text(s.hostLabel),
                       ),
                     ],
             ),
             const SizedBox(height: 16),
             _SectionCard(
-              title: 'Join Game',
+              title: s.joinGameLabel,
               icon: Icons.wifi_find,
               children: [
                 TextField(
                   controller: _hostController,
-                  decoration: const InputDecoration(
-                    labelText: 'Host IP',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: s.hostIpLabel,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _portController,
-                  decoration: const InputDecoration(
-                    labelText: 'Port',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: s.portLabel,
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.number,
                 ),
@@ -116,7 +132,7 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
                 FilledButton.icon(
                   onPressed: _startClient,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Join'),
+                  label: Text(s.joinLabel),
                 ),
               ],
             ),
@@ -128,10 +144,11 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
 
   void _startLocal() {
     final seed = int.tryParse(_seedController.text) ?? 42;
-    final controller = LocalGameController(seed: seed);
+    final s = widget.settings;
+    final controller = LocalGameController(seed: seed, settings: s);
     _navigateToGame(
       controller,
-      () async => LocalGameController(seed: seed),
+      () async => LocalGameController(seed: seed, settings: s),
     );
   }
 
@@ -195,6 +212,7 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
         builder: (_) => GameView(
           controller: controller,
           controllerFactory: controllerFactory,
+          settings: widget.settings,
         ),
       ),
     );
@@ -247,17 +265,18 @@ class _SectionCard extends StatelessWidget {
 
 class _SeedField extends StatelessWidget {
   final TextEditingController controller;
+  final AppSettings settings;
 
-  const _SeedField({required this.controller});
+  const _SeedField({required this.controller, required this.settings});
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      decoration: const InputDecoration(
-        labelText: 'Seed',
-        border: OutlineInputBorder(),
-        helperText: 'Determines the deal. Same seed = same hand.',
+      decoration: InputDecoration(
+        labelText: settings.seedLabel,
+        border: const OutlineInputBorder(),
+        helperText: settings.seedHelper,
       ),
       keyboardType: TextInputType.number,
     );

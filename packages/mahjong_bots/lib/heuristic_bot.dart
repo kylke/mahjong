@@ -17,13 +17,18 @@ class HeuristicBot implements Player {
   @override
   final Seat seat;
   final Rng _rng;
+  final Duration? delay;
 
   final List<GameEvent> receivedEvents = [];
 
-  HeuristicBot(this.seat, {required int seed}) : _rng = Rng(seed);
+  HeuristicBot(this.seat, {required int seed, this.delay})
+      : _rng = Rng(seed);
 
   @override
   Future<Action> requestAction(View view) async {
+    if (delay != null && delay != Duration.zero) {
+      await Future<void>.delayed(delay!);
+    }
     // ---- Claim window: decide whether to claim a discard ----
     if (view.isClaimWindow) {
       return _decideClaim(view);

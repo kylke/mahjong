@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
@@ -32,6 +33,7 @@ class LocalGameController extends GameController {
   final Seat mySeat;
 
   final int _seed;
+  final AppSettings _settings;
   final StreamController<GameState> _stateController =
       StreamController<GameState>.broadcast();
   final List<GameEvent> _events = [];
@@ -47,7 +49,9 @@ class LocalGameController extends GameController {
   LocalGameController({
     required int seed,
     this.mySeat = Seat.east,
+    required AppSettings settings,
   })  : _seed = seed,
+        _settings = settings,
         _dealerSeat = Seat.east;
 
   @override
@@ -90,8 +94,9 @@ class LocalGameController extends GameController {
         mySeat: LocalHumanSeat(_handleRequestAction, _handleEvent),
       };
       final botSeats = Seat.values.where((s) => s != mySeat).toList();
+      final botDelay = _settings.botSpeed.delay;
       for (var i = 0; i < botSeats.length; i++) {
-        seats[botSeats[i]] = BotSeat(_seed + i + 1);
+        seats[botSeats[i]] = BotSeat(_seed + i + 1, delay: botDelay);
       }
 
       final game = LocalGame(seats: seats);

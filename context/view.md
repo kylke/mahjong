@@ -100,6 +100,13 @@ All seat labels are **bilingual Chinese + English**:
 | `Seat.west` | `西 (West)` | West wind | Left side column |
 | `Seat.north` | `北 (North)` | North wind | Top zone, full width |
 
+> **Localization (2026-08-22):** All UI labels (seat labels, phase labels,
+> action hints, event-log toggle, result-screen buttons, settings screen) are
+> now localized via `AppSettings` (`apps/mahjong_app/lib/settings.dart`). The
+> `AppLanguage` enum (en / zh) selects English-only or Chinese-only labels at
+> runtime; the bilingual `東 (East)` form above is the English-locale rendering.
+> See `blocks.md` § "Flutter app skeleton" → settings for details.
+
 The dealer (莊家) is always 東 (East). A dealer marker (小 chip icon or `莊`
 label) appears next to the dealer's seat label.
 

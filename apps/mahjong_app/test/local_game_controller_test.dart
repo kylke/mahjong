@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_app/local_game_controller.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/hu.dart';
 import 'package:mahjong_engine/scoring.dart';
@@ -14,7 +15,7 @@ import 'package:test/test.dart';
 void main() {
   group('LocalGameController', () {
     test('hand completes, events flow, stream reaches ended', () async {
-      final controller = LocalGameController(seed: 42);
+      final controller = LocalGameController(seed: 42, settings: AppSettings());
       addTearDown(controller.dispose);
 
       final states = <GameState>[];
@@ -67,7 +68,7 @@ void main() {
     });
 
     test('submitAction throws when no action is pending', () async {
-      final controller = LocalGameController(seed: 42);
+      final controller = LocalGameController(seed: 42, settings: AppSettings());
       addTearDown(controller.dispose);
 
       expect(
@@ -77,7 +78,7 @@ void main() {
     });
 
     test('myTurn state carries the pending view', () async {
-      final controller = LocalGameController(seed: 42);
+      final controller = LocalGameController(seed: 42, settings: AppSettings());
       addTearDown(controller.dispose);
 
       final states = <GameState>[];
@@ -135,7 +136,7 @@ void main() {
 
       await runZonedGuarded(
         () async {
-          final controller = LocalGameController(seed: 42);
+          final controller = LocalGameController(seed: 42, settings: AppSettings());
 
           final states = <GameState>[];
           final sub = controller.stateStream.listen(states.add);
@@ -175,7 +176,7 @@ void main() {
     });
 
     test('multi-hand chaining: continueToNextHand starts next hand', () async {
-      final controller = LocalGameController(seed: 42);
+      final controller = LocalGameController(seed: 42, settings: AppSettings());
       addTearDown(controller.dispose);
 
       final states = <GameState>[];

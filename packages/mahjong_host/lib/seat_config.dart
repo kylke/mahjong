@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/view.dart';
@@ -9,7 +11,8 @@ sealed class SeatConfig {
 
 class BotSeat extends SeatConfig {
   final int seed;
-  const BotSeat(this.seed);
+  final Duration? delay;
+  const BotSeat(this.seed, {this.delay});
 }
 
 class LocalHumanSeat extends SeatConfig {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
@@ -18,6 +19,7 @@ class OpponentZoneWidget extends StatelessWidget {
   final List<Meld> melds;
   final List<Tile> discards;
   final bool isHorizontal;
+  final AppSettings settings;
 
   const OpponentZoneWidget({
     super.key,
@@ -28,6 +30,7 @@ class OpponentZoneWidget extends StatelessWidget {
     required this.melds,
     required this.discards,
     this.isHorizontal = false,
+    required this.settings,
   });
 
   @override
@@ -187,15 +190,6 @@ class OpponentZoneWidget extends StatelessWidget {
   }
 
   String _seatLabel() {
-    switch (seat) {
-      case Seat.east:
-        return '東 (East)';
-      case Seat.south:
-        return '南 (South)';
-      case Seat.west:
-        return '西 (West)';
-      case Seat.north:
-        return '北 (North)';
-    }
+    return settings.seatLabel(seat);
   }
 }

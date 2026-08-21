@@ -371,6 +371,29 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   [`decisions.md`](./decisions.md) § "Web browser support build history"
   for details. (step 6: minor cleanups).
 
+### Settings + localization (added 2026-08-22)
+- `AppSettings extends ChangeNotifier` (`lib/settings.dart`) holds 4 settings:
+  `AppLanguage` (en/zh), `ThemeMode` (light/dark/system), `BotSpeed`
+  (instant/fast/medium/slow, with a `delay` extension), and
+  `actionTimeoutSeconds` (30/60/90/0=∞).
+- `lib/ui/settings_view.dart` — settings screen (language/theme/bot-speed
+  `SegmentedButton`s + action-timeout dropdown); opened via an AppBar icon in
+  `mode_selection_view.dart`.
+- `main.dart` takes `AppSettings`, uses `ListenableBuilder` to react to
+  theme/language changes (passes `ThemeMode` to `MaterialApp`).
+- **All UI labels are localized** via `AppSettings` string getters (seat
+  labels, phase labels, action hints, event-log toggle, result-screen
+  buttons, settings screen). `game_view.dart`, `result_widget.dart`,
+  `event_log_widget.dart`, `opponent_zone_widget.dart`, and
+  `mode_selection_view.dart` all accept `AppSettings`.
+- Bot-speed delay is wired through `BotSeat(delay:)` →
+  `HeuristicBot(delay:)` (awaits `Future.delayed` before deciding when
+  non-zero) → `LocalGameController` passes `settings.botSpeed.delay`.
+  `host_player_builder.dart`'s `buildLocalPlayer` forwards the delay from
+  `BotSeat` to `HeuristicBot`.
+- `actionTimeoutSeconds` is stored but **not yet wired** into `NetClientPlayer`
+  (deferred — `NetClientPlayer` still uses its fixed 60s timeout).
+
 ### Out of scope for the skeleton
 - Tile image assets (text labels only)
 - Animations / transitions
@@ -382,8 +405,15 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   `decisions.md` 2026-07-26)
 - Game discovery (direct IP+port only; automatic discovery removed with
   mDNS)
-- Theme / dark mode
-- Settings screen
+- ~~Theme / dark mode~~ — **Done** 2026-08-22: `AppSettings` (`lib/settings.dart`)
+  holds `ThemeMode` (light/dark/system); `main.dart` passes it to `MaterialApp`
+  via `ListenableBuilder`.
+- ~~Settings screen~~ — **Done** 2026-08-22: `lib/ui/settings_view.dart` with
+  language (EN/繁中) + theme + bot-speed SegmentedButtons + action-timeout
+  dropdown. `AppSettings extends ChangeNotifier`; all UI labels localized via
+  `AppSettings` string getters. Bot-speed delay wired through `BotSeat` →
+  `HeuristicBot.delay`. Action-timeout is stored but not yet wired into
+  `NetClientPlayer` (deferred).
 - ~~Widget tests (deferred — controller tests cover the logic)~~ — **Added**
   2026-07-26: `apps/mahjong_app/test/widget/hand_widget_test.dart` (5 tests)
   covering `HandWidget` tap-to-select/tap-to-discard + `GameView`

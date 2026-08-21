@@ -9,6 +9,7 @@ import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
 
 import 'package:mahjong_app/game_controller.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_app/ui/hand_widget.dart';
 import 'package:mahjong_app/ui/game_view.dart';
 
@@ -140,7 +141,10 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: GameView(controller: fakeController),
+          home: GameView(
+            controller: fakeController,
+            settings: AppSettings(),
+          ),
         ),
       );
 

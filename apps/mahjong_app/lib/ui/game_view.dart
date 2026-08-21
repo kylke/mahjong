@@ -10,6 +10,7 @@ import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/view.dart';
 
+import 'package:mahjong_app/settings.dart';
 import 'action_timer_widget.dart';
 import 'app_screen.dart';
 import 'claim_dialog.dart';
@@ -34,11 +35,13 @@ import 'result_widget.dart';
 class GameView extends StatefulWidget {
   final GameController controller;
   final Future<GameController> Function()? controllerFactory;
+  final AppSettings settings;
 
   const GameView({
     super.key,
     required this.controller,
     this.controllerFactory,
+    required this.settings,
   });
 
   @override
@@ -323,6 +326,7 @@ class _GameViewState extends State<GameView> {
           melds: view.allMelds[acrossSeat] ?? [],
           discards: view.discards[acrossSeat] ?? [],
           isHorizontal: true,
+          settings: widget.settings,
         ),
       ),
     );
@@ -342,6 +346,7 @@ class _GameViewState extends State<GameView> {
         isThinking: isActive && _mySeat != seat,
         melds: view.allMelds[seat] ?? [],
         discards: view.discards[seat] ?? [],
+        settings: widget.settings,
       ),
     );
   }
@@ -453,7 +458,7 @@ class _GameViewState extends State<GameView> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '${_seatLabel(mySeat)} — you',
+          '${_seatLabel(mySeat)} — ${widget.settings.youLabel}',
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: isActivePhase ? FontWeight.bold : FontWeight.normal,
             color: isActivePhase ? theme.colorScheme.primary : null,
@@ -485,7 +490,9 @@ class _GameViewState extends State<GameView> {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              'Tap ${_selectedTile!.shortName} again to discard',
+              widget.settings.isChinese
+                  ? '再點 ${_selectedTile!.shortName} 一次以棄牌'
+                  : 'Tap ${_selectedTile!.shortName} again to discard',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: Theme.of(context).colorScheme.secondary,
                   ),
@@ -552,8 +559,8 @@ class _GameViewState extends State<GameView> {
                 const SizedBox(width: 4),
                 Text(
                   _eventLogExpanded
-                      ? 'Event log (tap to collapse)'
-                      : 'Event log (tap to expand)',
+                      ? widget.settings.tapToCollapse
+                      : widget.settings.tapToExpand,
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ],
@@ -564,6 +571,7 @@ class _GameViewState extends State<GameView> {
                 child: EventLogWidget(
                   events: state.events,
                   mySeat: _mySeat,
+                  settings: widget.settings,
                 ),
               ),
           ],
@@ -599,6 +607,7 @@ class _GameViewState extends State<GameView> {
       result: state.result,
       statusMessage: state.statusMessage,
       handNumber: state.handNumber,
+      settings: widget.settings,
       onPlayAgain: _playAgain,
       onBackToMenu: () => Navigator.of(context).pop(),
     );
@@ -659,17 +668,18 @@ class _GameViewState extends State<GameView> {
   }
 
   String _phaseLabel(GamePhase? phase) {
+    final s = widget.settings;
     switch (phase) {
       case null:
-        return 'Starting…';
+        return s.startingLabel;
       case GamePhase.waiting:
-        return 'Waiting';
+        return s.waitingLabel;
       case GamePhase.myTurn:
-        return 'Your Turn';
+        return s.yourTurnLabel;
       case GamePhase.claimWindow:
-        return 'Claim';
+        return s.claimLabel;
       case GamePhase.ended:
-        return 'Hand Complete';
+        return s.handCompleteLabel;
     }
   }
 
@@ -687,15 +697,20 @@ class _GameViewState extends State<GameView> {
   }
 
   String _seatLabel(Seat seat) {
-    switch (seat) {
-      case Seat.east:
-        return '東 (East)';
-      case Seat.south:
-        return '南 (South)';
-      case Seat.west:
-        return '西 (West)';
-      case Seat.north:
-        return '北 (North)';
+    final s = widget.settings;
+    if (s.isChinese) {
+      return switch (seat) {
+        Seat.east => '東',
+        Seat.south => '南',
+        Seat.west => '西',
+        Seat.north => '北',
+      };
     }
+    return switch (seat) {
+      Seat.east => 'East',
+      Seat.south => 'South',
+      Seat.west => 'West',
+      Seat.north => 'North',
+    };
   }
 }

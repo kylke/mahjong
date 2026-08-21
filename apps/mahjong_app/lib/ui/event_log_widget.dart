@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_session/events.dart';
 
@@ -9,11 +10,13 @@ import 'package:mahjong_session/events.dart';
 class EventLogWidget extends StatefulWidget {
   final List<GameEvent> events;
   final Seat? mySeat;
+  final AppSettings settings;
 
   const EventLogWidget({
     super.key,
     required this.events,
     this.mySeat,
+    required this.settings,
   });
 
   @override
@@ -64,7 +67,7 @@ class _EventLogWidgetState extends State<EventLogWidget> {
     );
   }
 
-  static String _formatEvent(GameEvent event, Seat? mySeat) {
+  String _formatEvent(GameEvent event, Seat? mySeat) {
     switch (event) {
       case HandStarted():
         return '=== Hand started | Dealer: ${_seatLabel(event.dealerSeat)}, '
@@ -92,16 +95,7 @@ class _EventLogWidgetState extends State<EventLogWidget> {
     }
   }
 
-  static String _seatLabel(Seat seat) {
-    switch (seat) {
-      case Seat.east:
-        return '東 (East)';
-      case Seat.south:
-        return '南 (South)';
-      case Seat.west:
-        return '西 (West)';
-      case Seat.north:
-        return '北 (North)';
-    }
+  String _seatLabel(Seat seat) {
+    return widget.settings.seatLabel(seat);
   }
 }

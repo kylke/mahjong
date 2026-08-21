@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahjong_app/game_controller.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_session/hand_result.dart';
@@ -17,6 +18,7 @@ class ResultWidget extends StatelessWidget {
   final HandResult? result;
   final String? statusMessage;
   final int handNumber;
+  final AppSettings settings;
   final VoidCallback onPlayAgain;
   final VoidCallback onBackToMenu;
 
@@ -25,6 +27,7 @@ class ResultWidget extends StatelessWidget {
     required this.result,
     this.statusMessage,
     this.handNumber = 1,
+    required this.settings,
     required this.onPlayAgain,
     required this.onBackToMenu,
   });
@@ -56,7 +59,7 @@ class ResultWidget extends StatelessWidget {
               ),
             if (result?.winner != null)
               Text(
-                'Winner: ${_seatLabel(result!.winner!)} (${_winTypeLabel(result.winType)})',
+                'Winner: ${_seatLabel(result!.winner!, settings)} (${_winTypeLabel(result.winType)})',
                 style: Theme.of(context).textTheme.headlineSmall,
               )
             else if (statusMessage != null)
@@ -73,14 +76,14 @@ class ResultWidget extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineSmall),
             if (result != null) ...[
               const SizedBox(height: 8),
-              Text('Next dealer: ${_seatLabel(result.nextDealer)}, '
+              Text('Next dealer: ${_seatLabel(result.nextDealer, settings)}, '
                   '連莊: ${result.nextLianZhuangTai}'),
             ],
             if (result?.scoreResult != null) ...[
               const SizedBox(height: 16),
               _TaiCard(result: result!.scoreResult!),
               const SizedBox(height: 12),
-              _PaymentsTable(result: result.scoreResult!),
+              _PaymentsTable(result: result.scoreResult!, settings: settings),
             ],
             const SizedBox(height: 24),
             Row(
@@ -89,12 +92,12 @@ class ResultWidget extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onPlayAgain,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Continue'),
+                  label: Text(settings.continueLabel),
                 ),
                 const SizedBox(width: 12),
                 OutlinedButton(
                   onPressed: onBackToMenu,
-                  child: const Text('Back to Menu'),
+                  child: Text(settings.backToMenuLabel),
                 ),
               ],
             ),
@@ -142,8 +145,9 @@ class _TaiCard extends StatelessWidget {
 
 class _PaymentsTable extends StatelessWidget {
   final ScoreResult result;
+  final AppSettings settings;
 
-  const _PaymentsTable({required this.result});
+  const _PaymentsTable({required this.result, required this.settings});
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +171,7 @@ class _PaymentsTable extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_seatLabel(seat),
+                    Text(_seatLabel(seat, settings),
                         style: Theme.of(context).textTheme.bodySmall),
                     Text(
                       '$sign$payment',
@@ -198,15 +202,6 @@ String _winTypeLabel(WinType type) {
   }
 }
 
-String _seatLabel(Seat seat) {
-  switch (seat) {
-    case Seat.east:
-      return '東 (East)';
-    case Seat.south:
-      return '南 (South)';
-    case Seat.west:
-      return '西 (West)';
-    case Seat.north:
-      return '北 (North)';
-  }
+String _seatLabel(Seat seat, AppSettings settings) {
+  return settings.seatLabel(seat);
 }
