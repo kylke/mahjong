@@ -67,3 +67,20 @@
   ```
   Also note: CLI subprocess e2e tests (`cli_piped_test`, `cli_smoke_test`, `cli_host_*`) spawn `'dart'` from `PATH`; with the wrapper first on PATH they fail (exit 1 from the stamp write). The real dart-sdk `bin` must precede the flutter wrapper on `PATH` for those tests.
 - [ ] **Fix `tool/check.sh` resilience (optional)** — make it use the real dart-sdk binary if found (`flutter/bin/cache/dart-sdk/bin/dart`) and export `FLUTTER_ALREADY_LOCKED=true` for flutter steps, so it works on read-only SDK installs like this one.
+- [x] **`flutter run -d chrome` fails on this machine (diagnosed 2026-08-27)** — not caused by the docs commit (`4a0eefd` touched no code). Two independent environment causes:
+  1. **Chrome is not installed** — no `google-chrome`/`chromium` binary on PATH, so `-d chrome` fails with "No supported devices found". Only the `linux` desktop device exists. Install Chrome/Chromium, or use `flutter run -d linux`, or `flutter build web` + serve `build/web/`.
+  2. **Read-only SDK + read-only HOME break the wrapper** — the `flutter`/`dart` wrappers die on the engine-stamp write, and `flutter_tools` needs a writable HOME for its config. Working recipe (verified: `flutter build web` produces a fresh `build/web/main.dart.js`):
+     ```bash
+     export W=~/Documents/prog/mahjong SDK=/home/pierre/Documents/SDKs/Flutter/flutter
+     mkdir -p $W/.flutter_home $W/.dart_home
+     cd $W/apps/mahjong_app
+     env FLUTTER_ALREADY_LOCKED=true HOME=$W/.flutter_home PUB_CACHE=$HOME/.pub-cache \
+         TMPDIR=$W/.dart_home PATH=$SDK/bin/cache/dart-sdk/bin:/usr/bin:/bin \
+       $SDK/bin/cache/dart-sdk/bin/dart pub get
+     env FLUTTER_ALREADY_LOCKED=true HOME=$W/.flutter_home PUB_CACHE=$HOME/.pub-cache \
+         TMPDIR=$W/.dart_home \
+       $SDK/bin/cache/dart-sdk/bin/dart --packages=$SDK/packages/flutter_tools/.dart_tool/package_config.json \
+       $SDK/bin/cache/flutter_tools.snapshot --suppress-analytics run -d linux   # or build web
+     rm -rf $W/.flutter_home $W/.dart_home
+     ```
+     **Pitfall:** if `pub get` runs with a `HOME` override but *without* `PUB_CACHE=$HOME/.pub-cache`, the app's `.dart_tool/package_config.json` gets rewritten to point at `.dart_home/.pub-cache/...` (inside the scratch HOME). Every later build then fails with `Error reading '.../vector_math_64.dart': No such file or directory`. Fix: re-run `pub get` with `PUB_CACHE` pointing at the real cache. `PUB_CACHE` must also be set explicitly because a custom `HOME` moves the default cache location.
