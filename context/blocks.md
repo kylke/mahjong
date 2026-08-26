@@ -36,11 +36,11 @@ everything else stands on.
   protocol and CLI rendering.
 
 ### Out of scope for v1
-- Most special-hand patterns are now implemented (D3 partial, 2026-07-30):
-  對對胡, 平胡, 清一色, 混一色, 字一色, 三暗刻, 四暗刻, 五門齊, 全求人,
-  半求人 (10 of 14). Remaining: 三同刻, 三步高, 一色三同順, 三色三同順
-  (need cross-meld comparison) and 七對 (pair-based detection). Each gets its
-  own golden file when added.
+- ~~Most special-hand patterns~~ — **All 15 patterns implemented** (D3 complete,
+  verified 2026-08-27): 對對胡, 七對, 平胡, 清一色, 混一色, 字一色, 三暗刻,
+  四暗刻, 三同刻, 三步高, 一色三同順, 三色三同順, 五門齊, 全求人, 半求人 —
+  all in `hand_patterns.dart` with 14 golden fixtures (see `testing.md`).
+  Only limit hands (大三元, 大四喜, 十三么, 九蓮寶燈, etc. — deferred D4) remain out of scope.
 
 ---
 
@@ -395,7 +395,7 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   (deferred — `NetClientPlayer` still uses its fixed 60s timeout).
 
 ### Out of scope for the skeleton
-- Tile image assets (text labels only)
+- Tile image assets (text labels only — see `TODO.md` D6);
 - Animations / transitions
 - Full 4-seat table layout (vertical list layout; 4-quadrant landscape
   layout added later — see [`view.md`](./view.md))

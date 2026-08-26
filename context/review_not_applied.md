@@ -309,3 +309,30 @@ the `ocr` workflow and are grouped thematically.
   seat's original `SeatConfig`), so it does not belong in the shared
   `buildLocalPlayer` helper. The direct `HeuristicBot` import is
   correct and intentional.
+
+### 2026-08-27 — pre-commit (docs hygiene: test counts, D3 completion, TODO)
+
+Review run needed a writable HOME override (see note below). Both findings were
+against `.ocr_home/.opencodereview/config.json` — a temporary copy of the
+reviewer's own `~/.opencodereview/config.json` created only so `ocr` could
+write its session file (the real `~/.opencodereview/` is on a read-only
+filesystem). Neither finding applies to this repository's files:
+
+- **`.ocr_home/.opencodereview/config.json` — hardcoded API key (critical,
+  security)**: the flagged file is the tool's own provider config, copied to a
+  scratch directory purely to work around the read-only `~/.opencodereview`
+  session path. It never existed in the repo's tracked content — the scratch
+  dir was untracked, never committed, and deleted immediately after the run.
+  The real config lives outside the repo in `~/.opencodereview/`. Reason not
+  fixed: not a repository file; nothing to fix in the workspace diff.
+- **`.ocr_home/.opencodereview/config.json` — redundant top-level `model`
+  field (low, maintainability)**: same scratch-config artifact; the
+  `provider`/`model` keys are the ocr CLI's own configuration schema, not
+  project code. Reason not fixed: out of scope for this repo's diff.
+
+> **Environment note (2026-08-27):** `ocr review` writes its session JSONL to
+> `~/.opencodereview/sessions/`, which is read-only on this machine. Working
+> invocation: `HOME=<writable dir> ocr review --audience agent` with a copy of
+> `~/.opencodereview/config.json` under `<writable dir>/.opencodereview/`.
+> The findings above were reviewed against the actual workspace diff; the
+> scratch config is incidental to how ocr reports its own provider config.

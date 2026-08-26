@@ -8,22 +8,24 @@
 
 - [~] **Special-hand patterns (D3)** — add patterns one at a time, each with a golden test file:
   - [x] 對對胡 (all pungs)
-  - [ ] 七對 (seven pairs)
+  - [x] 七對 (seven pairs)
   - [x] 清一色 (one suit)
   - [x] 混一色 (one suit + honors)
   - [x] 字一色 (all honors)
   - [x] 三暗刻 (three concealed triplets)
   - [x] 四暗刻 (four concealed triplets)
-  - [ ] 三同刻 (three identical triplets)
-  - [ ] 三步高 (three step chow)
-  - [ ] 一色三同順 (same suit three identical chows)
-  - [ ] 三色三同順 (three suits same chow sequence)
+  - [x] 三同刻 (three identical triplets)
+  - [x] 三步高 (three step chow)
+  - [x] 一色三同順 (same suit three identical chows)
+  - [x] 三色三同順 (three suits same chow sequence)
   - [x] 五門齊 (all five types)
   - [x] 全求人 (fully melded)
   - [x] 半求人 (half melded)
   Touches: `HuDetector` (`HandPattern` list), `Scorer` (tai values), golden JSON files.
 
   **Done (2026-07-30, partial):** 10 of 14 patterns implemented in `packages/mahjong_engine/lib/hand_patterns.dart` (`HandPattern` class + `handPatterns` list). `Scorer` iterates the list and adds tai per match. 5 golden files added (`hand_allpungs_duiduihu`, `hand_allchows_pinghu`, `hand_fullflush_qingyise`, `hand_halfflush_hunyise`, `hand_allhonors_ziyise`). Remaining 4 (三同刻, 三步高, 一色三同順, 三色三同順) need cross-meld comparison; 七對 needs pair-based detection.
+
+  **Done (verified 2026-08-27):** **all 15 patterns are implemented** in `hand_patterns.dart` — the 5 "remaining" ones (七對, 三同刻, 三步高, 一色三同順, 三色三同順) plus 半求人 are all present and scored, with 9 additional golden fixtures (`hand_seven_pairs_qidui`, `hand_samenumber_triplepungs_santongke`, `hand_consecutive_pungs_sanbugao`, `hand_onesuit_three_identical_chows_yisestongsun`, `hand_threesuits_same_chow_sansesantongsun`, etc. — 14 golden files total). The checklist items above are now checked to match the code. **D3 is fully complete** — earlier doc notes ("10 of 14") are stale.
 
 ## Priority 2 — Correctness
 
@@ -34,3 +36,34 @@
 - [ ] **Bot AI chow threshold** — bots always take any available chow without comparing against a Pass baseline. Add a simple isolation-score threshold so bots only chow when it improves their hand. Touches: `HeuristicBot` chow decision logic.
 
 - [ ] **Tile image assets (D6)** — replace text labels (`Tile.shortName`) with tile images. Touches: `hand_widget.dart`, `discard_piles_widget.dart`, `opponent_zone_widget.dart`, `game_view.dart` center tile. Needs asset files (PNG/SVG) for all 34+8 tile types.
+
+## Priority 4 — Docs hygiene (observed 2026-08-27)
+
+- [x] **Stale test counts everywhere** — **Fixed 2026-08-27:** `AGENTS.md` + `context/README.md` now say "215 tests passing (verified 2026-08-27)"; `context/testing.md` inventory reconciled (engine 122, session 17, bots 7, net 10, host 16, CLI 27 = 215 packages + 16 app = **231 total**; 14 golden fixtures listed; per-file table corrected).
+- [x] **`context/blocks.md` + `decisions.md` D3 entries stale** — **Fixed 2026-08-27:** blocks.md Block 1 out-of-scope note states all 15 patterns done; decisions.md status header, locked decision L9, and deferred D3 all updated (5 formerly-"remaining" patterns confirmed implemented with golden files). Change-log entry appended.
+- [x] **`context/testing.md` golden-file list outdated** — **Fixed 2026-08-27:** all 14 fixtures now listed (added 七對, 三同刻, 三步高, 一色三同順, 三色三同順).
+- [x] **Stray untracked `package-lock.json` at repo root** — empty (`packages: {}`), created by a stray `npm install`. **Resolved 2026-08-27:** added `package-lock.json` + `node_modules/` to `.gitignore` ("Node" section); file no longer shows as untracked.
+- [x] **README.md status table per-package test counts stale** — **Fixed 2026-08-27:** table now reflects actual per-package counts (engine 122, session 17, bots 7, net 10, host 16, CLI 27, app 16; 215 + 16 = 231 total); removed the duplicate `decisions.md` doc-list line.
+
+## Priority 5 — Environment notes (observed 2026-08-27, this machine)
+
+- [ ] **`tool/check.sh` broken on a read-only Flutter SDK** — two independent issues, both worked around, neither a code bug:
+  1. The `flutter`/`dart` wrapper scripts (`bin/dart`, `bin/flutter`) run `update_engine_version.sh` on every invocation, which writes `bin/cache/engine.stamp` + `engine.realm`. With the SDK on a read-only filesystem these writes fail (`set -e` in `shared.sh` kills the wrapper → exit 1 before any Dart code runs), printing the familiar "Read-only file system" noise on every command.
+  2. `flutter test` (via `flutter_tools`) opens `bin/cache/lockfile` for writing — fails on read-only SDK unless `FLUTTER_ALREADY_LOCKED=true` is set.
+  
+  Working invocation recipe on this machine (verified: all packages analyze clean + 215 tests green):
+  ```bash
+  export W=/home/pierre/Documents/prog/mahjong
+  export DART=/home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/dart-sdk/bin/dart
+  export TOOL=HOME=$W/.dart_home TMPDIR=$W/.dart_home FLUTTER_ALREADY_LOCKED=true \
+         PATH=/home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/dart-sdk/bin:/usr/bin:/bin
+  # packages:
+  (cd packages/mahjong_engine && env $TOOL $DART analyze && env $TOOL $DART test)
+  # app (flutter_tools.snapshot called directly with real dart):
+  (cd apps/mahjong_app && env $TOOL $DART --packages=/home/pierre/Documents/SDKs/Flutter/flutter/packages/flutter_tools/.dart_tool/package_config.json \
+      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics analyze)
+  (cd apps/mahjong_app && env $TOOL $DART --packages=/home/pierre/Documents/SDKs/Flutter/flutter/packages/flutter_tools/.dart_tool/package_config.json \
+      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics test)
+  ```
+  Also note: CLI subprocess e2e tests (`cli_piped_test`, `cli_smoke_test`, `cli_host_*`) spawn `'dart'` from `PATH`; with the wrapper first on PATH they fail (exit 1 from the stamp write). The real dart-sdk `bin` must precede the flutter wrapper on `PATH` for those tests.
+- [ ] **Fix `tool/check.sh` resilience (optional)** — make it use the real dart-sdk binary if found (`flutter/bin/cache/dart-sdk/bin/dart`) and export `FLUTTER_ALREADY_LOCKED=true` for flutter steps, so it works on read-only SDK installs like this one.

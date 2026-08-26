@@ -29,6 +29,10 @@ Thumbs.db
 *.freezed.dart
 coverage/
 
+# Node (stray npm artifacts — this is a Dart/Flutter repo)
+package-lock.json
+node_modules/
+
 # iOS / macOS
 **/Pods/
 **/.symlinks/

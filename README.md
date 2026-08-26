@@ -6,24 +6,22 @@ A Flutter game for Android + iOS + web, playable against bots and/or with other 
 
 | Block | Package | Description | Status |
 |---|---|---|---|
-| 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer | Done — 112 tests |
+| 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer, all 15 hand patterns | Done — 122 tests (incl. 14 golden fixtures) |
 | 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 17 tests |
-| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 5 tests |
+| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 7 tests (5 e2e + 2 fuzz) |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
-| 4 | `mahjong_net` | TCP networking transport | Done — 10 tests |
-| 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 9 tests |
-| — | `mahjong_host` | `LocalGame` split (web compat — local-only, no `dart:io`) | Done — 4 tests |
-| 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind) | Done — 0 tests (mDNS removed) |
-| 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 10 tests |
-| 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 2 tests |
-| — | `mahjong_cli` | Deterministic CLI subprocess smoke tests (local + host/client, full input vocabulary, determinism, result invariants) | Done — 12 tests |
-| — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — 5 tests |
-| — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — 5 tests |
-| — | `mahjong_host` | Disconnect handling (bot substitution) | Done — 3 tests |
-| — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — 1 test |
-| — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, build history in `decisions.md`) | Done — all 9 steps complete |
+| 4 | `mahjong_net` | Networking transport (TCP + WebSocket dual-listen) | Done — 10 tests |
+| 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 13 tests (9 assembly + 4 `LocalGame`) |
+| 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind; mDNS removed) | Done — (covered by the 10 net tests) |
+| 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 12 tests (client + io) |
+| 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 15 tests (host + subprocess smoke) |
+| — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — (in the 10 net tests) |
+| — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — (in the 17 session tests) |
+| — | `mahjong_host` | Disconnect handling (bot substitution) | Done — (in the 16 host tests) |
+| — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — (in the 27 CLI tests) |
+| — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, build history in `decisions.md`) | Done — all 9 steps complete, 16 tests |
 
-**199 tests passing**, `dart analyze` clean across all packages.
+**215 tests passing across 7 packages** (+16 app tests = 231 total; verified 2026-08-27), `dart analyze` + `flutter analyze` clean across all packages.
 
 ## Quick start
 
@@ -68,7 +66,6 @@ All design docs are in [`context/`](./context/):
 - [`blocks.md`](./context/blocks.md) — Specs for each build block
 - [`conventions.md`](./context/conventions.md) — Naming, RNG/determinism, action vocabulary, code style
 - [`testing.md`](./context/testing.md) — Test strategy, golden replay, test inventory
-- [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items
 - [`decisions.md`](./context/decisions.md) — Locked decisions, open questions, deferred items, change log, app skeleton build history
 - [`view.md`](./context/view.md) — Visual layout spec for the game screen (4-quadrant table, landscape)
 
