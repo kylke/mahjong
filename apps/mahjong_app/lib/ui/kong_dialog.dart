@@ -4,6 +4,8 @@ import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/view.dart';
 
+import 'tile_image.dart';
+
 /// A dialog for selecting which tile to kong — mirrors the CLI's
 /// `_readKongAction` in `mahjong_cli/lib/cli_io.dart`.
 ///
@@ -57,26 +59,26 @@ class KongDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Select tile to kong'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < declareKongable.length; i++)
-            ListTile(
-              leading: Text('$i'),
-              title: Text(
-                  'Declare kong ${declareKongable[i].shortName} (concealed)'),
-              onTap: () =>
-                  Navigator.of(context).pop(DeclareKong(declareKongable[i])),
-            ),
-          for (var i = 0; i < addKongable.length; i++)
-            ListTile(
-              leading: Text('${declareKongable.length + i}'),
-              title: Text(
-                  'Add kong ${addKongable[i].shortName} (to existing pung)'),
-              onTap: () => Navigator.of(context).pop(AddKong(addKongable[i])),
-            ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < declareKongable.length; i++)
+              ListTile(
+                leading: TileImage(tile: declareKongable[i], width: 24),
+                title: const Text('Declare kong (concealed)'),
+                onTap: () =>
+                    Navigator.of(context).pop(DeclareKong(declareKongable[i])),
+              ),
+            for (var i = 0; i < addKongable.length; i++)
+              ListTile(
+                leading: TileImage(tile: addKongable[i], width: 24),
+                title: const Text('Add kong (to existing pung)'),
+                onTap: () => Navigator.of(context).pop(AddKong(addKongable[i])),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(

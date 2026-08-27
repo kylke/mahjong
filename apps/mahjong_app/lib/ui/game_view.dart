@@ -19,6 +19,7 @@ import 'hand_widget.dart';
 import 'kong_dialog.dart';
 import 'opponent_zone_widget.dart';
 import 'result_widget.dart';
+import 'tile_image.dart';
 
 /// Main game screen — 4-zone landscape table layout per `context/view.md`.
 ///
@@ -250,7 +251,8 @@ class _GameViewState extends State<GameView> {
                 const Expanded(
                     flex: 64, child: Center(child: Text('Waiting…'))),
               if (view != null && _mySeat != null)
-                Expanded(flex: 18, child: _buildSideZone(view, _mySeat!.previous))
+                Expanded(
+                    flex: 18, child: _buildSideZone(view, _mySeat!.previous))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
             ],
@@ -291,9 +293,20 @@ class _GameViewState extends State<GameView> {
           if (last != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Text(
-                'Last: ${_seatLabel(last.discarder)} ${last.tile.shortName}',
-                style: Theme.of(context).textTheme.labelSmall,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Last: ${_seatLabel(last.discarder)}',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  const SizedBox(width: 4),
+                  TileImage(
+                    key: ValueKey('topbar-${last.tile.shortName}'),
+                    tile: last.tile,
+                    width: 14,
+                  ),
+                ],
               ),
             ),
           if (state.phase == GamePhase.myTurn ||
@@ -364,22 +377,18 @@ class _GameViewState extends State<GameView> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    width: 64,
-                    height: 84,
+                    padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       border: Border.all(
                         color: Theme.of(context).colorScheme.primary,
                         width: 2,
                       ),
-                      borderRadius: BorderRadius.circular(6),
-                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Center(
-                      child: Text(
-                        last.tile.shortName,
-                        style: const TextStyle(
-                            fontSize: 28, fontWeight: FontWeight.bold),
-                      ),
+                    child: TileImage(
+                      key: ValueKey('center-${last.tile.shortName}'),
+                      tile: last.tile,
+                      width: 60,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -464,20 +473,6 @@ class _GameViewState extends State<GameView> {
             color: isActivePhase ? theme.colorScheme.primary : null,
           ),
         ),
-        if (view.flowers.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          Text(
-            '花: ${view.flowers.map((t) => t.shortName).join(' ')}',
-            style: theme.textTheme.labelSmall,
-          ),
-        ],
-        if (view.melds.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          Text(
-            'Melds: ${view.melds.map((m) => '(${m.tiles.map((t) => t.shortName).join(' ')})').join(' ')}',
-            style: theme.textTheme.labelSmall,
-          ),
-        ],
       ],
     );
   }

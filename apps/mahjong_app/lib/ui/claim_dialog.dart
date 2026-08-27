@@ -5,10 +5,13 @@ import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/view.dart';
 
+import 'tile_image.dart';
+
 /// A dialog showing available claim actions (Hu / Pung / Kong / Chow / Skip)
 /// after an opponent discards a claimable tile — mirrors the CLI's
 /// `renderClaimMenu` in `mahjong_cli/lib/cli_view.dart`.
 ///
+/// The discarded tile and each chow meld are rendered as tile images.
 /// Chow options are indexed (`c0`, `c1`, etc.) matching CLI behavior.
 /// Returns the chosen [Action] via [showClaimDialog], or `Pass` if the user
 /// dismisses the dialog.
@@ -52,7 +55,23 @@ class ClaimDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('${discarder?.name ?? '?'} discarded ${tile.shortName}'),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TileImage(
+            key: ValueKey('claim-discard-${tile.shortName}'),
+            tile: tile,
+            width: 34,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${discarder?.name ?? '?'} discarded',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,8 +98,19 @@ class ClaimDialog extends StatelessWidget {
             for (var i = 0; i < claims.chowMelds.length; i++)
               ListTile(
                 leading: Text('C$i'),
-                title: Text(
-                    'Chow (吃) ${claims.chowMelds[i].map((t) => t.shortName).join(' ')}'),
+                title: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 2,
+                  children: [
+                    const Text('Chow (吃)'),
+                    for (final t in claims.chowMelds[i])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 1),
+                        child: TileImage(tile: t, width: 22),
+                      ),
+                  ],
+                ),
                 onTap: () => Navigator.of(context)
                     .pop(ClaimChow(tile, claims.chowMelds[i])),
               ),

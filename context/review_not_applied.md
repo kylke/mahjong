@@ -336,3 +336,59 @@ filesystem). Neither finding applies to this repository's files:
 > `~/.opencodereview/config.json` under `<writable dir>/.opencodereview/`.
 > The findings above were reviewed against the actual workspace diff; the
 > scratch config is incidental to how ocr reports its own provider config.
+
+### 2026-08-27 — pre-commit (tile graphics D6: image tiles, samoheen Hong Kong set)
+
+Second `ocr review` run on the final tile-graphics diff (21 findings). Fixed
+findings (hit-test opacity, drawn-tile rightmost matching, Wrap layouts,
+scrollable kong dialog, top-bar tile size, asset-script robustness) are in the
+`decisions.md` change log. Deferred findings:
+
+- **`.ocr_home.*//.opencodereview/config.json` — hardcoded API key (critical,
+  security)**: same transient scratch-config artifact as the docs-hygiene run
+  above — the reviewer's own config copied to the scratch HOME for the session
+  write. Untracked, never staged, deleted after the run. Reason not fixed: not
+  a repository file.
+- **`tile_image.dart` HandTile conditional marker key → stable key (medium,
+  bug)**: suggested `ValueKey('marker-<shortName>')` on every marker container.
+  Reason not fixed: two identical tile kinds in one hand would produce duplicate
+  sibling keys — the exact crash the no-default-key design fixed. The
+  conditional key only rebuilds a stateless subtree (no state to lose).
+- **`hand_widget.dart` disabled-tile visual state (medium,
+  maintainability)**: suggested per-tile `Opacity` when `enabled == false`.
+  Reason not fixed: the whole south zone already dims to 60% via
+  `AnimatedOpacity` in `game_view.dart` when inactive — a per-tile dim would
+  stack to ~24% opacity. `view.md` §13 documents the no-dim decision.
+- **`opponent_zone_widget.dart` meld `Row` overflow in narrow zones (medium,
+  bug)**: a 4-tile kong meld is ~110px; the West/East side columns are 18% of
+  the middle row (≥126px on landscape phones) and the North zone is full
+  width. Reason not fixed: fits with margin on all supported landscape
+  layouts; the outer `Wrap` already wraps between melds.
+- **`claim_dialog.dart` title tile height (low, maintainability)**: 34px tile
+  makes the dialog title taller than standard. Reason not fixed: intentional —
+  the discarded tile is the focal point of the claim decision; AlertDialog
+  accommodates the height.
+- **`game_view.dart` center border contrast (low, maintainability)**: primary
+  border sits 3px from the tile's own ivory border. Reason not fixed:
+  cosmetic; the primary-colored border reads clearly against the table
+  background.
+- **`game_view.dart` south header meld/flower removal → possible scroll (low,
+  bug)**: melds/flowers now render below the hand rows and may need scrolling
+  on very full hands. Reason not fixed: documented tradeoff (`view.md` §4) —
+  the vertical `SingleChildScrollView` keeps all content reachable; the old
+  header text duplicated the same data.
+- **`hand_widget.dart` 'Melds' (EN) vs '花' (ZH) label mix (low,
+  maintainability)**: Reason not fixed: mirrors the pre-existing mixed
+  labels in the south header/event log (suit labels are Chinese by spec,
+  `view.md` §4); localizing `HandWidget` labels needs `AppSettings` wiring —
+  deferred with the next localization pass.
+- **`pubspec.yaml` assets bundle LICENSE.md/CREDITS.md (low,
+  maintainability)**: Reason not fixed: intentional — attribution ships with
+  the app so the CC0 source is discoverable from any build.
+- **`tile_image_test.dart` no RangeError test for invalid tile ids (low,
+  test)**: Reason not fixed: `Tile._` is private to the engine package, so an
+  out-of-range `Tile` cannot be constructed from app tests; the branch is
+  defensive (mirrors `Tile.byId`).
+- **`hand_widget_test.dart` GameView `findsOneWidget` brittleness (low,
+  test)**: Reason not fixed: the fixture view has a single `m1` render by
+  construction; the predicate finder updates naturally if the view changes.

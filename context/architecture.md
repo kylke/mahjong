@@ -141,9 +141,12 @@ mahjong/
         ui/
           app_screen.dart             Top-level scaffold
           mode_selection_view.dart    Play vs Bots / Host / Join menu
+          settings_view.dart          Settings screen (language/theme/bots/timeout)
           game_view.dart              Main game screen
           hand_widget.dart            Own hand tiles + action buttons
-          discard_piles_widget.dart   All 4 discard piles
+          tile_image.dart             TileImage/HandTile + tile→asset mapping
+          opponent_zone_widget.dart   Opponent seat zones (melds + discards)
+          action_timer_widget.dart    Countdown timer for networked turns
           event_log_widget.dart       Scrollable event log
           result_widget.dart          Game over screen
           kong_dialog.dart            Kong selection dialog
@@ -158,6 +161,7 @@ mahjong/
       pubspec.yaml
   tool/
     check.sh                          runs dart analyze + dart test (7 packages) then app analyze + test (flutter_tools.snapshot directly, or flutter if installed; read-only-SDK resilient — see testing.md § "CI command")
+    make_tile_assets.sh               regenerates the app tile assets: 42 SVGs from samoheen/mahjong-tiles → 1x/2.0x/3.0x PNGs in apps/mahjong_app/assets/tiles/ (see blocks.md § "Tile graphics")
 ```
 
 ## Dependency graph

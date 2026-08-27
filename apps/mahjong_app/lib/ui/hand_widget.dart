@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/tiles.dart';
 
-/// Renders the player's concealed hand as tappable tile labels, grouped by
+import 'tile_image.dart';
+
+/// Renders the player's concealed hand as tappable tile images, grouped by
 /// suit then honors — mirrors `CliView.renderHand` in
 /// `mahjong_cli/lib/cli_view.dart`.
 ///
-/// The drawn tile is highlighted with `*` (per `view.md` §4). The selected
-/// tile (tap-to-select interaction, per `view.md` §8) gets a distinct
-/// `secondaryContainer` highlight.
-///
-/// No tile images — text labels only (`Tile.shortName`).
+/// The drawn tile is separated by a gap and tinted (per `view.md` §4, the
+/// image-era replacement for the `*` text marker). The selected tile gets a
+/// secondary border (tap-to-select interaction, per `view.md` §8). Melds and
+/// flowers render as smaller tile images.
 class HandWidget extends StatelessWidget {
   final List<Tile> concealed;
   final List<Meld> melds;
@@ -85,24 +86,11 @@ class HandWidget extends StatelessWidget {
                 onTap: onTileTap),
           if (melds.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
-              'Melds: ${melds.map((m) => '(${m.tiles.map((t) => t.shortName).join(' ')})').join(' ')}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            _MeldsRow(melds: melds),
           ],
           if (flowers.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              '花: ${flowers.map((t) => t.shortName).join(' ')}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-          if (drawnTile != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              '(* = drawn tile)',
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
+            const SizedBox(height: 4),
+            _FlowersRow(flowers: flowers),
           ],
         ],
       ),
@@ -129,80 +117,107 @@ class _SuitRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Tile equality is by id, so with two copies of the drawn kind both
+    // would match; mark only the rightmost copy — it reads as "just drawn"
+    // (separated at the end of the row), matching table convention.
+    var drawnIndex = -1;
+    if (drawnTile != null) {
+      for (var i = 0; i < tiles.length; i++) {
+        if (tiles[i] == drawnTile) drawnIndex = i;
+      }
+    }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Wrap(
+        spacing: 2,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SizedBox(
-            width: 28,
+            width: 24,
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.primary,
               ),
             ),
           ),
-          ...tiles.map((tile) {
-            final isDrawn = drawnTile != null && tile == drawnTile;
-            final isSelected = selectedTile != null && tile == selectedTile;
-            return Padding(
-              padding: const EdgeInsets.only(right: 2),
-              child: _TileChip(
-                label: tile.shortName,
-                isDrawn: isDrawn,
-                isSelected: isSelected,
-                enabled: enabled,
-                onTap: () => onTap(tile),
-              ),
-            );
-          }),
+          for (var i = 0; i < tiles.length; i++)
+            HandTile(
+              tile: tiles[i],
+              isDrawn: i == drawnIndex,
+              isSelected: selectedTile != null && tiles[i] == selectedTile,
+              enabled: enabled,
+              onTap: () => onTap(tiles[i]),
+            ),
         ],
       ),
     );
   }
 }
 
-class _TileChip extends StatelessWidget {
-  final String label;
-  final bool isDrawn;
-  final bool isSelected;
-  final bool enabled;
-  final VoidCallback onTap;
+class _MeldsRow extends StatelessWidget {
+  final List<Meld> melds;
 
-  const _TileChip({
-    required this.label,
-    required this.isDrawn,
-    required this.isSelected,
-    required this.enabled,
-    required this.onTap,
-  });
+  const _MeldsRow({required this.melds});
 
   @override
   Widget build(BuildContext context) {
-    final text = isDrawn ? '$label*' : label;
-    final scheme = Theme.of(context).colorScheme;
-    return OutlinedButton(
-      onPressed: enabled ? onTap : null,
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        minimumSize: Size(isSelected ? 40 : 36, isSelected ? 33 : 30),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: isSelected
-            ? scheme.secondaryContainer
-            : isDrawn
-                ? scheme.primaryContainer
-                : null,
-        side: isSelected ? BorderSide(color: scheme.secondary, width: 2) : null,
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          'Melds',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         ),
-      ),
+        ...melds.map(
+          (meld) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < meld.tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 1),
+                TileImage(tile: meld.tiles[i], width: 30),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FlowersRow extends StatelessWidget {
+  final List<Tile> flowers;
+
+  const _FlowersRow({required this.flowers});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 2,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          '花',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        ...flowers.map(
+          (tile) => TileImage(tile: tile, width: 26),
+        ),
+      ],
     );
   }
 }

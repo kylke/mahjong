@@ -55,7 +55,8 @@ class _ThemeTile extends StatelessWidget {
         segments: const [
           ButtonSegment(value: ThemeMode.light, label: Icon(Icons.light_mode)),
           ButtonSegment(value: ThemeMode.dark, label: Icon(Icons.dark_mode)),
-          ButtonSegment(value: ThemeMode.system, label: Icon(Icons.settings_brightness)),
+          ButtonSegment(
+              value: ThemeMode.system, label: Icon(Icons.settings_brightness)),
         ],
         selected: {settings.themeMode},
         onSelectionChanged: (s) => settings.setThemeMode(s.first),

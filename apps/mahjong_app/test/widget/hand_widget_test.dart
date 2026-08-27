@@ -12,6 +12,12 @@ import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_app/ui/hand_widget.dart';
 import 'package:mahjong_app/ui/game_view.dart';
+import 'package:mahjong_app/ui/tile_image.dart';
+
+/// Finds every rendered [TileImage] for [tile] — robust against the same
+/// tile kind appearing multiple times (hand copies, melds, discards).
+Finder tileImage(Tile tile) =>
+    find.byWidgetPredicate((w) => w is TileImage && w.tile == tile);
 
 void main() {
   group('HandWidget', () {
@@ -46,21 +52,20 @@ void main() {
         ),
       );
 
-      expect(find.text('m1'), findsOneWidget);
+      expect(tileImage(Tile.man1), findsOneWidget);
 
-      await tester.tap(find.text('m1'));
+      await tester.tap(tileImage(Tile.man1));
       await tester.pump();
       expect(taps, [Tile.man1]);
       expect(selected, Tile.man1);
 
-      await tester.tap(find.text('m1'));
+      await tester.tap(tileImage(Tile.man1));
       await tester.pump();
       expect(taps, [Tile.man1, Tile.man1]);
       expect(selected, isNull);
     });
 
-    testWidgets('tapping a different tile switches selection',
-        (tester) async {
+    testWidgets('tapping a different tile switches selection', (tester) async {
       final taps = <Tile>[];
       Tile? selected;
 
@@ -84,14 +89,31 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('m1'));
+      await tester.tap(tileImage(Tile.man1));
       await tester.pump();
       expect(selected, Tile.man1);
 
-      await tester.tap(find.text('m2'));
+      await tester.tap(tileImage(Tile.man2));
       await tester.pump();
       expect(taps, [Tile.man1, Tile.man2]);
       expect(selected, Tile.man2);
+    });
+
+    testWidgets('duplicate tile kinds do not collide', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HandWidget(
+              concealed: [Tile.man1, Tile.man1, Tile.man2],
+              enabled: true,
+              onTileTap: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tileImage(Tile.man1), findsNWidgets(2));
     });
 
     testWidgets('disabled widget does not respond to taps', (tester) async {
@@ -109,12 +131,12 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('m1'));
+      await tester.tap(tileImage(Tile.man1));
       await tester.pump();
       expect(taps, isEmpty);
     });
 
-    testWidgets('drawn tile is marked with *', (tester) async {
+    testWidgets('drawn tile is highlighted and separated', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -128,8 +150,8 @@ void main() {
         ),
       );
 
-      expect(find.text('m2*'), findsOneWidget);
-      expect(find.text('m1'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tile-drawn-m2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tile-drawn-m1')), findsNothing);
     });
   });
 
@@ -155,15 +177,15 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('m1'), findsWidgets);
+      expect(tileImage(Tile.man1), findsOneWidget);
 
-      await tester.tap(find.text('m1').first);
+      await tester.tap(tileImage(Tile.man1));
       await tester.pump();
       expect(find.textContaining('Tap m1 again to discard'), findsOneWidget);
 
       expect(fakeController.submittedActions, isEmpty);
 
-      await tester.tap(find.text('m1').first);
+      await tester.tap(tileImage(Tile.man1));
       await tester.pump();
 
       expect(fakeController.submittedActions.length, 1);

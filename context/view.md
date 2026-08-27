@@ -10,9 +10,13 @@
 
 The game screen is a **landscape-only** 4-zone table layout mirroring a real
 mahjong table, viewed from the South player's (your) perspective. Tiles are
-rendered as **text labels** for v1 (`Tile.shortName`: `m1`, `p5`, `s9`, `中`,
-`發`, `白`, etc.), with layout dimensions reserved for future tile image assets
-(planned: 48×64px per tile).
+rendered as **images** (since 2026-08-27): face artwork from the
+samoheen/mahjong-tiles Hong Kong set (CC0) rasterized to 1x/2x/3x PNGs by
+`tool/make_tile_assets.sh` into `apps/mahjong_app/assets/tiles/`, layered on
+an ivory tile body drawn by the `TileImage` widget
+(`apps/mahjong_app/lib/ui/tile_image.dart`). Tiles are 5:7 (height =
+width × 1.4); see §11 for the per-context sizes. `Tile.shortName` text labels
+remain in the event log and CLI only.
 
 ### Design principles
 
@@ -20,8 +24,9 @@ rendered as **text labels** for v1 (`Tile.shortName`: `m1`, `p5`, `s9`, `中`,
   — just like a real table.
 - **Active player is obvious**: the current player's zone is highlighted,
   others are dimmed.
-- **Minimal text, maximum clarity**: labels are short (`Tile.shortName`), seat
-  names are bilingual (`西 (West)`), action buttons are contextual.
+- **Minimal text, maximum clarity**: tiles are images (artwork is
+  self-identifying); remaining text labels are short — bilingual seat names
+  (`西 (West)`), suit group labels (萬/筒/條/字), contextual action buttons.
 - **No animations** in v1 (except the active-player border highlight transition
   and the timer countdown — both CSS/Flutter-native, no asset-based animation).
 
@@ -117,8 +122,8 @@ label) appears next to the dealer's seat label.
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | Seat mapping | `北 (North)` + `莊` if dealer |
-| Melds | Left side, below seat label | `View.allMelds[north]` | `(s4 s5 s6)` per meld |
-| Discard row | Right side, below seat label | `View.discards[north]` | Tile labels left-to-right, wrapped if needed |
+| Melds | Left side, below seat label | `View.allMelds[north]` | Tile images (24px), one group per meld |
+| Discard row | Right side, below seat label | `View.discards[north]` | Tile images left-to-right, wrapped if needed |
 | Active indicator | Zone border | `View.currentTurn == north` | Colored border + full opacity (see §5) |
 | Thinking indicator | Next to seat label | `View.currentTurn == north` | `思考中...` text (see §5) |
 
@@ -127,8 +132,8 @@ label) appears next to the dealer's seat label.
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top of column | Seat mapping | `西 (West)` or `東 (East)` + `莊` if dealer |
-| Melds | Below seat label | `View.allMelds[seat]` | `(中 中 中)` per meld, vertically stacked |
-| Discard row | Below melds | `View.discards[seat]` | Tile labels top-to-bottom, wrapped if needed |
+| Melds | Below seat label | `View.allMelds[seat]` | Tile images (24px), one group per meld, vertically stacked |
+| Discard row | Below melds | `View.discards[seat]` | Tile images top-to-bottom, wrapped if needed |
 | Active indicator | Column border | `View.currentTurn == seat` | Colored border + full opacity (see §5) |
 | Thinking indicator | Below seat label | `View.currentTurn == seat` | `思考中...` text (see §5) |
 
@@ -140,9 +145,9 @@ concealed tiles are available in `View.concealed`).
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | `View.seat` | `南 (South) — you` |
-| Flowers + Melds | Top row, compact | `View.flowers` + `View.melds` | `花: f春 s蘭  Melds: (p5 p5 p5)` on one line |
-| Concealed hand | Center, grouped by suit | `View.concealed` | Grouped by suit: 萬 / 筒 / 條 / 字, rows can be side by side |
-| Drawn tile marker | Inline with hand | `View.lastDrawnTile` | `*` suffix + highlight color |
+| Concealed hand | Center, grouped by suit | `View.concealed` | Tile images grouped by suit: 萬 / 筒 / 條 / 字, rows can be side by side |
+| Flowers + Melds | Rows below the hand | `View.flowers` + `View.melds` | Tile images — meld groups (30px tiles) then flowers (26px tiles), each with a bold primary label (`Melds` / `花`) |
+| Drawn tile marker | Inline with hand | `View.lastDrawnTile` | Tinted `primaryContainer` background + gap before the tile (image-era replacement for the `*` suffix) |
 | Selected tile | Inline with hand | UI state | Distinct highlight (see §8) |
 | Action buttons | Right side of zone | `View.isMyTurn` + `ClaimOptions` | Contextual (see §8) |
 
@@ -201,7 +206,7 @@ shows:
 
 | Element | When shown | Data source | Format |
 |---|---|---|---|
-| Last discarded tile | `View.lastDiscard != null` | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event in `GameState.events` during waiting phase) | Large tile label (2× normal size) in a bordered box, highlighted |
+| Last discarded tile | `View.lastDiscard != null` | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event in `GameState.events` during waiting phase) | Tile image (60px wide) in a primary-color bordered box, highlighted |
 | Discarder label | Below the tile | `View.discarder` | `discarded by 西 (West)` |
 | Claim indicator | `View.isClaimWindow == true` | `View.claims` | "You can: Hu / Pung / Kong / Chow / Skip" — triggers claim dialog |
 
@@ -213,7 +218,7 @@ empty or shows a subtle table center decoration (e.g. a thin divider line).
 A fixed-height bar at the top of the screen:
 
 ```
-▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 W
+▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 ▣(tile image)
 ```
 
 | Element | Data source | Format | Notes |
@@ -222,7 +227,7 @@ A fixed-height bar at the top of the screen:
 | Turn label | `View.currentTurn` | `東 (East) turn` | Bilingual seat label + "turn" |
 | Wall count | `View.wallRemaining` | `Wall: 62` | Live tiles remaining in the wall |
 | Action timer | `View.actionTimeoutSeconds` | `⏱ 58s` | Only for remote clients; absent for local mode. Red + bold at ≤5s, "Time's up!" at 0 |
-| Last discard | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event during waiting phase) | `Last: 西 W` | Bilingual seat + tile short name |
+| Last discard | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event during waiting phase) | `Last: 西` + mini tile image (14px) | Bilingual seat + tile image |
 | Status message | `GameState.statusMessage` | Full-width text below the bar (if non-null) | E.g. "Waiting for 2 player(s)…", "Host IP: 192.168.1.5:54321" |
 
 ## 8. Action interactions
@@ -264,7 +269,9 @@ When an opponent discards a tile you can claim, a **claim dialog** auto-appears
 | Skip | Always | `submitAction(Pass())` |
 
 Chow options are indexed (`c0`, `c1`, etc.) matching CLI behavior. Each chow
-button shows the meld tiles: `Chow c0 (m3 m4 m5)`.
+button shows the label `Chow (吃)` followed by the 3 meld tiles as images.
+The dialog title shows the discarded tile as an image. Kong dialog rows show
+the kongable tile as a leading image.
 
 ### Waiting (`GamePhase.waiting`)
 
@@ -348,7 +355,9 @@ If `result == null` (e.g. host disconnect): shows `statusMessage` (e.g.
 
 ## 11. Tile label reference
 
-All tiles use `Tile.shortName` for text rendering:
+Tiles render as images in the app (see "Tile assets" below); the
+`Tile.shortName` labels below remain in use by the event log, the discard
+hint text, and the CLI:
 
 ### Suit tiles (數牌)
 
@@ -372,18 +381,45 @@ All tiles use `Tile.shortName` for text rendering:
 | Flowers (花) | `f春` `f夏` `f秋` `f冬` | 4 |
 | Seasons (季) | `s梅` `s蘭` `s竹` `s菊` | 4 |
 
-### Reserved image dimensions
+### Tile assets (images)
 
-For future tile image assets, each tile label occupies a slot with these
-dimensions (text labels fill the same slot):
+Tiles are images since 2026-08-27. Face artwork comes from the
+[samoheen/mahjong-tiles](https://github.com/samoheen/mahjong-tiles) Hong Kong
+set (public domain CC0), rasterized by `tool/make_tile_assets.sh` into
+`apps/mahjong_app/assets/tiles/` at 1x/2.0x/3.0x densities (60×84 base,
+5:7 ratio). The artwork is face-only (transparent background); the `TileImage`
+widget draws the ivory tile body (rounded gradient face + border + optional
+shadow) and layers the artwork inside. Attribution: `assets/tiles/CREDITS.md`.
+Mapping from `Tile` to asset: `lib/ui/tile_image.dart` (`tileAssetName`,
+indexed by `Tile.id`).
+
+### Image dimensions
+
+Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 
 | Context | Width | Height | Notes |
 |---|---|---|---|
-| Your hand | 48px | 64px | Largest — primary interaction |
-| Opponent melds | 32px | 42px | Smaller — read-only |
-| Discard piles | 28px | 38px | Smallest — compact rows |
-| Center (last discard) | 64px | 84px | 2× hand size for emphasis |
+| Your hand | 46px | 64.4px | Largest — primary interaction, elevated shadow |
+| Opponent melds | 24px | 33.6px | Smaller — read-only, grouped per meld |
+| Discard piles | 24px | 33.6px | Smallest — compact rows |
+| Own melds (HandWidget) | 30px | 42px | Grouped per meld |
+| Flowers | 26px | 36.4px | Own + opponents |
+| Top bar "Last" | 14px | 19.6px | Inline mini tile |
+| Claim dialog | 34px | 47.6px | Title tile; chow options 22px |
+| Kong dialog | 24px | 33.6px | Leading tile per option |
+| Center (last discard) | 60px | 84px | Emphasis, primary-color border box |
 | Result screen | N/A | N/A | Text only — no tiles shown |
+
+Tile widgets carry no default key — identical tile kinds can legitimately
+repeat as siblings (hand copies, pungs, discard piles), which would trip
+Flutter's duplicate-key assertion. Callers needing lookup pass an explicit
+context-unique key (`ValueKey('center-<shortName>')` for the center discard,
+`ValueKey('topbar-<shortName>')` for the top bar,
+`ValueKey('claim-discard-<shortName>')` in the claim dialog); the drawn-tile
+highlight wrapper carries `ValueKey('tile-drawn-<shortName>')` (unique per
+hand). Tests locate hand tiles via
+`find.byWidgetPredicate` on `TileImage.tile`. Every `TileImage` sets a
+semantics label with `Tile.displayName` for accessibility.
 
 ## 12. Data source mapping
 
@@ -431,14 +467,15 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 
 | Element | Style |
 |---|---|
-| Normal tile (your hand) | OutlinedButton, default theme |
-| Drawn tile (`*`) | `primaryContainer` background + `*` suffix |
-| Selected tile | `secondaryContainer` background, slightly enlarged (1.1×) |
-| Disabled tile (waiting) | Greyed out, not tappable |
+| Normal tile (your hand) | `TileImage` 46px, ivory gradient body + border + elevated shadow, tappable |
+| Drawn tile | `primaryContainer` tinted wrapper + gap before the tile (`tile-drawn-<name>` key) |
+| Selected tile | `secondaryContainer` background + 2px secondary border |
+| Disabled tile (waiting) | Not tappable (no visual dim — images stay readable) |
 | Suit labels (萬/筒/條/字) | Bold + primary color |
-| Opponent meld tiles | Smaller font (11px), bordered container |
-| Discard pile tiles | Smallest font (11px), thin bordered container |
-| Center last discard | 2× font size, highlighted border |
+| Opponent meld tiles | 24px images in thin-bordered meld groups |
+| Discard pile tiles | 24px images |
+| Center last discard | 60px image in primary-color border box |
+| Flower tiles | Face artwork images (the set includes all 8 flowers/seasons) |
 
 ### Timer
 

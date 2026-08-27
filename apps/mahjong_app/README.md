@@ -1,17 +1,13 @@
 # mahjong_app
 
-A new Flutter project.
+Flutter app for Taiwanese Mahjong (Android + iOS + web). Plays locally against
+heuristic bots, or over LAN as host/client — see the repo root `AGENTS.md` and
+`context/` docs for the full architecture.
 
-## Getting Started
+## Tile artwork
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Tiles render with the face artwork from
+[samoheen/mahjong-tiles](https://github.com/samoheen/mahjong-tiles)
+(Hong Kong set, public domain CC0), rasterized to 1x/2x/3x PNGs in
+`assets/tiles/` by `tool/make_tile_assets.sh`. The tile body is drawn by
+`lib/ui/tile_image.dart`. Attribution: `assets/tiles/CREDITS.md`.

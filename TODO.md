@@ -35,7 +35,7 @@
 
 - [ ] **Bot AI chow threshold** — bots always take any available chow without comparing against a Pass baseline. Add a simple isolation-score threshold so bots only chow when it improves their hand. Touches: `HeuristicBot` chow decision logic.
 
-- [ ] **Tile image assets (D6)** — replace text labels (`Tile.shortName`) with tile images. Touches: `hand_widget.dart`, `discard_piles_widget.dart`, `opponent_zone_widget.dart`, `game_view.dart` center tile. Needs asset files (PNG/SVG) for all 34+8 tile types.
+- [x] **Tile image assets (D6)** — **Done 2026-08-27:** tiles render as images from the samoheen/mahjong-tiles Hong Kong set (CC0) — rasterized to 1x/2x/3x PNGs in `apps/mahjong_app/assets/tiles/` by `tool/make_tile_assets.sh`; `lib/ui/tile_image.dart` (`TileImage`/`HandTile` + `Tile`→asset mapping, no default keys — duplicate kinds repeat as siblings); rewired `hand_widget.dart`, `opponent_zone_widget.dart`, `game_view.dart` (center + top bar), `claim_dialog.dart`, `kong_dialog.dart`. Widget tests locate tiles by widget predicate; new `test/tile_image_test.dart`. Specs in `view.md` §11/§13, notes in `blocks.md` § "Tile graphics".
 
 ## Priority 4 — Docs hygiene (observed 2026-08-27)
 

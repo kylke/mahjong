@@ -27,14 +27,14 @@ A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and
 - **Blocks / milestones**: [`blocks.md`](./blocks.md) — responsibilities + key design decisions per e2e-testable block (full API surface in the code; layout in `architecture.md`, widget specs in `view.md`, tests in `testing.md`).
 - **Testing strategy**: [`testing.md`](./testing.md) — golden-replay approach, fixtures, CI commands.
 - **Conventions**: [`conventions.md`](./conventions.md) — naming, RNG/determinism, action vocabulary, code style.
-- **Decisions log**: [`decisions.md`](./decisions.md) — locked choices + open questions.
 - **Review findings not applied**: [`review_not_applied.md`](./review_not_applied.md) — code review findings deliberately not fixed, with reasons.
 - **Decisions log**: [`decisions.md`](./decisions.md) — locked choices, open questions, deferred items, change log, and Flutter app skeleton build history (commit hashes per step).
-- **Visual spec**: [`view.md`](./view.md) — visual layout, information density, and interaction patterns for the game screen (4-quadrant table layout, landscape, text labels v1 with image-ready dimensions).
+- **Visual spec**: [`view.md`](./view.md) — visual layout, information density, and interaction patterns for the game screen (4-quadrant table layout, landscape, image tiles via `TileImage` — sizes + asset source in §11).
 
 ## Non-goals (v1)
 
-- No graphics / no animations / no tile assets.
+- No graphics / no animations / no tile assets. (*Tile images since
+  2026-08-27 — see [`view.md`](./view.md) §11; animations still deferred.)*
 - No full match (四圈) — single hand only.
 - No special-hand scoring beyond standard 5-melds+pair (slots reserved in scorer).
 - No internet play — LAN only.
@@ -65,4 +65,4 @@ for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 
 ## Current status
 
-Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 are done (rules engine, game session, bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode — 215 tests passing, verified 2026-08-27). All 15 special-hand patterns are implemented (D3 complete — see `TODO.md`). Disconnect handling is done (client→bot substitution, host→friendly message). The Flutter app skeleton is done — `apps/mahjong_app/` all 9 steps complete, spec in [`blocks.md`](./blocks.md) ("Flutter app skeleton" section), build history in [`decisions.md`](./decisions.md) § "Flutter app skeleton build history". See [`decisions.md`](./decisions.md) § "Current status" for details.
+Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9 are done (rules engine, game session, bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode — 215 tests passing, verified 2026-08-27). All 15 special-hand patterns are implemented (D3 complete — see `TODO.md`). Disconnect handling is done (client→bot substitution, host→friendly message). The Flutter app skeleton is done — `apps/mahjong_app/` all 9 steps complete, spec in [`blocks.md`](./blocks.md) ("Flutter app skeleton" section), build history in [`decisions.md`](./decisions.md) § "Flutter app skeleton build history". Tile graphics are done (2026-08-27) — tiles render as images from the samoheen/mahjong-tiles Hong Kong set (CC0), see [`view.md`](./view.md) §11 and [`blocks.md`](./blocks.md) § "Tile graphics". See [`decisions.md`](./decisions.md) § "Current status" for details.

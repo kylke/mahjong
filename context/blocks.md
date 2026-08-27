@@ -394,8 +394,36 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 - `actionTimeoutSeconds` is stored but **not yet wired** into `NetClientPlayer`
   (deferred — `NetClientPlayer` still uses its fixed 60s timeout).
 
+### Tile graphics (added 2026-08-27)
+
+Tiles render as images, not text labels:
+- Assets: `apps/mahjong_app/assets/tiles/` — face artwork from the
+  [samoheen/mahjong-tiles](https://github.com/samoheen/mahjong-tiles) Hong
+  Kong set (public domain CC0, chosen over the FluffyStuff riichi set because
+  it matches the Taiwanese tile aesthetic and includes all 8 flower/season
+  tiles), rasterized to 1x/2.0x/3.0x PNGs (60×84 base, 5:7 ratio) by
+  `tool/make_tile_assets.sh` (reproducible: download → rsvg-convert →
+  ImageMagick PNG8). Attribution in `assets/tiles/CREDITS.md`.
+- `lib/ui/tile_image.dart`: `TileImage` (draws the ivory tile body + layers
+  the face artwork; const-constructible; **no default key** — duplicate tile
+  kinds repeat as siblings, so callers pass context-unique keys and tests
+  find tiles by widget predicate; semantics label = `Tile.displayName`) +
+  `HandTile` (tap-to-select / drawn-tile states) +
+  `tileAssetName`/`tileAssetPath` (mapping indexed by `Tile.id`).
+- Rewired widgets: `hand_widget.dart` (image hand rows grouped by suit, image
+  melds + flowers), `opponent_zone_widget.dart` (image melds/discards),
+  `game_view.dart` (center last-discard image, top-bar mini tile, south
+  header no longer duplicates meld/flower text), `claim_dialog.dart`
+  (discard image + chow meld images), `kong_dialog.dart` (leading tile
+  images). Sizes per `view.md` §11.
+- Tests: `hand_widget_test.dart` locates tiles by widget predicate (not
+  text/keys) + a duplicate-kind collision test;
+  `test/tile_image_test.dart` covers the 42-tile mapping + key semantics.
+- Face-down tiles are not needed (opponent concealed hands are never shown).
+
 ### Out of scope for the skeleton
-- Tile image assets (text labels only — see `TODO.md` D6);
+- ~~Tile image assets (text labels only — see `TODO.md` D6)~~ — **Done**
+  2026-08-27 (see "Tile graphics" above); `TODO.md` D6 closed.
 - Animations / transitions
 - Full 4-seat table layout (vertical list layout; 4-quadrant landscape
   layout added later — see [`view.md`](./view.md))

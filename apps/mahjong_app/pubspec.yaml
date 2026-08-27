@@ -27,3 +27,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/tiles/
+    - assets/tiles/2.0x/
+    - assets/tiles/3.0x/

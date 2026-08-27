@@ -4,6 +4,8 @@ import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 
+import 'tile_image.dart';
+
 /// Compact opponent zone widget — renders a seat's label, melds, and discards
 /// in a compact layout suitable for the West/East side columns or the North
 /// top zone.
@@ -142,11 +144,11 @@ class OpponentZoneWidget extends StatelessWidget {
 
   Widget _buildMelds(BuildContext context) {
     return Wrap(
-      spacing: 4,
-      runSpacing: 2,
+      spacing: 8,
+      runSpacing: 4,
       children: melds.map((meld) {
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
           decoration: BoxDecoration(
             border: Border.all(
               color: Theme.of(context).dividerColor,
@@ -154,9 +156,14 @@ class OpponentZoneWidget extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(3),
           ),
-          child: Text(
-            '(${meld.tiles.map((t) => t.shortName).join(' ')})',
-            style: const TextStyle(fontSize: 11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < meld.tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 1),
+                TileImage(tile: meld.tiles[i], width: 24),
+              ],
+            ],
           ),
         );
       }).toList(),
@@ -168,24 +175,10 @@ class OpponentZoneWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return Wrap(
-      spacing: 2,
-      runSpacing: 2,
-      children: discards.map((tile) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: Theme.of(context).dividerColor,
-              width: 0.5,
-            ),
-            borderRadius: BorderRadius.circular(2),
-          ),
-          child: Text(
-            tile.shortName,
-            style: const TextStyle(fontSize: 11),
-          ),
-        );
-      }).toList(),
+      spacing: 3,
+      runSpacing: 3,
+      children:
+          discards.map((tile) => TileImage(tile: tile, width: 24)).toList(),
     );
   }
 
