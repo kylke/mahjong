@@ -51,6 +51,8 @@ cd packages/mahjong_engine && dart test test/unit/
 cd packages/mahjong_engine && dart test test/e2e/
 ```
 
+> **Read-only SDK/HOME machines:** `./tool/check.sh` auto-detects that layout and switches to a resilient path (real dart-sdk binary, `FLUTTER_ALREADY_LOCKED=true`, scratch `HOME`/`TMPDIR` with pinned `PUB_CACHE`, direct `flutter_tools.snapshot` calls) — no manual env setup needed. See `context/testing.md` § "CI command" and `TODO.md` "Priority 5". The per-package commands above still assume a working `dart`/`flutter` on `PATH`.
+
 ## Playing the CLI
 
 ```bash

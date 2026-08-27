@@ -58,7 +58,8 @@ When working on a block:
 for pkg in packages/*/; do (cd "$pkg" && dart pub get); done
 (cd apps/mahjong_app && flutter pub get)
 
-# Run all tests + analyze
+# Run all tests + analyze (auto-adapts to read-only SDK/HOME machines —
+# see context/testing.md § "CI command")
 ./tool/check.sh
 ```
 

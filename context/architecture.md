@@ -157,7 +157,7 @@ mahjong/
         widget/hand_widget_test.dart      HandWidget + GameView tap-to-discard (flutter test)
       pubspec.yaml
   tool/
-    check.sh                          runs dart analyze + dart test (7 packages) then flutter analyze + flutter test (app, if flutter is installed)
+    check.sh                          runs dart analyze + dart test (7 packages) then app analyze + test (flutter_tools.snapshot directly, or flutter if installed; read-only-SDK resilient — see testing.md § "CI command")
 ```
 
 ## Dependency graph

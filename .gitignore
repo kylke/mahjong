@@ -62,3 +62,4 @@ GoogleService-Info.plist.check_tmp/
 # check.sh scratch dirs (read-only-HOME workaround)
 .check_sh_home.*
 .check_tmp/
+.tmp_tile_preview/
