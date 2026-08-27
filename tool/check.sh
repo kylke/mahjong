@@ -80,13 +80,15 @@ if [ -d "$root/apps" ]; then
       if [ -f "$app/pubspec.yaml" ]; then
         echo "==> app: $(basename "$app")"
         if [ -n "$flutter_root" ]; then
-          # Direct snapshot invocation (read-only-safe path).
+          # Direct snapshot invocation (read-only-safe path). The periodic
+          # version check writes flutter_version_check.stamp into the SDK —
+          # fatal on a read-only install — so disable it here.
           (cd "$app" && "$DART" \
             --packages="$flutter_root/packages/flutter_tools/.dart_tool/package_config.json" \
-            "$flutter_root/bin/cache/flutter_tools.snapshot" --suppress-analytics analyze)
+            "$flutter_root/bin/cache/flutter_tools.snapshot" --suppress-analytics --no-version-check analyze)
           (cd "$app" && "$DART" \
             --packages="$flutter_root/packages/flutter_tools/.dart_tool/package_config.json" \
-            "$flutter_root/bin/cache/flutter_tools.snapshot" --suppress-analytics test)
+            "$flutter_root/bin/cache/flutter_tools.snapshot" --suppress-analytics --no-version-check test)
         else
           (cd "$app" && flutter analyze)
           (cd "$app" && flutter test)
