@@ -4,14 +4,17 @@ import 'package:mahjong_engine/tiles.dart';
 
 import 'tile_image.dart';
 
-/// Renders the player's concealed hand as tappable tile images, grouped by
-/// suit then honors — mirrors `CliView.renderHand` in
-/// `mahjong_cli/lib/cli_view.dart`.
+/// Renders the player's concealed hand as a **single sorted line** of
+/// tappable tile images — melds and flowers each render as a single line
+/// above it. Sort order follows `Tile.compareTo` (萬 1-9 → 筒 1-9 → 條 1-9 →
+/// winds → dragons); the drawn tile is detached from the sort and rendered
+/// at the far-right end with a gap + tint (per `view.md` §4). No suit
+/// labels — the artwork is self-identifying.
 ///
-/// The drawn tile is separated by a gap and tinted (per `view.md` §4, the
-/// image-era replacement for the `*` text marker). The selected tile gets a
-/// secondary border (tap-to-select interaction, per `view.md` §8). Melds and
-/// flowers render as smaller tile images.
+/// The line scrolls horizontally when wider than the available width; the
+/// whole widget scrolls vertically as a fallback when the stacked lines
+/// exceed the south zone's height. Opponent hands are never rendered
+/// (hidden) — this widget is only for the local player.
 class HandWidget extends StatelessWidget {
   final List<Tile> concealed;
   final List<Meld> melds;
@@ -34,80 +37,48 @@ class HandWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final manzu = concealed
-        .where((t) => t.isSuit && t.suit == Suit.manzu)
-        .toList()
-      ..sort();
-    final pinzu = concealed
-        .where((t) => t.isSuit && t.suit == Suit.pinzu)
-        .toList()
-      ..sort();
-    final souzu = concealed
-        .where((t) => t.isSuit && t.suit == Suit.souzu)
-        .toList()
-      ..sort();
-    final honors = concealed.where((t) => t.isHonor).toList()..sort();
+    // Detach one instance of the drawn kind from the sorted line — the
+    // copies are indistinguishable, so the rightmost-drawn convention is
+    // free to pull any of them to the end.
+    final line = [...concealed]..sort();
+    Tile? drawn;
+    if (drawnTile != null) {
+      final idx = line.indexOf(drawnTile!);
+      if (idx >= 0) {
+        drawn = line.removeAt(idx);
+      } else {
+        drawn = drawnTile;
+      }
+    }
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (manzu.isNotEmpty)
-            _SuitRow(
-                label: '萬',
-                tiles: manzu,
-                drawnTile: drawnTile,
-                selectedTile: selectedTile,
-                enabled: enabled,
-                onTap: onTileTap),
-          if (pinzu.isNotEmpty)
-            _SuitRow(
-                label: '筒',
-                tiles: pinzu,
-                drawnTile: drawnTile,
-                selectedTile: selectedTile,
-                enabled: enabled,
-                onTap: onTileTap),
-          if (souzu.isNotEmpty)
-            _SuitRow(
-                label: '條',
-                tiles: souzu,
-                drawnTile: drawnTile,
-                selectedTile: selectedTile,
-                enabled: enabled,
-                onTap: onTileTap),
-          if (honors.isNotEmpty)
-            _SuitRow(
-                label: '字',
-                tiles: honors,
-                drawnTile: drawnTile,
-                selectedTile: selectedTile,
-                enabled: enabled,
-                onTap: onTileTap),
-          if (melds.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            _MeldsRow(melds: melds),
-          ],
-          if (flowers.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            _FlowersRow(flowers: flowers),
-          ],
+          if (melds.isNotEmpty) _MeldsRow(melds: melds),
+          if (flowers.isNotEmpty) _FlowersRow(flowers: flowers),
+          _HandLine(
+            tiles: line,
+            drawnTile: drawn,
+            selectedTile: selectedTile,
+            enabled: enabled,
+            onTap: onTileTap,
+          ),
         ],
       ),
     );
   }
 }
 
-class _SuitRow extends StatelessWidget {
-  final String label;
+/// The concealed hand: one horizontally-scrollable line, drawn tile last.
+class _HandLine extends StatelessWidget {
   final List<Tile> tiles;
   final Tile? drawnTile;
   final Tile? selectedTile;
   final bool enabled;
   final ValueChanged<Tile> onTap;
 
-  const _SuitRow({
-    required this.label,
+  const _HandLine({
     required this.tiles,
     required this.drawnTile,
     required this.selectedTile,
@@ -117,40 +88,25 @@ class _SuitRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tile equality is by id, so with two copies of the drawn kind both
-    // would match; mark only the rightmost copy — it reads as "just drawn"
-    // (separated at the end of the row), matching table convention.
-    var drawnIndex = -1;
-    if (drawnTile != null) {
-      for (var i = 0; i < tiles.length; i++) {
-        if (tiles[i] == drawnTile) drawnIndex = i;
-      }
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Wrap(
-        spacing: 2,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 24,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-          ),
-          for (var i = 0; i < tiles.length; i++)
+          for (final tile in tiles)
             HandTile(
-              tile: tiles[i],
-              isDrawn: i == drawnIndex,
-              isSelected: selectedTile != null && tiles[i] == selectedTile,
+              tile: tile,
+              isSelected: selectedTile != null && tile == selectedTile,
               enabled: enabled,
-              onTap: () => onTap(tiles[i]),
+              onTap: () => onTap(tile),
+            ),
+          if (drawnTile != null)
+            HandTile(
+              tile: drawnTile!,
+              isDrawn: true,
+              isSelected: selectedTile != null && drawnTile == selectedTile,
+              enabled: enabled,
+              onTap: () => onTap(drawnTile!),
             ),
         ],
       ),
@@ -158,6 +114,7 @@ class _SuitRow extends StatelessWidget {
   }
 }
 
+/// Revealed melds: one horizontally-scrollable line of bordered groups.
 class _MeldsRow extends StatelessWidget {
   final List<Meld> melds;
 
@@ -165,35 +122,42 @@ class _MeldsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'Melds',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-        ...melds.map(
-          (meld) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < meld.tiles.length; i++) ...[
-                if (i > 0) const SizedBox(width: 1),
-                TileImage(tile: meld.tiles[i], width: 30),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Melds',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            for (var i = 0; i < melds.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var j = 0; j < melds[i].tiles.length; j++) ...[
+                    if (j > 0) const SizedBox(width: 1),
+                    TileImage(tile: melds[i].tiles[j], width: 30),
+                  ],
+                ],
+              ),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
 
+/// Flowers: one horizontally-scrollable line of mini tiles.
 class _FlowersRow extends StatelessWidget {
   final List<Tile> flowers;
 
@@ -201,23 +165,30 @@ class _FlowersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 2,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          '花',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '花',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            for (final tile in flowers)
+              Padding(
+                padding: const EdgeInsets.only(right: 2),
+                child: TileImage(tile: tile, width: 26),
+              ),
+          ],
         ),
-        ...flowers.map(
-          (tile) => TileImage(tile: tile, width: 26),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -410,12 +410,13 @@ Tiles render as images, not text labels:
   find tiles by widget predicate; semantics label = `Tile.displayName`) +
   `HandTile` (tap-to-select / drawn-tile states) +
   `tileAssetName`/`tileAssetPath` (mapping indexed by `Tile.id`).
-- Rewired widgets: `hand_widget.dart` (image hand rows grouped by suit, image
-  melds + flowers), `opponent_zone_widget.dart` (image melds/discards),
-  `game_view.dart` (center last-discard image, top-bar mini tile, south
-  header no longer duplicates meld/flower text), `claim_dialog.dart`
-  (discard image + chow meld images), `kong_dialog.dart` (leading tile
-  images). Sizes per `view.md` §11.
+- Rewired widgets: `hand_widget.dart` (single-line sorted hand, drawn tile
+  detached at the right end, no suit labels; melds + flowers as single lines
+  above; horizontal scroll fallback), `opponent_zone_widget.dart` (image
+  melds/discards), `game_view.dart` (center last-discard image, top-bar mini
+  tile, south header no longer duplicates meld/flower text),
+  `claim_dialog.dart` (discard image + chow meld images), `kong_dialog.dart`
+  (leading tile images). Sizes per `view.md` §11.
 - Tests: `hand_widget_test.dart` locates tiles by widget predicate (not
   text/keys) + a duplicate-kind collision test;
   `test/tile_image_test.dart` covers the 42-tile mapping + key semantics.

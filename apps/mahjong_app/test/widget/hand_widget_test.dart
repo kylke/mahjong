@@ -116,6 +116,35 @@ void main() {
       expect(tileImage(Tile.man1), findsNWidgets(2));
     });
 
+    testWidgets(
+        'hand is a single sorted line without suit labels; drawn tile last',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HandWidget(
+              concealed: [Tile.man2, Tile.pin1, Tile.man1, Tile.sou3],
+              drawnTile: Tile.sou3,
+              enabled: false,
+              onTileTap: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      // No suit-group labels in the single-line layout.
+      expect(find.text('萬'), findsNothing);
+      expect(find.text('筒'), findsNothing);
+
+      // Sorted 萬→筒→條 with the drawn tile detached at the far right.
+      final handTiles =
+          tester.widgetList<HandTile>(find.byType(HandTile)).toList();
+      expect(handTiles.map((h) => h.tile).toList(),
+          [Tile.man1, Tile.man2, Tile.pin1, Tile.sou3]);
+      expect(handTiles.last.isDrawn, isTrue);
+      expect(handTiles.take(3).map((h) => h.isDrawn), everyElement(isFalse));
+    });
+
     testWidgets('disabled widget does not respond to taps', (tester) async {
       final taps = <Tile>[];
 

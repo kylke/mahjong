@@ -34,7 +34,7 @@ remain in the event log and CLI only.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  TOP BAR: ▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 W    │
+│  TOP BAR: ▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 ▣     │
 ├─────────────────────────────────────────────────────────────────┤
 │                      北 (North) — across                        │
 │  Melds: (s4 s5 s6)          Discards ↓: m1 p2 E                 │
@@ -50,10 +50,10 @@ remain in the event log and CLI only.
 │          │                                      │               │
 ├──────────┴──────────────────────────────────────┴───────────────┤
 │  南 (South) — you                                               │
-│  花: f春 s蘭   Melds: (p5 p5 p5)                                │
-│  萬: m1 m2 m3 m5        筒: p1 p4 p8 p9                         │
-│  條: s1 s1 s8* s9       字: S W          [Hu] [Kong] [Discard]  │
-│  (* = drawn tile)                                               │
+│  Melds (p5 p5 p5) (s4 s5 s6)      花: [f春] [s蘭]               │
+│  [m1][m2][m3][m5][p1][p4][p8][p9][s1][s8][s9][S][W] ▸[s8*]      │
+│        (single hand line; drawn tile detached at right end)     │
+│                                        [Hu] [Kong] [Discard]   │
 ├─────────────────────────────────────────────────────────────────┤
 │  ▼ Event log (tap to expand)                                    │
 └─────────────────────────────────────────────────────────────────┘
@@ -145,27 +145,27 @@ concealed tiles are available in `View.concealed`).
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | `View.seat` | `南 (South) — you` |
-| Concealed hand | Center, grouped by suit | `View.concealed` | Tile images grouped by suit: 萬 / 筒 / 條 / 字, rows can be side by side |
-| Flowers + Melds | Rows below the hand | `View.flowers` + `View.melds` | Tile images — meld groups (30px tiles) then flowers (26px tiles), each with a bold primary label (`Melds` / `花`) |
-| Drawn tile marker | Inline with hand | `View.lastDrawnTile` | Tinted `primaryContainer` background + gap before the tile (image-era replacement for the `*` suffix) |
+| Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one bordered group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line scrolls horizontally if wide |
+| Concealed hand | Single line below the meld/flower lines | `View.concealed` | One sorted line (萬 → 筒 → 條 → winds → dragons), **no suit labels** |
+| Drawn tile marker | Far-right end of the hand line | `View.lastDrawnTile` | Detached from the sort with a gap + `primaryContainer` tint (image-era replacement for the `*` suffix) |
 | Selected tile | Inline with hand | UI state | Distinct highlight (see §8) |
 | Action buttons | Right side of zone | `View.isMyTurn` + `ClaimOptions` | Contextual (see §8) |
 
-### Hand grouping
+### Hand line
 
-Concealed tiles are grouped by category and sorted within each group (mirrors
-CLI `CliView.renderHand`):
+The concealed hand renders as a **single sorted line** (2026-08-27, replaces
+the grouped suit rows):
 
-```
-萬: m1 m2 m3 m5
-筒: p1 p4 p8 p9
-條: s1 s1 s8* s9
-字: S W
-```
-
-Categories shown only if non-empty. Order: 萬 (manzu) → 筒 (pinzu) → 條 (souzu)
-→ 字 (honors). The suit label (萬/筒/條/字) is bold + colored in the primary
-theme color.
+- Sort order (mirrors `Tile.compareTo` / the CLI): 萬 1-9 → 筒 1-9 → 條 1-9 →
+  winds 東南西北 → dragons 中發白.
+- No suit labels — the tile artwork is self-identifying.
+- The drawn tile is detached from the sort and rendered at the far-right end
+  with a gap + tint (real-table convention); it remains part of
+  `View.concealed`.
+- The line scrolls horizontally if it exceeds the available width; melds and
+  flowers each render as their own single line **above** the hand.
+- Opponent hands are never shown — `View.concealed` exists only for the local
+  player, so this layout is the current player's only.
 
 ## 5. Active player indicator
 
@@ -468,10 +468,10 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 | Element | Style |
 |---|---|
 | Normal tile (your hand) | `TileImage` 46px, ivory gradient body + border + elevated shadow, tappable |
-| Drawn tile | `primaryContainer` tinted wrapper + gap before the tile (`tile-drawn-<name>` key) |
+| Drawn tile | Detached at the far-right end of the hand line: tinted wrapper + gap before the tile (`tile-drawn-<name>` key) |
 | Selected tile | `secondaryContainer` background + 2px secondary border |
 | Disabled tile (waiting) | Not tappable (no visual dim — images stay readable) |
-| Suit labels (萬/筒/條/字) | Bold + primary color |
+| Melds/flowers line labels (`Melds`, `花`) | Small bold primary (12px) |
 | Opponent meld tiles | 24px images in thin-bordered meld groups |
 | Discard pile tiles | 24px images |
 | Center last discard | 60px image in primary-color border box |

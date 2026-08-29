@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (215 tests across 7 `packages/` + 24 in `apps/mahjong_app` = **239 total**; verified 2026-08-27):
+Current test files and what they cover (215 tests across 7 `packages/` + 25 in `apps/mahjong_app` = **240 total**; verified 2026-08-27):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -189,14 +189,14 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 | `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
-### `mahjong_app` (24 tests)
+### `mahjong_app` (25 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
 | `test/local_game_controller_test.dart` | e2e | 5 | LocalGameController — hand completes with valid winType + stream reaches `ended` + `HandEnded` emitted exactly once; `submitAction` throws when no action pending; `myTurn`/`claimWindow` states carry the pending view with `isMyTurn`/`isClaimWindow` flags; dispose mid-hand does not leak unhandled exception; **multi-hand chaining** — `continueToNextHand()` starts hand 2 with a different seed, `handNumber` increments, results differ |
 | `test/client_game_controller_test.dart` | e2e | 3 | ClientGameController — loopback full hand completes with valid winType + `mySeat` auto-detected as south; host disconnect mid-game → `start()` throws `StateError` + `stateStream` emits ended state with disconnect message; dispose mid-hand does not leak unhandled exception + host completes via bot substitution |
 | `test/host_game_controller_test.dart` | e2e | 2 | HostGameController — loopback host + 1 remote client full hand completes with valid winType + `mySeat`=East; client disconnect mid-hand → bot substitution + hand completes |
-| `test/widget/hand_widget_test.dart` | widget | 6 | HandWidget + GameView tap-to-discard — tap selects tile, tap again calls `onTileTap`; tapping a different tile switches selection; **duplicate tile kinds do not collide** (two `m1` copies in one hand); disabled widget does not respond to taps; drawn tile is highlighted + separated (`tile-drawn-<name>` key); `GameView` tap→discard via `submitAction` (uses a `_FakeGameController` with a no-op `continueToNextHand`). Tiles are located by widget predicate on `TileImage.tile` (no default keys — same kind may repeat as siblings). Run with `flutter test` (widget tests need the Flutter SDK) |
+| `test/widget/hand_widget_test.dart` | widget | 7 | HandWidget + GameView tap-to-discard — tap selects tile, tap again calls `onTileTap`; tapping a different tile switches selection; **duplicate tile kinds do not collide** (two `m1` copies in one hand); **single-line hand** — no suit labels, sorted order, drawn tile detached last; disabled widget does not respond to taps; drawn tile is highlighted + separated (`tile-drawn-<name>` key); `GameView` tap→discard via `submitAction` (uses a `_FakeGameController` with a no-op `continueToNextHand`). Tiles are located by widget predicate on `TileImage.tile` (no default keys — same kind may repeat as siblings). Run with `flutter test` (widget tests need the Flutter SDK) |
 | `test/tile_image_test.dart` | unit + widget | 7 | `tileAssetName`/`tileAssetPath` — unique non-empty ASCII asset name for all 42 `Tile.allKinds`, spot-checks (m1/E/zhong/flowers), path format; `TileImage` renders artwork + semantics label, accepts an explicit context-unique key (and has **no default key**); `HandTile` drawn marker key + selected-tile secondary border. Run with `flutter test` |
 
 ## CI command
