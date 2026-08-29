@@ -435,7 +435,7 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 | Your flowers | `View` | `flowers` |
 | Drawn tile marker | `View` | `lastDrawnTile` |
 | Opponent melds | `View` | `allMelds[seat]` |
-| Discard piles (all seats) | `View` | `discards[seat]` |
+| Discard piles (all seats) | `View` | `discards[seat]`; during the waiting phase replayed from `Discarded`/`ClaimMade` events (2026-08-27 — views are stale while opponents act) |
 | Center: last discard | `View` / `GameState.events` | `lastDiscard`, `discarder` (from pending `View` or latest `Discarded` event) |
 | Claim options | `View` | `claims` (`ClaimOptions`) |
 | Wall count | `View` | `wallRemaining` |

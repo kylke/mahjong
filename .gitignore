@@ -67,3 +67,4 @@ GoogleService-Info.plist.check_tmp/
 # ocr review artifacts (contain tool config findings, never commit)
 .ocr_report.txt
 .ocr_home.*
+.*_home.*

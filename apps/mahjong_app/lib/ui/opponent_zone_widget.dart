@@ -104,11 +104,15 @@ class OpponentZoneWidget extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          _seatLabel(),
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-            color: isActive ? theme.colorScheme.primary : null,
+        Flexible(
+          child: Text(
+            _seatLabel(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+              color: isActive ? theme.colorScheme.primary : null,
+            ),
           ),
         ),
         if (isDealer) ...[
@@ -130,11 +134,15 @@ class OpponentZoneWidget extends StatelessWidget {
         ],
         if (isThinking) ...[
           const SizedBox(width: 6),
-          Text(
-            '思考中...',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontStyle: FontStyle.italic,
+          Flexible(
+            child: Text(
+              '思考中...',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ),
         ],

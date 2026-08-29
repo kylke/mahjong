@@ -5,6 +5,7 @@ import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/hu.dart';
+import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
@@ -220,6 +221,7 @@ class _GameViewState extends State<GameView> {
 
   Widget _buildBody(GameState state) {
     final view = state.pendingView ?? _lastView;
+    final piles = view == null ? null : _allDiscards(state, view);
     final isActivePhase =
         state.phase == GamePhase.myTurn || state.phase == GamePhase.claimWindow;
     return Column(
@@ -235,14 +237,17 @@ class _GameViewState extends State<GameView> {
             ),
           ),
         // North zone (full width) — the seat across from the player
-        if (view != null) _buildNorthZone(view, _mySeat),
+        if (view != null && piles != null)
+          _buildNorthZone(state, view, piles, _mySeat),
         // Middle row: Left | Center | Right
         Expanded(
           flex: 38,
           child: Row(
             children: [
-              if (view != null && _mySeat != null)
-                Expanded(flex: 18, child: _buildSideZone(view, _mySeat!.next))
+              if (view != null && piles != null && _mySeat != null)
+                Expanded(
+                    flex: 18,
+                    child: _buildSideZone(state, view, piles, _mySeat!.next))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
               if (view != null)
@@ -250,9 +255,11 @@ class _GameViewState extends State<GameView> {
               else
                 const Expanded(
                     flex: 64, child: Center(child: Text('Waiting…'))),
-              if (view != null && _mySeat != null)
+              if (view != null && piles != null && _mySeat != null)
                 Expanded(
-                    flex: 18, child: _buildSideZone(view, _mySeat!.previous))
+                    flex: 18,
+                    child:
+                        _buildSideZone(state, view, piles, _mySeat!.previous))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
             ],
@@ -323,7 +330,8 @@ class _GameViewState extends State<GameView> {
 
   // ---- North zone (full width, horizontal layout) — seat across from player
 
-  Widget _buildNorthZone(View view, Seat? mySeat) {
+  Widget _buildNorthZone(
+      GameState state, View view, Map<Seat, List<Tile>> piles, Seat? mySeat) {
     final acrossSeat = mySeat == null ? Seat.north : mySeat.next.next;
     final dealerSeat = _extractDealer(_state!);
     final isActive = _currentTurn == acrossSeat;
@@ -337,7 +345,7 @@ class _GameViewState extends State<GameView> {
           isActive: isActive,
           isThinking: isActive && mySeat != acrossSeat,
           melds: view.allMelds[acrossSeat] ?? [],
-          discards: view.discards[acrossSeat] ?? [],
+          discards: _discardsOf(piles, acrossSeat),
           isHorizontal: true,
           settings: widget.settings,
         ),
@@ -347,7 +355,8 @@ class _GameViewState extends State<GameView> {
 
   // ---- West / East side zones (vertical, compact) ----
 
-  Widget _buildSideZone(View view, Seat seat) {
+  Widget _buildSideZone(
+      GameState state, View view, Map<Seat, List<Tile>> piles, Seat seat) {
     final dealerSeat = _extractDealer(_state!);
     final isActive = _currentTurn == seat;
     return Padding(
@@ -358,11 +367,57 @@ class _GameViewState extends State<GameView> {
         isActive: isActive,
         isThinking: isActive && _mySeat != seat,
         melds: view.allMelds[seat] ?? [],
-        discards: view.discards[seat] ?? [],
+        discards: _discardsOf(piles, seat),
         settings: widget.settings,
       ),
     );
   }
+
+  /// The current discard pile for one seat.
+  ///
+  /// During the waiting phase (opponents acting) the last [View] is stale —
+  /// it was frozen when this seat last acted — so piles are replayed from
+  /// broadcast [Discarded]/[ClaimMade] events instead: every freshly
+  /// discarded tile shows up in its owner's pile immediately rather than a
+  /// full round later. With a pending view (our turn / a claim window) the
+  /// [View.discards] snapshot is authoritative.
+  Map<Seat, List<Tile>> _allDiscards(GameState state, View view) {
+    if (state.pendingView != null) return view.discards;
+    final piles = {for (final s in Seat.values) s: <Tile>[]};
+    Seat? lastDiscarder;
+    for (final e in state.events) {
+      switch (e) {
+        case Discarded(:final seat, :final tile):
+          piles[seat]!.add(tile);
+          lastDiscarder = seat;
+          break;
+        case ClaimMade():
+          // A claim picks up the claimed tile — remove it from the top of
+          // the discarder's pile (the discard this claim responds to).
+          if (lastDiscarder != null && piles[lastDiscarder]!.isNotEmpty) {
+            piles[lastDiscarder]!.removeLast();
+          }
+          lastDiscarder = null;
+          break;
+        case HuDeclared(:final winType, :final discarder):
+          // Deal-in: the winner takes the winning tile into their hand, so
+          // it leaves the discarder's pile (the session removes it before
+          // broadcasting). Self-draw has no pending discard.
+          if (winType == WinType.dealIn && discarder != null) {
+            final pile = piles[discarder];
+            if (pile != null && pile.isNotEmpty) pile.removeLast();
+          }
+          lastDiscarder = null;
+          break;
+        default:
+          break;
+      }
+    }
+    return piles;
+  }
+
+  List<Tile> _discardsOf(Map<Seat, List<Tile>> piles, Seat seat) =>
+      piles[seat] ?? const [];
 
   // ---- Center (last discard) ----
 

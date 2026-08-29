@@ -123,6 +123,68 @@ void main() {
       ));
     });
 
+    test('own discard is broadcast in the next waiting state immediately',
+        () async {
+      final controller = LocalGameController(seed: 42, settings: AppSettings());
+      addTearDown(controller.dispose);
+
+      final states = <GameState>[];
+      final sub = controller.stateStream.listen(states.add);
+      addTearDown(sub.cancel);
+
+      final startFuture = controller.start();
+      unawaited(startFuture.catchError(
+        (_) => HandResult(
+          winner: null,
+          winType: WinType.draw,
+          nextDealer: Seat.east,
+          nextLianZhuangTai: 0,
+        ),
+      ));
+
+      await _waitForPhase(states, GamePhase.myTurn,
+          timeout: const Duration(seconds: 30));
+      final myTurnIdx = states.length - 1;
+      final tile = states.last.pendingView!.concealed.first;
+
+      controller.submitAction(Discard(tile));
+
+      // The discard must surface in a waiting (pendingView == null) state
+      // directly after the myTurn state — before the seat is asked to act
+      // again. The UI renders the center tile and discard piles from these
+      // events; a full round of bot activity must not be required first.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      var discardIdx = -1;
+      while (DateTime.now().isBefore(deadline)) {
+        discardIdx = states.indexWhere(
+          (s) => s.events.any((e) =>
+              e is Discarded && e.seat == controller.mySeat && e.tile == tile),
+          myTurnIdx + 1,
+        );
+        if (discardIdx != -1) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(discardIdx, greaterThan(myTurnIdx),
+          reason: 'own Discarded event must appear in a pushed waiting state; '
+              'states seen: ${states.length}');
+
+      final discardState = states[discardIdx];
+      expect(discardState.phase, GamePhase.waiting);
+      expect(discardState.pendingView, isNull);
+      expect(states[myTurnIdx].phase, GamePhase.myTurn);
+
+      // No new request state between our discard and its broadcast — the
+      // discard is not held back until the next pendingView arrives.
+      final inBetween = states.sublist(myTurnIdx + 1, discardIdx);
+      expect(
+        inBetween.any((s) =>
+            s.phase == GamePhase.myTurn || s.phase == GamePhase.claimWindow),
+        isFalse,
+      );
+
+      await controller.dispose();
+    });
+
     test('dispose mid-hand does not leak an unhandled exception', () async {
       // When dispose() fires completeError on the pending completer, the
       // error propagates through two paths:
@@ -136,7 +198,8 @@ void main() {
 
       await runZonedGuarded(
         () async {
-          final controller = LocalGameController(seed: 42, settings: AppSettings());
+          final controller =
+              LocalGameController(seed: 42, settings: AppSettings());
 
           final states = <GameState>[];
           final sub = controller.stateStream.listen(states.add);

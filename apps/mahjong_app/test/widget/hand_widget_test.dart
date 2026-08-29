@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mahjong_engine/action.dart' as engine;
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
+import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
 
@@ -181,6 +182,87 @@ void main() {
 
       expect(find.byKey(const ValueKey('tile-drawn-m2')), findsOneWidget);
       expect(find.byKey(const ValueKey('tile-drawn-m1')), findsNothing);
+    });
+  });
+
+  group('GameView waiting-phase discard visibility', () {
+    testWidgets(
+        'opponent discard piles update from events during the waiting phase',
+        (tester) async {
+      final fakeController = _FakeGameController();
+      final view = _makeView(); // my seat east, hand m1/m2/m3, no discards
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameView(
+            controller: fakeController,
+            settings: AppSettings(),
+          ),
+        ),
+      );
+
+      fakeController.pushState(GameState(
+        pendingView: view,
+        events: [],
+        phase: GamePhase.myTurn,
+      ));
+      await tester.pump();
+
+      // Right zone = the seat before us in turn order. With no pending
+      // view anymore (waiting), a south-seat discard must still appear in
+      // the corresponding pile — derived from events, not a stale view.
+      final waitingState = GameState.waiting(events: [
+        const HandStarted(Seat.east, 0),
+        const TurnStarted(Seat.south),
+        const Drawn(Seat.south),
+        const Discarded(Seat.south, Tile.sou3),
+      ]);
+      fakeController.pushState(waitingState);
+      await tester.pump();
+
+      // South zone renders to our left (_mySeat.next); the tile also shows
+      // in the center and the top bar — 3 renders total.
+      expect(tileImage(Tile.sou3), findsNWidgets(3),
+          reason: 'pile + center + top bar must all show the fresh discard');
+      expect(find.byKey(const ValueKey('center-s3')), findsOneWidget);
+    });
+
+    testWidgets('claimed-away discards leave the pile during the waiting phase',
+        (tester) async {
+      final fakeController = _FakeGameController();
+      final view = _makeView();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameView(
+            controller: fakeController,
+            settings: AppSettings(),
+          ),
+        ),
+      );
+
+      fakeController.pushState(GameState(
+        pendingView: view,
+        events: [],
+        phase: GamePhase.myTurn,
+      ));
+      await tester.pump();
+
+      // South discards, west claims it — the pile must NOT keep the
+      // claimed tile after the waiting-state replay.
+      final waitingState = GameState.waiting(events: [
+        const HandStarted(Seat.east, 0),
+        const TurnStarted(Seat.south),
+        const Drawn(Seat.south),
+        const Discarded(Seat.south, Tile.sou3),
+        const ClaimMade(Seat.west, engine.ClaimPung(Tile.sou3)),
+      ]);
+      fakeController.pushState(waitingState);
+      await tester.pump();
+
+      // The claimed sou3 survives only as the center's last-discard image
+      // plus the top-bar mini tile (opponent melds still render from views).
+      expect(tileImage(Tile.sou3), findsNWidgets(2));
     });
   });
 
