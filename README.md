@@ -19,9 +19,9 @@ A Flutter game for Android + iOS + web, playable against bots and/or with other 
 | — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — (in the 17 session tests) |
 | — | `mahjong_host` | Disconnect handling (bot substitution) | Done — (in the 16 host tests) |
 | — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — (in the 27 CLI tests) |
-| — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, build history in `decisions.md`) | Done — all 9 steps complete, 25 tests |
+| — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, build history in `decisions.md`) | Done — all 9 steps complete, 27 tests |
 
-**215 tests passing across 7 packages** (+25 app tests = 240 total; verified 2026-08-27), `dart analyze` + `flutter analyze` clean across all packages.
+**202 tests passing across the 6 `packages/`** (+27 app tests = 229 total; verified 2026-08-27), `dart analyze` + `flutter analyze` clean across all packages.
 
 ## Quick start
 

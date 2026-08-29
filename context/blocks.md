@@ -374,8 +374,7 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 ### Settings + localization (added 2026-08-22)
 - `AppSettings extends ChangeNotifier` (`lib/settings.dart`) holds 4 settings:
   `AppLanguage` (en/zh), `ThemeMode` (light/dark/system), `BotSpeed`
-  (instant/fast/medium/slow, with a `delay` extension), and
-  `actionTimeoutSeconds` (30/60/90/0=∞).
+  (instant/fast/medium/slow), and `actionTimeoutSeconds` (30/60/90/0=∞).
 - `lib/ui/settings_view.dart` — settings screen (language/theme/bot-speed
   `SegmentedButton`s + action-timeout dropdown); opened via an AppBar icon in
   `mode_selection_view.dart`.
@@ -386,11 +385,16 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
   buttons, settings screen). `game_view.dart`, `result_widget.dart`,
   `event_log_widget.dart`, `opponent_zone_widget.dart`, and
   `mode_selection_view.dart` all accept `AppSettings`.
-- Bot-speed delay is wired through `BotSeat(delay:)` →
-  `HeuristicBot(delay:)` (awaits `Future.delayed` before deciding when
-  non-zero) → `LocalGameController` passes `settings.botSpeed.delay`.
-  `host_player_builder.dart`'s `buildLocalPlayer` forwards the delay from
-  `BotSeat` to `HeuristicBot`.
+- Bot-speed delay is wired through `BotSeat(delay:, maxDelay:)` →
+  `HeuristicBot(delay:, maxDelay:)` → `LocalGameController` passes
+  `settings.botSpeed.delay` + `.maxDelay`.
+  `host_player_builder.dart`'s `buildLocalPlayer` forwards both from
+  `BotSeat` to `HeuristicBot`. Per action the bot waits a **uniform random
+  duration in `[delay, maxDelay]`** — instant: always `0`; fast: `0.1–1s`;
+  medium: `1–3s`; slow: `3–5s`. The jitter draws from a dedicated
+  `Random` (NOT the seeded game `Rng`) so pacing never perturbs decisions
+  or replays. The settings tile shows the selected range via
+  `botSpeedSubtitle`.
 - `actionTimeoutSeconds` is stored but **not yet wired** into `NetClientPlayer`
   (deferred — `NetClientPlayer` still uses its fixed 60s timeout).
 

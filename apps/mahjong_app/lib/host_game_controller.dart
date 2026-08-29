@@ -34,6 +34,8 @@ import 'game_controller.dart';
 ///
 /// Lifecycle:
 /// 1. Construct with a [seed], [humanCount] (1–4), and optional [port].
+///    [botDelay]/[botMaxDelay] set the think pacing of bot-filled seats
+///    (per action: uniform random in `[botDelay, botMaxDelay]`).
 /// 2. The UI subscribes to [stateStream] in `initState`.
 /// 3. Call [start] to bind the server, wait for clients, and run the hand.
 /// 4. The UI calls [submitAction] on each user action.
@@ -45,6 +47,8 @@ class HostGameController extends GameController {
   final int _seed;
   final int _humanCount;
   final int? _port;
+  final Duration? _botDelay;
+  final Duration? _botMaxDelay;
 
   final StreamController<GameState> _stateController =
       StreamController<GameState>.broadcast();
@@ -65,9 +69,13 @@ class HostGameController extends GameController {
     required int seed,
     required int humanCount,
     int? port,
+    Duration? botDelay,
+    Duration? botMaxDelay,
   })  : _seed = seed,
         _humanCount = humanCount,
-        _port = port {
+        _port = port,
+        _botDelay = botDelay,
+        _botMaxDelay = botMaxDelay {
     if (humanCount < 1 || humanCount > 4) {
       throw ArgumentError('humanCount must be 1-4, got $humanCount');
     }
@@ -171,7 +179,11 @@ class HostGameController extends GameController {
       if (remoteSeats.containsKey(seat)) {
         seats[seat] = const RemoteHumanSeat();
       } else {
-        seats[seat] = BotSeat(_seed + i + 1);
+        seats[seat] = BotSeat(
+          _seed + i + 1,
+          delay: _botDelay,
+          maxDelay: _botMaxDelay,
+        );
       }
     }
 

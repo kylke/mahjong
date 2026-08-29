@@ -153,16 +153,27 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
   }
 
   void _startHost() {
+    final s = widget.settings;
     final seed = int.tryParse(_seedController.text) ?? 42;
     final humans = int.tryParse(_humanCountController.text) ?? 2;
     if (humans < 1 || humans > 4) {
       _showError('Human count must be 1-4.');
       return;
     }
-    final controller = HostGameController(seed: seed, humanCount: humans);
+    final controller = HostGameController(
+      seed: seed,
+      humanCount: humans,
+      botDelay: s.botSpeed.delay,
+      botMaxDelay: s.botSpeed.maxDelay,
+    );
     _navigateToGame(
       controller,
-      () async => HostGameController(seed: seed, humanCount: humans),
+      () async => HostGameController(
+        seed: seed,
+        humanCount: humans,
+        botDelay: s.botSpeed.delay,
+        botMaxDelay: s.botSpeed.maxDelay,
+      ),
     );
   }
 

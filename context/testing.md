@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (215 tests across 7 `packages/` + 25 in `apps/mahjong_app` = **240 total**; verified 2026-08-27):
+Current test files and what they cover (202 tests across the 6 `packages/` + 27 in `apps/mahjong_app` = **229 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -158,10 +158,11 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/replace_player_test.dart` | e2e | 5 | Disconnect handling — `replacePlayer` swaps player on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent notify events, claim window error triggers replacement |
 | `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
-### `mahjong_bots` (7 tests)
+### `mahjong_bots` (10 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
+| `test/unit/bot_delay_test.dart` | unit | 3 | Think-delay randomness — `randomBetween` draws within `[min, max]` (1000 seeded draws, many distinct values); fixed minimum when `max <= min`; random pacing never perturbs the chosen action (same seed + same view → identical `Action` with and without `maxDelay`; delay `Random` is separate from the seeded game `Rng`) |
 | `test/fuzz/fuzz_legal_moves_test.dart` | fuzz | 2 | 100 hands with varied seeds/dealer/連莊: tile conservation (144), per-tile non-duplication, wall accounting, concealed-count ≥ 0, payments sum to 0, tai ≤ 10, move cap; plus 20-seed determinism check. Uses `InstrumentedBot` + `EventLog` (in `test/helpers/instrumented_bot.dart`) to reconstruct full state from Views + broadcast events |
 
 ### `mahjong_cli` (27 tests)
@@ -189,7 +190,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 | `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
-### `mahjong_app` (25 tests)
+### `mahjong_app` (27 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
@@ -197,6 +198,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/client_game_controller_test.dart` | e2e | 3 | ClientGameController — loopback full hand completes with valid winType + `mySeat` auto-detected as south; host disconnect mid-game → `start()` throws `StateError` + `stateStream` emits ended state with disconnect message; dispose mid-hand does not leak unhandled exception + host completes via bot substitution |
 | `test/host_game_controller_test.dart` | e2e | 2 | HostGameController — loopback host + 1 remote client full hand completes with valid winType + `mySeat`=East; client disconnect mid-hand → bot substitution + hand completes |
 | `test/widget/hand_widget_test.dart` | widget | 7 | HandWidget + GameView tap-to-discard — tap selects tile, tap again calls `onTileTap`; tapping a different tile switches selection; **duplicate tile kinds do not collide** (two `m1` copies in one hand); **single-line hand** — no suit labels, sorted order, drawn tile detached last; disabled widget does not respond to taps; drawn tile is highlighted + separated (`tile-drawn-<name>` key); `GameView` tap→discard via `submitAction` (uses a `_FakeGameController` with a no-op `continueToNextHand`). Tiles are located by widget predicate on `TileImage.tile` (no default keys — same kind may repeat as siblings). Run with `flutter test` (widget tests need the Flutter SDK) |
+| `test/settings_test.dart` | unit | 2 | `BotSpeed` delay ranges — instant `0`/null max, fast `0.1–1s`, medium `1–3s`, slow `3–5s`; `rangeLabel` + localized `botSpeedSubtitle` follow the selection. Run with `flutter test` |
 | `test/tile_image_test.dart` | unit + widget | 7 | `tileAssetName`/`tileAssetPath` — unique non-empty ASCII asset name for all 42 `Tile.allKinds`, spot-checks (m1/E/zhong/flowers), path format; `TileImage` renders artwork + semantics label, accepts an explicit context-unique key (and has **no default key**); `HandTile` drawn marker key + selected-tile secondary border. Run with `flutter test` |
 
 ## CI command

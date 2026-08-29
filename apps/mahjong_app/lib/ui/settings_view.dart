@@ -74,6 +74,7 @@ class _BotSpeedTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(Icons.speed),
       title: Text(settings.botSpeedLabel),
+      subtitle: Text(settings.botSpeedSubtitle),
       trailing: SegmentedButton<BotSpeed>(
         segments: [
           ButtonSegment(

@@ -392,3 +392,18 @@ scrollable kong dialog, top-bar tile size, asset-script robustness) are in the
 - **`hand_widget_test.dart` GameView `findsOneWidget` brittleness (low,
   test)**: Reason not fixed: the fixture view has a single `m1` render by
   construction; the predicate finder updates naturally if the view changes.
+
+### 2026-08-27 — pre-commit (randomized bot think delays)
+
+Second `ocr review` run (5 findings). Fixed: `_actionDelay` now treats a null
+`delay` as "no delay" even when `maxDelay` is set; `maxDelay >= delay`
+asserted in `HeuristicBot` and documented on `BotSeat`; bot-speed pacing is
+now threaded into `HostGameController` (`botDelay`/`botMaxDelay`, passed from
+`mode_selection_view.dart` via `AppSettings`) so host-mode bot fill obeys the
+setting too. The other finding:
+
+- **`.ocr_home.*//.opencodereview/config.json` — hardcoded API key (critical,
+  security)**: same transient tool-config artifact as prior runs — the
+  reviewer's own config copied into a scratch HOME so ocr can write its
+  session (read-only `~/.opencodereview/`). Never tracked, never staged,
+  deleted after the run. Reason not fixed: not a repository file.

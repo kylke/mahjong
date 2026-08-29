@@ -11,8 +11,15 @@ sealed class SeatConfig {
 
 class BotSeat extends SeatConfig {
   final int seed;
+
+  /// Minimum think delay per bot action.
   final Duration? delay;
-  const BotSeat(this.seed, {this.delay});
+
+  /// Upper bound for the per-action delay — the actual wait is uniform
+  /// random in `[delay, maxDelay]`. Null means a fixed [delay]. Must be
+  /// null or `>= delay` (asserted by [HeuristicBot] when building the bot).
+  final Duration? maxDelay;
+  const BotSeat(this.seed, {this.delay, this.maxDelay});
 }
 
 class LocalHumanSeat extends SeatConfig {

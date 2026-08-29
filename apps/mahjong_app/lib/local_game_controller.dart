@@ -95,8 +95,10 @@ class LocalGameController extends GameController {
       };
       final botSeats = Seat.values.where((s) => s != mySeat).toList();
       final botDelay = _settings.botSpeed.delay;
+      final botMaxDelay = _settings.botSpeed.maxDelay;
       for (var i = 0; i < botSeats.length; i++) {
-        seats[botSeats[i]] = BotSeat(_seed + i + 1, delay: botDelay);
+        seats[botSeats[i]] =
+            BotSeat(_seed + i + 1, delay: botDelay, maxDelay: botMaxDelay);
       }
 
       final game = LocalGame(seats: seats);
@@ -127,12 +129,13 @@ class LocalGameController extends GameController {
       }
     }
 
-    return lastResult ?? HandResult(
-      winner: null,
-      winType: WinType.draw,
-      nextDealer: _dealerSeat,
-      nextLianZhuangTai: _lianZhuangTai,
-    );
+    return lastResult ??
+        HandResult(
+          winner: null,
+          winType: WinType.draw,
+          nextDealer: _dealerSeat,
+          nextLianZhuangTai: _lianZhuangTai,
+        );
   }
 
   @override

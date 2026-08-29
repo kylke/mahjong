@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/hu.dart';
@@ -10,24 +12,59 @@ import 'package:mahjong_session/view.dart';
 
 /// A rule-based bot that picks actions via simple heuristics.
 ///
-/// Deterministic given a [seed] — the only source of entropy is the internal
-/// [Rng], used for tie-breaks when multiple tiles have the same isolation
-/// score. Same seed + same view → same action.
+/// Deterministic given a [seed] — the only source of entropy for decisions
+/// is the internal [Rng], used for tie-breaks when multiple tiles have the
+/// same isolation score. Same seed + same view → same action.
+///
+/// Pacing: [delay] is the minimum think time per action; when [maxDelay] is
+/// also set, each action waits a uniform random duration in
+/// `[delay, maxDelay]`. That jitter is drawn from its own [Random]
+/// ([delayRng], unseeded by default) — deliberately NOT the seeded game
+/// [Rng] — so pacing never perturbs decisions, replays, or recorded games.
 class HeuristicBot implements Player {
   @override
   final Seat seat;
   final Rng _rng;
   final Duration? delay;
+  final Duration? maxDelay;
 
   final List<GameEvent> receivedEvents = [];
 
-  HeuristicBot(this.seat, {required int seed, this.delay})
-      : _rng = Rng(seed);
+  final Random _sleepRng;
+
+  HeuristicBot(
+    this.seat, {
+    required int seed,
+    this.delay,
+    this.maxDelay,
+    Random? delayRng,
+  })  : assert(
+          maxDelay == null || delay == null || maxDelay >= delay,
+          'maxDelay must be >= delay',
+        ),
+        _rng = Rng(seed),
+        _sleepRng = delayRng ?? Random();
+
+  /// Per-action think delay: uniform in `[delay, maxDelay]` when both are
+  /// set, the fixed [delay] otherwise, zero when no delay is configured.
+  Duration get _actionDelay {
+    final min = delay;
+    if (min == null) return Duration.zero;
+    return randomBetween(min, maxDelay ?? min, _sleepRng);
+  }
+
+  /// Uniform random duration in `[min, max]` (inclusive, millisecond grid).
+  static Duration randomBetween(Duration min, Duration max, Random rng) {
+    if (max <= min) return min;
+    final span = max.inMilliseconds - min.inMilliseconds;
+    return min + Duration(milliseconds: rng.nextInt(span + 1));
+  }
 
   @override
   Future<Action> requestAction(View view) async {
-    if (delay != null && delay != Duration.zero) {
-      await Future<void>.delayed(delay!);
+    final d = _actionDelay;
+    if (d > Duration.zero) {
+      await Future<void>.delayed(d);
     }
     // ---- Claim window: decide whether to claim a discard ----
     if (view.isClaimWindow) {
@@ -217,9 +254,12 @@ class HeuristicBot implements Player {
 
   int _suitBase(Suit s) {
     switch (s) {
-      case Suit.manzu: return 0;
-      case Suit.pinzu: return 9;
-      case Suit.souzu: return 18;
+      case Suit.manzu:
+        return 0;
+      case Suit.pinzu:
+        return 9;
+      case Suit.souzu:
+        return 18;
     }
   }
 }
