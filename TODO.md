@@ -33,7 +33,7 @@
 
 ## Priority 3 — Polish
 
-- [ ] **Bot AI chow threshold** — bots always take any available chow without comparing against a Pass baseline. Add a simple isolation-score threshold so bots only chow when it improves their hand. Touches: `HeuristicBot` chow decision logic.
+- [x] **Bot AI chow threshold** — **Done 2026-08-27:** `HeuristicBot` now claims a chow only when both hand tiles the meld consumes are loose — isolation score ≤ 1 (at most one same-suit neighbor each, never keepers/pairs); among qualifying melds it picks the least-isolating one, otherwise passes. New `mahjong_bots/test/unit/bot_chow_test.dart` (3 tests: claims a junk-hand chow, passes on a hand it would fragment, deterministic per view). Note: the originally-envisaged pass-baseline per-tile comparison degenerated in practice (the locked-meld bonus dominates, so it claims fragmenting chows too — debug values in git history); the isolation threshold is the principled reduction and matches the item's own wording.
 
 - [x] **Tile image assets (D6)** — **Done 2026-08-27:** tiles render as images from the samoheen/mahjong-tiles Hong Kong set (CC0) — rasterized to 1x/2x/3x PNGs in `apps/mahjong_app/assets/tiles/` by `tool/make_tile_assets.sh`; `lib/ui/tile_image.dart` (`TileImage`/`HandTile` + `Tile`→asset mapping, no default keys — duplicate kinds repeat as siblings); rewired `hand_widget.dart`, `opponent_zone_widget.dart`, `game_view.dart` (center + top bar), `claim_dialog.dart`, `kong_dialog.dart`. Widget tests locate tiles by widget predicate; new `test/tile_image_test.dart`. Specs in `view.md` §11/§13, notes in `blocks.md` § "Tile graphics".
 

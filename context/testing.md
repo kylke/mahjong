@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (202 tests across the 6 `packages/` + 31 in `apps/mahjong_app` = **233 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (205 tests across the 6 `packages/` + 31 in `apps/mahjong_app` = **236 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -158,11 +158,12 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/replace_player_test.dart` | e2e | 5 | Disconnect handling — `replacePlayer` swaps player on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent notify events, claim window error triggers replacement |
 | `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
-### `mahjong_bots` (10 tests)
+### `mahjong_bots` (13 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/four_bots_test.dart` | e2e | 5 | 4-bot hand terminates, determinism (same seeds → identical result), payments sum to 0 + tai ≤ 10 across 5 seeds, different seeds complete without error, stress (5 games) |
 | `test/unit/bot_delay_test.dart` | unit | 3 | Think-delay randomness — `randomBetween` draws within `[min, max]` (1000 seeded draws, many distinct values); fixed minimum when `max <= min`; random pacing never perturbs the chosen action (same seed + same view → identical `Action` with and without `maxDelay`; delay `Random` is separate from the seeded game `Rng`) |
+| `test/unit/bot_chow_test.dart` | unit | 3 | Chow threshold — claims a chow whose two hand tiles are loose (≤1 same-suit neighbor each) on a junk hand; passes when the claim would fragment connected runs; deterministic per view (no seed dependence in the claim decision) |
 | `test/fuzz/fuzz_legal_moves_test.dart` | fuzz | 2 | 100 hands with varied seeds/dealer/連莊: tile conservation (144), per-tile non-duplication, wall accounting, concealed-count ≥ 0, payments sum to 0, tai ≤ 10, move cap; plus 20-seed determinism check. Uses `InstrumentedBot` + `EventLog` (in `test/helpers/instrumented_bot.dart`) to reconstruct full state from Views + broadcast events |
 
 ### `mahjong_cli` (27 tests)

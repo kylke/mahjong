@@ -134,20 +134,44 @@ class HeuristicBot implements Player {
       }
     }
 
-    // 4. ClaimChow — if it reduces isolation (from previous player only).
+    // 4. ClaimChow — only when both hand tiles the meld consumes are loose
+    //    (isolation score <= 1: at most one same-suit neighbor each, never
+    //    keepers or pairs). Otherwise the claim would break a connected
+    //    structure and we pass.
     if (claims.canChow) {
+      final counts = <Tile, int>{};
+      for (final t in view.concealed) {
+        counts[t] = (counts[t] ?? 0) + 1;
+      }
       ClaimChow? bestChow;
-      var bestScore = double.negativeInfinity;
+      var bestCost = double.infinity;
       for (final meld in claims.chowMelds) {
-        final heldCopy = [...view.concealed];
-        for (final t in meld) {
-          if (t != tile) {
-            heldCopy.remove(t);
+        // Score contributors against the post-claim hand: the two hand
+        // tiles this meld consumes no longer count as each other's (or
+        // anyone else's) neighbors once removed — chow tiles are always
+        // adjacent, so raw counts would overstate their connectivity.
+        final consumed = meld.where((t) => t != tile).toList();
+        final adjustedCounts = Map<Tile, int>.from(counts);
+        for (final t in consumed) {
+          final c = adjustedCounts[t] ?? 0;
+          if (c <= 1) {
+            adjustedCounts.remove(t);
+          } else {
+            adjustedCounts[t] = c - 1;
           }
         }
-        final score = _chowScore(heldCopy);
-        if (score > bestScore) {
-          bestScore = score;
+        var allLoose = true;
+        var cost = 0.0;
+        for (final t in consumed) {
+          final v = _isolationScore(t, adjustedCounts);
+          if (v > _chowContributorMaxScore) {
+            allLoose = false;
+            break;
+          }
+          cost += v;
+        }
+        if (allLoose && cost < bestCost) {
+          bestCost = cost;
           bestChow = ClaimChow(tile, meld);
         }
       }
@@ -158,6 +182,13 @@ class HeuristicBot implements Player {
 
     return const Pass();
   }
+
+  // ---- Chow gate ---------------------------------------------------------
+
+  /// A chow's hand tiles may carry at most this isolation score to be worth
+  /// claiming — i.e. at most one same-suit neighbor each. Keepers and pairs
+  /// score +infinity via [_isolationScore] and never qualify.
+  static const double _chowContributorMaxScore = 1.0;
 
   // ---- Discard selection -------------------------------------------------
 
@@ -234,22 +265,6 @@ class HeuristicBot implements Player {
 
     // Honor tiles (not own wind, not dragon): isolated.
     return -1.0;
-  }
-
-  /// Score for comparing chow options: sum of neighbor counts for suit tiles
-  /// only, ignoring keepers and pairs (which produce infinity in
-  /// [_isolationScore]). Higher = more connected hand = better chow choice.
-  double _chowScore(List<Tile> concealed) {
-    final counts = <Tile, int>{};
-    for (final t in concealed) {
-      counts[t] = (counts[t] ?? 0) + 1;
-    }
-    var sum = 0.0;
-    for (final t in concealed) {
-      final score = _isolationScore(t, counts);
-      if (score.isFinite) sum += score;
-    }
-    return sum;
   }
 
   int _suitBase(Suit s) {
