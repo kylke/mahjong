@@ -60,7 +60,7 @@ The networking protocol serializes exactly these types (plus `GameEvent` types).
   }
   ```
   Wraps `dart:math.Random(seed)`.
-- `Wall` takes an `Rng`. Bots take an `Rng`. No `Random()` without a seed anywhere in non-app code.
+- `Wall` takes an `Rng`. Bots take an `Rng` for gameplay decisions. No `Random()` without a seed anywhere in non-app code — **the one exception** is `HeuristicBot`'s think-delay jitter, which draws from its own dedicated `Random` (`delayRng`, unseeded by default, injectable for tests). It is deliberately kept outside the seeded game `Rng` so pacing never perturbs decisions, results, or replays (added 2026-08-27).
 - **Tests never use `DateTime.now()` or unseeded `Random()`**. The only entropy source is the injected `Rng`.
 - Golden files record the seed. Replaying with the same seed must produce the same result bit-for-bit.
 

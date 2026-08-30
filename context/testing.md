@@ -205,12 +205,12 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 
 ## CI command
 
-`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across the 7 `packages/`, then static analysis + tests for `apps/mahjong_app/` (the app package needs the Flutter SDK for widget tests). The app loop is guarded by `command -v flutter` — if Flutter isn't installed, it prints "flutter not found; skipping app checks" instead of failing.
+`tool/check.sh` at repo root runs `dart analyze --fatal-warnings` + `dart test` across the 6 `packages/`, then static analysis + tests for `apps/mahjong_app/` (the app package needs the Flutter SDK for widget tests). The app loop is guarded by `command -v flutter` — if Flutter isn't installed, it prints "flutter not found; skipping app checks" instead of failing.
 
 On a **read-only Flutter SDK** (or read-only `$HOME`), the script switches to a resilient path automatically: it prefers the dart-sdk binary bundled in the Flutter SDK over the `bin/dart` wrapper (which fails writing the engine stamp), exports `FLUTTER_ALREADY_LOCKED=true` (skips the flutter_tools cache lockfile), redirects `HOME`/`TMPDIR` to a self-cleaning scratch dir pinning `PUB_CACHE` to the real pub cache, prepends the real dart-sdk `bin` to `PATH` (CLI subprocess e2e tests spawn `dart` from `PATH`), and invokes `flutter_tools.snapshot` directly for app analyze/test with `--no-version-check` (Flutter's periodic version check writes `flutter_version_check.stamp` into the SDK — fatal on a read-only install). On standard installs it degrades to plain `dart`/`flutter` behavior (see `TODO.md` "Priority 5"):
 
 ```bash
-./tool/check.sh          # full check (all 7 packages + the app)
+./tool/check.sh          # full check (all 6 packages + the app)
 ```
 
 ### Running tests during development

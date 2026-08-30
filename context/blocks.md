@@ -81,8 +81,11 @@ heuristics. Deterministic given a seed.
    `ClaimKong`.
 5. If can `ClaimPung` and tile is dragon, own seat wind, or completes a
    triplet of a tile already held twice → `ClaimPung`.
-6. If can `ClaimChow` from previous player and it extends/reduces isolation
-   → `ClaimChow`.
+6. If can `ClaimChow` from previous player → claim only when both hand tiles
+   the meld consumes are loose — isolation score ≤ 1 scored against the
+   post-claim hand (at most one same-suit neighbor each, never keepers or
+   pairs); among qualifying melds take the least isolating, otherwise pass
+   (added 2026-08-27, was: claim any chow).
 7. Otherwise: discard the most "isolated" tile.
    - Isolation score: count of tiles within ±2 of same suit (neighbors).
      Lower = more isolated.

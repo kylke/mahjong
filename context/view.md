@@ -53,7 +53,7 @@ remain in the event log and CLI only.
 │  Melds (p5 p5 p5) (s4 s5 s6)      花: [f春] [s蘭]               │
 │  [m1][m2][m3][m5][p1][p4][p8][p9][s1][s8][s9][S][W] ▸[s8*]      │
 │        (single hand line; drawn tile detached at right end)     │
-│                                        [Hu] [Kong] [Discard]   │
+│                                        [Hu] [Kong]             │
 ├─────────────────────────────────────────────────────────────────┤
 │  ▼ Event log (tap to expand)                                    │
 └─────────────────────────────────────────────────────────────────┘
@@ -145,7 +145,7 @@ concealed tiles are available in `View.concealed`).
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | `View.seat` | `南 (South) — you` |
-| Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one bordered group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line scrolls horizontally if wide |
+| Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line scrolls horizontally if wide |
 | Concealed hand | Single line below the meld/flower lines | `View.concealed` | One sorted line (萬 → 筒 → 條 → winds → dragons), **no suit labels** |
 | Drawn tile marker | Far-right end of the hand line | `View.lastDrawnTile` | Detached from the sort with a gap + `primaryContainer` tint (image-era replacement for the `*` suffix) |
 | Selected tile | Inline with hand | UI state | Distinct highlight (see §8) |
@@ -208,7 +208,7 @@ shows:
 |---|---|---|---|
 | Last discarded tile | `View.lastDiscard != null` | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event in `GameState.events` during waiting phase) | Tile image (60px wide) in a primary-color bordered box, highlighted |
 | Discarder label | Below the tile | `View.discarder` | `discarded by 西 (West)` |
-| Claim indicator | `View.isClaimWindow == true` | `View.claims` | "You can: Hu / Pung / Kong / Chow / Skip" — triggers claim dialog |
+| Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) — the center itself shows no extra indicator text |
 
 When no discard is in progress (`lastDiscard == null`), the center area is
 empty or shows a subtle table center decoration (e.g. a thin divider line).
@@ -250,8 +250,8 @@ A fixed-height bar at the top of the screen:
 concealed tile. Tap → opens kong dialog (see below).
 
 **Kong dialog** — `AlertDialog` listing:
-- Declare kong (暗槓) tiles: `0) declare kong m5 (concealed)`
-- Add kong (加槓) tiles: `1) add kong p5 (to existing pung)`
+- Declare kong (暗槓) tiles: leading tile image + `Declare kong (concealed)`
+- Add kong (加槓) tiles: leading tile image + `Add kong (to existing pung)`
 - Cancel button (falls back to discard first tile, matching CLI behavior)
 
 ### Claim window (`GamePhase.claimWindow`)
@@ -264,15 +264,15 @@ When an opponent discards a tile you can claim, a **claim dialog** auto-appears
 | Hu (胡) | `claims.canHu` | `submitAction(Hu())` |
 | Pung (碰) | `claims.canPung` | `submitAction(ClaimPung(lastDiscard))` |
 | Kong (槓) | `claims.canKong` | `submitAction(ClaimKong(lastDiscard))` |
-| Chow c0 (吃) | `claims.canChow` | `submitAction(ClaimChow(lastDiscard, chowMelds[0]))` |
-| Chow c1 (吃) | `claims.canChow` + ≥2 melds | `submitAction(ClaimChow(lastDiscard, chowMelds[1]))` |
+| Chow (吃) | `claims.canChow` | `submitAction(ClaimChow(lastDiscard, chowMelds[n]))` — one row per candidate meld |
 | Skip | Always | `submitAction(Pass())` |
 
 Claim rows carry no letter prefixes (2026-08-27 — the CLI's P/K/c0/c1
-keyboard identifiers do not apply to tap rows). Each chow button shows the
-label `Chow (吃)` followed by the 3 meld tiles as images. The dialog title
-reads `"<discarder> discarded"` with the tile image after the text. Kong
-dialog rows show the kongable tile as a leading image.
+keyboard identifiers do not apply to tap rows); Hu keeps its trophy leading
+icon. Each chow button shows the label `Chow (吃)` followed by the 3 meld
+tiles as images. The dialog title reads `"<discarder> discarded"` with the
+tile image after the text. Kong dialog rows show the kongable tile as a
+leading image.
 
 ### Waiting (`GamePhase.waiting`)
 

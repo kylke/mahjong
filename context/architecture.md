@@ -87,6 +87,9 @@ mahjong/
         bots.dart                     barrel export
       test/
         e2e/four_bots_test.dart
+        unit/bot_delay_test.dart      think-delay pacing (own Random, not the game Rng)
+        unit/bot_chow_test.dart       chow threshold gate (loose-tile contributors)
+        fuzz/fuzz_legal_moves_test.dart   tile conservation + determinism invariants
       pubspec.yaml
     mahjong_net/                      Block 4 + Block 7
       lib/
@@ -100,7 +103,6 @@ mahjong/
         mahjong_net.dart              barrel export
       test/
         e2e/loopback_game_test.dart
-        e2e/disconnect_test.dart      Disconnect handling — onDisconnect + removeSeat
         e2e/disconnect_test.dart      Disconnect handling — onDisconnect + removeSeat
       pubspec.yaml
     mahjong_host/                     Block 5
@@ -143,7 +145,7 @@ mahjong/
           mode_selection_view.dart    Play vs Bots / Host / Join menu
           settings_view.dart          Settings screen (language/theme/bots/timeout)
           game_view.dart              Main game screen
-          hand_widget.dart            Own hand tiles + action buttons
+          hand_widget.dart            Own hand line + melds/flowers (tiles + actions live in game_view)
           tile_image.dart             TileImage/HandTile + tile→asset mapping
           opponent_zone_widget.dart   Opponent seat zones (melds + discards)
           action_timer_widget.dart    Countdown timer for networked turns
@@ -157,10 +159,13 @@ mahjong/
         local_game_controller_test.dart
         host_game_controller_test.dart
         client_game_controller_test.dart
+        settings_test.dart               BotSpeed delay ranges + localized subtitle (flutter test)
+        tile_image_test.dart             TileImage mapping/keys/semantics (flutter test)
         widget/hand_widget_test.dart      HandWidget + GameView tap-to-discard (flutter test)
+        widget/claim_dialog_test.dart     ClaimDialog title order, no letter prefixes (flutter test)
       pubspec.yaml
   tool/
-    check.sh                          runs dart analyze + dart test (7 packages) then app analyze + test (flutter_tools.snapshot directly, or flutter if installed; read-only-SDK resilient — see testing.md § "CI command")
+    check.sh                          runs dart analyze + dart test (6 packages) then app analyze + test (flutter_tools.snapshot directly, or flutter if installed; read-only-SDK resilient — see testing.md § "CI command")
     make_tile_assets.sh               regenerates the app tile assets: 42 SVGs from samoheen/mahjong-tiles → 1x/2.0x/3.0x PNGs in apps/mahjong_app/assets/tiles/ (see blocks.md § "Tile graphics")
 ```
 
@@ -220,7 +225,7 @@ This seam is why the session can be tested with 4 scripted players, then 4 bots,
 - Special hands beyond standard 5-melds+pair (slots reserved in `HuDetector` and `Scorer`).
 - Internet play, accounts, persistence, ranking.
 - Late-join / reconnection (all seats present before hand starts).
-- Graphics, animations, tile assets.
+- Graphics, animations, tile assets — tile images shipped 2026-08-27 (see `blocks.md` § "Tile graphics"); animations remain out of scope.
 - A dedicated LAN server process (host is always one of the phones).
 
 ## Build environment notes

@@ -8,13 +8,13 @@ A Flutter game for Android + iOS + web, playable against bots and/or with other 
 |---|---|---|---|
 | 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer, all 15 hand patterns | Done — 122 tests (incl. 14 golden fixtures) |
 | 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 17 tests |
-| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 7 tests (5 e2e + 2 fuzz) |
+| 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 13 tests (5 e2e + 3 unit bot-delay + 3 unit bot-chow + 2 fuzz) |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
 | 4 | `mahjong_net` | Networking transport (TCP + WebSocket dual-listen) | Done — 10 tests |
-| 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 13 tests (9 assembly + 4 `LocalGame`) |
+| 5 | `mahjong_host` | Host assembly (bots + local human + net humans) | Done — 16 tests (9 assembly + 3 disconnect-substitution + 4 `LocalGame`) |
 | 7 | `mahjong_net` | LAN transport fixes (0.0.0.0 bind; mDNS removed) | Done — (covered by the 10 net tests) |
-| 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 12 tests (client + io) |
-| 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 15 tests (host + subprocess smoke) |
+| 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 11 tests (client + io) |
+| 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 14 tests (host + subprocess smoke) |
 | — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — (in the 10 net tests) |
 | — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — (in the 17 session tests) |
 | — | `mahjong_host` | Disconnect handling (bot substitution) | Done — (in the 16 host tests) |
@@ -75,7 +75,7 @@ All design docs are in [`context/`](./context/):
 
 ```
 ┌───────────────────────────────────┐
-│  Flutter UI (later)               │
+│  Flutter UI (apps/mahjong_app)    │
 ├───────────────────────────────────┤
 │  Block 5: HostedGame assembly     │
 ├───────────────────────────────────┤
