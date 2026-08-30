@@ -47,11 +47,9 @@
 
 ## Priority 5 — Environment notes (observed 2026-08-27, this machine)
 
-- [ ] **`tool/check.sh` broken on a read-only Flutter SDK** — two independent issues, both worked around, neither a code bug:
-  1. The `flutter`/`dart` wrapper scripts (`bin/dart`, `bin/flutter`) run `update_engine_version.sh` on every invocation, which writes `bin/cache/engine.stamp` + `engine.realm`. With the SDK on a read-only filesystem these writes fail (`set -e` in `shared.sh` kills the wrapper → exit 1 before any Dart code runs), printing the familiar "Read-only file system" noise on every command.
-  2. `flutter test` (via `flutter_tools`) opens `bin/cache/lockfile` for writing — fails on read-only SDK unless `FLUTTER_ALREADY_LOCKED=true` is set.
-  
-  Working invocation recipe on this machine (verified: all packages analyze clean + 215 tests green):
+- [x] **`tool/check.sh` broken on a read-only Flutter SDK** — **Resolved 2026-08-27:** all three known read-only-SDK failure modes are now handled automatically inside `check.sh` (see the resilience entry below): (1) the wrapper `update_engine_version.sh` writes, (2) the flutter_tools cache lockfile (`FLUTTER_ALREADY_LOCKED=true`), and (3) the **periodic version check** writing `bin/cache/flutter_version_check.stamp` — which hard-crashes `flutter analyze/test` when it fires and was only discovered later on 2026-08-27 (`--no-version-check` added to the snapshot invocations in commit `094fb1c`). Kept below as reference for *manual* `flutter_tools.snapshot` invocations on this machine:
+
+  Manual invocation recipe (add `--no-version-check` to any snapshot call):
   ```bash
   export W=/home/pierre/Documents/prog/mahjong
   export DART=/home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/dart-sdk/bin/dart
@@ -61,12 +59,12 @@
   (cd packages/mahjong_engine && env $TOOL $DART analyze && env $TOOL $DART test)
   # app (flutter_tools.snapshot called directly with real dart):
   (cd apps/mahjong_app && env $TOOL $DART --packages=/home/pierre/Documents/SDKs/Flutter/flutter/packages/flutter_tools/.dart_tool/package_config.json \
-      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics analyze)
+      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics --no-version-check analyze)
   (cd apps/mahjong_app && env $TOOL $DART --packages=/home/pierre/Documents/SDKs/Flutter/flutter/packages/flutter_tools/.dart_tool/package_config.json \
-      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics test)
+      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics --no-version-check test)
   ```
   Also note: CLI subprocess e2e tests (`cli_piped_test`, `cli_smoke_test`, `cli_host_*`) spawn `'dart'` from `PATH`; with the wrapper first on PATH they fail (exit 1 from the stamp write). The real dart-sdk `bin` must precede the flutter wrapper on `PATH` for those tests.
-- [x] **Fix `tool/check.sh` resilience (optional)** — **Done 2026-08-27:** `check.sh` now (1) prefers the dart-sdk binary bundled in the Flutter SDK over the `bin/dart` wrapper, (2) exports `FLUTTER_ALREADY_LOCKED=true`, (3) redirects `HOME`/`TMPDIR` to a self-cleaning scratch dir inside the workspace when `$HOME` is read-only, pinning `PUB_CACHE` to the real user cache (avoids the stale-`package_config.json` pitfall below), (4) prepends the real dart-sdk `bin` to `PATH` so CLI subprocess e2e tests get a working `dart`, and (5) invokes `flutter_tools.snapshot` directly for app analyze/test (falls back to plain `flutter` on standard installs). Verified end-to-end: **exit 0, all 7 packages pass, 231 tests green, no leftover scratch dirs**.
+- [x] **Fix `tool/check.sh` resilience (optional)** — **Done 2026-08-27:** `check.sh` now (1) prefers the dart-sdk binary bundled in the Flutter SDK over the `bin/dart` wrapper, (2) exports `FLUTTER_ALREADY_LOCKED=true`, (3) redirects `HOME`/`TMPDIR` to a self-cleaning scratch dir inside the workspace when `$HOME` is read-only, pinning `PUB_CACHE` to the real user cache (avoids the stale-`package_config.json` pitfall below), (4) prepends the real dart-sdk `bin` to `PATH` so CLI subprocess e2e tests get a working `dart`, and (5) invokes `flutter_tools.snapshot` directly for app analyze/test (falls back to plain `flutter` on standard installs), and (6) passes `--no-version-check` on those calls so the periodic version-check stamp write (`flutter_version_check.stamp`, discovered later the same day) cannot crash the run. Verified end-to-end: **exit 0, all 7 packages pass, 231 tests green, no leftover scratch dirs**.
 - [x] **`flutter run -d chrome` fails on this machine (diagnosed 2026-08-27)** — not caused by the docs commit (`4a0eefd` touched no code). Two independent environment causes:
   1. **Chrome is not installed** — no `google-chrome`/`chromium` binary on PATH, so `-d chrome` fails with "No supported devices found". Only the `linux` desktop device exists. Install Chrome/Chromium, or use `flutter run -d linux`, or `flutter build web` + serve `build/web/`.
   2. **Read-only SDK + read-only HOME break the wrapper** — the `flutter`/`dart` wrappers die on the engine-stamp write, and `flutter_tools` needs a writable HOME for its config. Working recipe (verified: `flutter build web` produces a fresh `build/web/main.dart.js`):
