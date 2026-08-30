@@ -268,10 +268,11 @@ When an opponent discards a tile you can claim, a **claim dialog** auto-appears
 | Chow c1 (吃) | `claims.canChow` + ≥2 melds | `submitAction(ClaimChow(lastDiscard, chowMelds[1]))` |
 | Skip | Always | `submitAction(Pass())` |
 
-Chow options are indexed (`c0`, `c1`, etc.) matching CLI behavior. Each chow
-button shows the label `Chow (吃)` followed by the 3 meld tiles as images.
-The dialog title shows the discarded tile as an image. Kong dialog rows show
-the kongable tile as a leading image.
+Claim rows carry no letter prefixes (2026-08-27 — the CLI's P/K/c0/c1
+keyboard identifiers do not apply to tap rows). Each chow button shows the
+label `Chow (吃)` followed by the 3 meld tiles as images. The dialog title
+reads `"<discarder> discarded"` with the tile image after the text. Kong
+dialog rows show the kongable tile as a leading image.
 
 ### Waiting (`GamePhase.waiting`)
 

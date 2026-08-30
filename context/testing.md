@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (205 tests across the 6 `packages/` + 31 in `apps/mahjong_app` = **236 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (205 tests across the 6 `packages/` + 34 in `apps/mahjong_app` = **239 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -191,7 +191,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 | `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
-### `mahjong_app` (31 tests)
+### `mahjong_app` (34 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
@@ -200,6 +200,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/host_game_controller_test.dart` | e2e | 2 | HostGameController — loopback host + 1 remote client full hand completes with valid winType + `mySeat`=East; client disconnect mid-hand → bot substitution + hand completes |
 | `test/widget/hand_widget_test.dart` | widget | 9 | HandWidget + GameView tap-to-discard — tap selects tile, tap again calls `onTileTap`; tapping a different tile switches selection; **duplicate tile kinds do not collide** (two `m1` copies in one hand); **single-line hand** — no suit labels, sorted order, drawn tile detached last; disabled widget does not respond to taps; drawn tile is highlighted + separated (`tile-drawn-<name>` key); **waiting-phase discard visibility** — opponent discard piles + center update from events during the waiting phase (the 2026-08-27 pile-staleness fix), and claimed-away tiles leave the pile; `GameView` tap→discard via `submitAction` (uses a `_FakeGameController` with a no-op `continueToNextHand`). Tiles are located by widget predicate on `TileImage.tile` (no default keys — same kind may repeat as siblings). Run with `flutter test` (widget tests need the Flutter SDK) |
 | `test/settings_test.dart` | unit | 2 | `BotSpeed` delay ranges — instant `0`/null max, fast `0.1–1s`, medium `1–3s`, slow `3–5s`; `rangeLabel` + localized `botSpeedSubtitle` follow the selection. Run with `flutter test` |
+| `test/widget/claim_dialog_test.dart` | widget | 3 | ClaimDialog — title reads `"<discarder> discarded"` with the tile image after the text (order regression); claim rows carry no letter prefixes (no P/K/C0/C1) and chow options render their meld tiles; tap paths pop the right actions (pung + closure-captured chow loop). Run with `flutter test` |
 | `test/tile_image_test.dart` | unit + widget | 7 | `tileAssetName`/`tileAssetPath` — unique non-empty ASCII asset name for all 42 `Tile.allKinds`, spot-checks (m1/E/zhong/flowers), path format; `TileImage` renders artwork + semantics label, accepts an explicit context-unique key (and has **no default key**); `HandTile` drawn marker key + selected-tile secondary border. Run with `flutter test` |
 
 ## CI command

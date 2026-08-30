@@ -407,3 +407,15 @@ setting too. The other finding:
   reviewer's own config copied into a scratch HOME so ocr can write its
   session (read-only `~/.opencodereview/`). Never tracked, never staged,
   deleted after the run. Reason not fixed: not a repository file.
+
+### 2026-08-27 — pre-commit (claim dialog cleanup: no letter prefixes, title order)
+
+Second `ocr review` run (3 findings). Fixed: a chow tap-path test (guards the
+index-free `for (final meld in ...)` closure) and the stale "chow options are
+indexed" doc comment. Deferred:
+
+- **`claim_dialog.dart` title Row missing `mainAxisSize: MainAxisSize.min`
+  (low, maintainability)**: the flag is a no-op here — the `Expanded` child
+  forces the row to expand regardless, and pushing the tile image to the
+  right edge of the title is the intended layout. Reason not fixed: no
+  behavioral difference; other dialogs' `min` rows have no `Expanded` child.
