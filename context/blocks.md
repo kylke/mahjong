@@ -420,8 +420,10 @@ Tiles render as images, not text labels:
 - Rewired widgets: `hand_widget.dart` (single-line sorted hand, drawn tile
   detached at the right end, no suit labels; melds + flowers as single lines
   above; horizontal scroll fallback), `opponent_zone_widget.dart` (image
-  melds/discards), `game_view.dart` (center last-discard image, top-bar mini
-  tile, south header no longer duplicates meld/flower text),
+  melds — the discard rows were removed 2026-08-27, discards live on the
+  table river per `view.md` §6), `game_view.dart` (center last-discard image
+  — now the table river — top-bar mini tile, south header no longer
+  duplicates meld/flower text),
   `claim_dialog.dart` (discard image + chow meld images), `kong_dialog.dart`
   (leading tile images). Sizes per `view.md` §11.
 - Tests: `hand_widget_test.dart` locates tiles by widget predicate (not
@@ -432,7 +434,8 @@ Tiles render as images, not text labels:
 ### Out of scope for the skeleton
 - ~~Tile image assets (text labels only — see `TODO.md` D6)~~ — **Done**
   2026-08-27 (see "Tile graphics" above); `TODO.md` D6 closed.
-- Animations / transitions
+- Animations / transitions (one exception added 2026-08-27: the
+  Flutter-native table-river settle motion — see `view.md` §6)
 - Full 4-seat table layout (vertical list layout; 4-quadrant landscape
   layout added later — see [`view.md`](./view.md))
 - Multi-hand chaining for networked modes (Host/Client controllers still

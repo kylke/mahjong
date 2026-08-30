@@ -147,7 +147,7 @@ mahjong/
           game_view.dart              Main game screen
           hand_widget.dart            Own hand line + melds/flowers (tiles + actions live in game_view)
           tile_image.dart             TileImage/HandTile + tile→asset mapping
-          opponent_zone_widget.dart   Opponent seat zones (melds + discards)
+          opponent_zone_widget.dart   Opponent seat zones (label + melds; discards live on the table river in game_view)
           action_timer_widget.dart    Countdown timer for networked turns
           event_log_widget.dart       Scrollable event log
           result_widget.dart          Game over screen

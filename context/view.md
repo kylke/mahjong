@@ -27,8 +27,9 @@ remain in the event log and CLI only.
 - **Minimal text, maximum clarity**: tiles are images (artwork is
   self-identifying); remaining text labels are short — bilingual seat names
   (`西 (West)`), suit group labels (萬/筒/條/字), contextual action buttons.
-- **No animations** in v1 (except the active-player border highlight transition
-  and the timer countdown — both CSS/Flutter-native, no asset-based animation).
+- **No asset-based animations** in v1 (exceptions, all Flutter-native: the
+  active-player border highlight transition, the timer countdown, and the
+  ~250 ms table-river settle motion — added 2026-08-27, see §6).
 
 ## 2. Screen layout (landscape)
 
@@ -61,7 +62,7 @@ remain in the event log and CLI only.
 | Zone | Height | Width | Notes |
 |---|---|---|---|
 | Top bar | ~4% | 100% | Compact single line; fixed, always visible |
-| North zone | ~18% | 100% | Full width — melds on left, discards on right |
+| North zone | ~18% | 100% | Full width — melds on left (discards live on the center river) |
 | Middle row | ~38% | 100% | 3 columns: West ~18%, Center ~64%, East ~18% |
 | South zone (you) | ~30% | 100% | Full width — hand + melds + flowers + actions |
 | Event log toggle | ~2% | 100% | Collapsed bar; expands to ~12% when opened |
@@ -76,8 +77,8 @@ are narrow side columns flanking the center area:
     ┌───────────────────────────────┐
     │       北 (North) — across     │  full width
     ├────────┬──────────────┬───────┤
-    │西(West)│   CENTER     │東(East)│  side columns
-    │        │ last discard │       │
+    │西(West)│  table river │東(East)│  side columns
+    │        │  (discards)  │       │
     ├────────┴──────────────┴───────┤
     │     南 (South) — you          │  full width
     └───────────────────────────────┘
@@ -87,9 +88,10 @@ Turn order is **counter-clockwise**: 東 (East) → 南 (South) → 西 (West) �
 北 (North) → 東 (East). From your perspective at the bottom, West is to your
 left, North is across (top), East is to your right.
 
-The center area (between West and East) holds the last discarded tile and
-claim indicators. This gives North and South maximum horizontal space for
-their hands and discards, while West and East are compact side columns.
+The center area (between West and East) holds the **table river** — all
+discarded tiles — plus claim indicators. This gives North and South maximum
+horizontal space for their hands and melds, while West and East are compact
+side columns.
 
 ### Seat labels
 
@@ -205,7 +207,7 @@ sections.
 |---|---|---|---|
 | Newest discard | Always (while it is the latest) | `_riverTiles` event replay | Tile image (~60px wide) in a primary-color bordered box, centered and highlighted |
 | Discarder label | Under the newest tile | river entry `discarder` | `discarded by 西 (West)` |
-| Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid — no two tiles share a cell, and cells are assigned by discard order so positions never shift as the pile grows |
+| Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid — cells are assigned by discard order so positions never shift as the pile grows (rare overflow tiles wrap around and share cells; they never vanish) |
 | Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) |
 
 River rules:
@@ -233,7 +235,7 @@ A fixed-height bar at the top of the screen:
 | Turn label | `View.currentTurn` | `東 (East) turn` | Bilingual seat label + "turn" |
 | Wall count | `View.wallRemaining` | `Wall: 62` | Live tiles remaining in the wall |
 | Action timer | `View.actionTimeoutSeconds` | `⏱ 58s` | Only for remote clients; absent for local mode. Red + bold at ≤5s, "Time's up!" at 0 |
-| Last discard | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event during waiting phase) | `Last: 西` + mini tile image (14px) | Bilingual seat + tile image |
+| Last discard | Newest river entry (the `_riverTiles` replay — mirrors the center tile) | `Last: 西` + mini tile image (14px) | Bilingual seat + tile image; hidden while the river is empty (e.g. after a claim) |
 | Status message | `GameState.statusMessage` | Full-width text below the bar (if non-null) | E.g. "Waiting for 2 player(s)…", "Host IP: 192.168.1.5:54321" |
 
 ## 8. Action interactions
@@ -408,7 +410,6 @@ Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 |---|---|---|---|
 | Your hand | 46px | 64.4px | Largest — primary interaction, elevated shadow |
 | Opponent melds | 24px | 33.6px | Smaller — read-only, grouped per meld |
-| Discard piles | 24px | 33.6px | Smallest — compact rows |
 | Own melds (HandWidget) | 30px | 42px | Grouped per meld |
 | Flowers | 26px | 36.4px | Own + opponents |
 | Top bar "Last" | 14px | 19.6px | Inline mini tile |
@@ -419,7 +420,7 @@ Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 | Result screen | N/A | N/A | Text only — no tiles shown |
 
 Tile widgets carry no default key — identical tile kinds can legitimately
-repeat as siblings (hand copies, pungs, discard piles), which would trip
+repeat as siblings (hand copies, pungs, river tiles), which would trip
 Flutter's duplicate-key assertion. Callers needing lookup pass an explicit
 context-unique key (`ValueKey('center-<shortName>')` for the center discard,
 `ValueKey('topbar-<shortName>')` for the top bar,
@@ -481,8 +482,8 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 | Disabled tile (waiting) | Not tappable (no visual dim — images stay readable) |
 | Melds/flowers line labels (`Melds`, `花`) | Small bold primary (12px) |
 | Opponent meld tiles | 24px images in thin-bordered meld groups |
-| Discard pile tiles | 24px images |
-| Center last discard | 60px image in primary-color border box |
+| River settled tiles | 26px images, unmarked (no ownership marking) |
+| Center newest discard | 60px image in primary-color border box |
 | Flower tiles | Face artwork images (the set includes all 8 flowers/seasons) |
 
 ### Timer
