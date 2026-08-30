@@ -186,8 +186,7 @@ void main() {
   });
 
   group('GameView waiting-phase discard visibility', () {
-    testWidgets(
-        'opponent discard piles update from events during the waiting phase',
+    testWidgets('a fresh discard appears on the river during the waiting phase',
         (tester) async {
       final fakeController = _FakeGameController();
       final view = _makeView(); // my seat east, hand m1/m2/m3, no discards
@@ -208,9 +207,8 @@ void main() {
       ));
       await tester.pump();
 
-      // Right zone = the seat before us in turn order. With no pending
-      // view anymore (waiting), a south-seat discard must still appear in
-      // the corresponding pile — derived from events, not a stale view.
+      // With no pending view anymore (waiting), the freshly discarded tile
+      // must appear on the river — derived from events, not a stale view.
       final waitingState = GameState.waiting(events: [
         const HandStarted(Seat.east, 0),
         const TurnStarted(Seat.south),
@@ -218,16 +216,18 @@ void main() {
         const Discarded(Seat.south, Tile.sou3),
       ]);
       fakeController.pushState(waitingState);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      // South zone renders to our left (_mySeat.next); the tile also shows
-      // in the center and the top bar — 3 renders total.
-      expect(tileImage(Tile.sou3), findsNWidgets(3),
-          reason: 'pile + center + top bar must all show the fresh discard');
+      // One discard: it IS the big center tile (river index 0) — the top
+      // bar mirrors it. No small river tiles yet.
+      expect(tileImage(Tile.sou3), findsNWidgets(2),
+          reason: 'center + top bar must show the fresh discard');
       expect(find.byKey(const ValueKey('center-s3')), findsOneWidget);
+      expect(find.byKey(const ValueKey('river-0')), findsOneWidget);
     });
 
-    testWidgets('claimed-away discards leave the pile during the waiting phase',
+    testWidgets(
+        'claimed-away discards leave the river during the waiting phase',
         (tester) async {
       final fakeController = _FakeGameController();
       final view = _makeView();
@@ -248,8 +248,8 @@ void main() {
       ));
       await tester.pump();
 
-      // South discards, west claims it — the pile must NOT keep the
-      // claimed tile after the waiting-state replay.
+      // South discards, west claims it — the claimed tile must leave the
+      // river (the river-0 cell must stay empty after the replay).
       final waitingState = GameState.waiting(events: [
         const HandStarted(Seat.east, 0),
         const TurnStarted(Seat.south),
@@ -258,11 +258,85 @@ void main() {
         const ClaimMade(Seat.west, engine.ClaimPung(Tile.sou3)),
       ]);
       fakeController.pushState(waitingState);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      // The claimed sou3 survives only as the center's last-discard image
-      // plus the top-bar mini tile (opponent melds still render from views).
-      expect(tileImage(Tile.sou3), findsNWidgets(2));
+      // The claimed tile leaves the table entirely: no river cell, no big
+      // center tile, no top-bar mention — nothing to claim anymore.
+      expect(find.byKey(const ValueKey('river-0')), findsNothing);
+      expect(tileImage(Tile.sou3), findsNothing);
+    });
+
+    testWidgets('river positions are stable when later discards arrive',
+        (tester) async {
+      final fakeController = _FakeGameController();
+      final view = _makeView();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameView(
+            controller: fakeController,
+            settings: AppSettings(),
+          ),
+        ),
+      );
+
+      fakeController.pushState(GameState(
+        pendingView: view,
+        events: [],
+        phase: GamePhase.myTurn,
+      ));
+
+      // First discard: south's sou3 (big in the center, river index 0).
+      fakeController.pushState(GameState.waiting(events: [
+        const HandStarted(Seat.east, 0),
+        const TurnStarted(Seat.south),
+        const Drawn(Seat.south),
+        const Discarded(Seat.south, Tile.sou3),
+      ]));
+      await tester.pumpAndSettle();
+
+      // West discards too: sou3 settles into its river cell (small), and
+      // west's pin8 becomes the big center tile.
+      fakeController.pushState(GameState.waiting(events: [
+        const HandStarted(Seat.east, 0),
+        const TurnStarted(Seat.south),
+        const Drawn(Seat.south),
+        const Discarded(Seat.south, Tile.sou3),
+        const TurnStarted(Seat.west),
+        const Drawn(Seat.west),
+        const Discarded(Seat.west, Tile.pin8),
+      ]));
+      await tester.pumpAndSettle();
+
+      // The settled tile's position must not move when new discards arrive
+      // (cells are assigned by discard order).
+      expect(find.byKey(const ValueKey('river-0')), findsOneWidget);
+      final settledPos =
+          tester.getTopLeft(find.byKey(const ValueKey('river-0')));
+
+      fakeController.pushState(GameState.waiting(events: [
+        const HandStarted(Seat.east, 0),
+        const TurnStarted(Seat.south),
+        const Drawn(Seat.south),
+        const Discarded(Seat.south, Tile.sou3),
+        const TurnStarted(Seat.west),
+        const Drawn(Seat.west),
+        const Discarded(Seat.west, Tile.pin8),
+        const TurnStarted(Seat.north),
+        const Drawn(Seat.north),
+        const Discarded(Seat.north, Tile.sou9),
+      ]));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('river-0')), findsOneWidget);
+      expect(
+          tester.getTopLeft(find.byKey(const ValueKey('river-0'))), settledPos,
+          reason: 'earlier river tiles must keep their cell when the pile '
+              'grows');
+      expect(find.byKey(const ValueKey('river-1')), findsOneWidget,
+          reason: 'the second discard has settled out of the center');
+      expect(find.byKey(const ValueKey('center-s9')), findsOneWidget,
+          reason: 'the newest discard is now the big center tile');
     });
   });
 

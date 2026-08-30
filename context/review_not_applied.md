@@ -419,3 +419,24 @@ indexed" doc comment. Deferred:
   forces the row to expand regardless, and pushing the tile image to the
   right edge of the title is the intended layout. Reason not fixed: no
   behavioral difference; other dialogs' `min` rows have no `Expanded` child.
+
+### 2026-08-27 — pre-commit (table river)
+
+Second `ocr review` run (4 findings). Fixed: the high-severity **lost overflow
+tiles** (settled tiles beyond the grid capacity were skipped by the render
+loop and vanished on small screens — now they wrap around and share cells).
+Deferred:
+
+- **River tile `FittedBox` over-render (low, performance)**: suggested
+  rendering settled tiles at `_riverTileWidth` instead of center width inside
+  a `FittedBox`. Reason not fixed: the center-width child inside the
+  animated box is the size-morph mechanism for the user-chosen ~250 ms settle
+  animation (big center -> small cell); rendering at the small width would
+  drop the shrink and visibly upscale during the glide.
+- **`_riverTiles` O(events) replay per rebuild (low, performance)**: Reason
+  not fixed: a hand produces at most ~100 events and rebuilding is per state
+  push — ~10⁴ trivial element visits per hand (µs-scale); the suggested
+  incremental cache adds invalidation complexity (per-hand reset, claim
+  removals) for negligible gain. Revisit if profiling ever shows it.
+- The stale "extra tiles share cells" comment was fixed together with the
+  high finding (wrap-around now actually implemented).

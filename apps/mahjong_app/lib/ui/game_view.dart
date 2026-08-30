@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Action, View;
 import 'package:mahjong_app/game_controller.dart';
@@ -221,12 +222,12 @@ class _GameViewState extends State<GameView> {
 
   Widget _buildBody(GameState state) {
     final view = state.pendingView ?? _lastView;
-    final piles = view == null ? null : _allDiscards(state, view);
+    final river = _riverTiles(state);
     final isActivePhase =
         state.phase == GamePhase.myTurn || state.phase == GamePhase.claimWindow;
     return Column(
       children: [
-        _buildTopBar(state, view),
+        _buildTopBar(state, view, river),
         if (state.statusMessage != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -237,29 +238,26 @@ class _GameViewState extends State<GameView> {
             ),
           ),
         // North zone (full width) — the seat across from the player
-        if (view != null && piles != null)
-          _buildNorthZone(state, view, piles, _mySeat),
-        // Middle row: Left | Center | Right
+        if (view != null) _buildNorthZone(state, view, _mySeat),
+        // Middle row: Left | Center (table river) | Right
         Expanded(
           flex: 38,
           child: Row(
             children: [
-              if (view != null && piles != null && _mySeat != null)
+              if (view != null && _mySeat != null)
                 Expanded(
-                    flex: 18,
-                    child: _buildSideZone(state, view, piles, _mySeat!.next))
+                    flex: 18, child: _buildSideZone(state, view, _mySeat!.next))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
               if (view != null)
-                Expanded(flex: 64, child: _buildCenter(view, state))
+                Expanded(flex: 64, child: _buildCenter(state, river))
               else
                 const Expanded(
                     flex: 64, child: Center(child: Text('Waiting…'))),
-              if (view != null && piles != null && _mySeat != null)
+              if (view != null && _mySeat != null)
                 Expanded(
                     flex: 18,
-                    child:
-                        _buildSideZone(state, view, piles, _mySeat!.previous))
+                    child: _buildSideZone(state, view, _mySeat!.previous))
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
             ],
@@ -277,10 +275,11 @@ class _GameViewState extends State<GameView> {
   }
 
   // ---- Top bar ----
-  Widget _buildTopBar(GameState state, View? view) {
+  Widget _buildTopBar(
+      GameState state, View? view, List<({Tile tile, Seat discarder})> river) {
     final wall = view?.wallRemaining ?? 0;
     final turn = _currentTurn;
-    final last = _deriveLastDiscard(state);
+    final last = river.isEmpty ? null : river.last;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -330,8 +329,7 @@ class _GameViewState extends State<GameView> {
 
   // ---- North zone (full width, horizontal layout) — seat across from player
 
-  Widget _buildNorthZone(
-      GameState state, View view, Map<Seat, List<Tile>> piles, Seat? mySeat) {
+  Widget _buildNorthZone(GameState state, View view, Seat? mySeat) {
     final acrossSeat = mySeat == null ? Seat.north : mySeat.next.next;
     final dealerSeat = _extractDealer(_state!);
     final isActive = _currentTurn == acrossSeat;
@@ -345,7 +343,6 @@ class _GameViewState extends State<GameView> {
           isActive: isActive,
           isThinking: isActive && mySeat != acrossSeat,
           melds: view.allMelds[acrossSeat] ?? [],
-          discards: _discardsOf(piles, acrossSeat),
           isHorizontal: true,
           settings: widget.settings,
         ),
@@ -355,8 +352,7 @@ class _GameViewState extends State<GameView> {
 
   // ---- West / East side zones (vertical, compact) ----
 
-  Widget _buildSideZone(
-      GameState state, View view, Map<Seat, List<Tile>> piles, Seat seat) {
+  Widget _buildSideZone(GameState state, View view, Seat seat) {
     final dealerSeat = _extractDealer(_state!);
     final isActive = _currentTurn == seat;
     return Padding(
@@ -367,93 +363,168 @@ class _GameViewState extends State<GameView> {
         isActive: isActive,
         isThinking: isActive && _mySeat != seat,
         melds: view.allMelds[seat] ?? [],
-        discards: _discardsOf(piles, seat),
         settings: widget.settings,
       ),
     );
   }
 
-  /// The current discard pile for one seat.
-  ///
-  /// During the waiting phase (opponents acting) the last [View] is stale —
-  /// it was frozen when this seat last acted — so piles are replayed from
-  /// broadcast [Discarded]/[ClaimMade] events instead: every freshly
-  /// discarded tile shows up in its owner's pile immediately rather than a
-  /// full round later. With a pending view (our turn / a claim window) the
-  /// [View.discards] snapshot is authoritative.
-  Map<Seat, List<Tile>> _allDiscards(GameState state, View view) {
-    if (state.pendingView != null) return view.discards;
-    final piles = {for (final s in Seat.values) s: <Tile>[]};
-    Seat? lastDiscarder;
+  /// Tiles currently lying on the table — the **table river** — in discard
+  /// order, with the discarder of each. Replayed from broadcast events (the
+  /// river is public information, so this works in every phase): claimed
+  /// and deal-in-won tiles leave the river; everything else stays.
+  List<({Tile tile, Seat discarder})> _riverTiles(GameState state) {
+    final river = <({Tile tile, Seat discarder})>[];
     for (final e in state.events) {
       switch (e) {
         case Discarded(:final seat, :final tile):
-          piles[seat]!.add(tile);
-          lastDiscarder = seat;
+          river.add((tile: tile, discarder: seat));
           break;
         case ClaimMade():
-          // A claim picks up the claimed tile — remove it from the top of
-          // the discarder's pile (the discard this claim responds to).
-          if (lastDiscarder != null && piles[lastDiscarder]!.isNotEmpty) {
-            piles[lastDiscarder]!.removeLast();
-          }
-          lastDiscarder = null;
+          // A claim picks up the discarded tile — it leaves the river.
+          if (river.isNotEmpty) river.removeLast();
           break;
-        case HuDeclared(:final winType, :final discarder):
-          // Deal-in: the winner takes the winning tile into their hand, so
-          // it leaves the discarder's pile (the session removes it before
+        case HuDeclared(:final winType):
+          // Deal-in: the winner takes the winning tile into their hand (the
+          // session removes it from the discarder's pile before
           // broadcasting). Self-draw has no pending discard.
-          if (winType == WinType.dealIn && discarder != null) {
-            final pile = piles[discarder];
-            if (pile != null && pile.isNotEmpty) pile.removeLast();
+          if (winType == WinType.dealIn && river.isNotEmpty) {
+            river.removeLast();
           }
-          lastDiscarder = null;
           break;
         default:
           break;
       }
     }
-    return piles;
+    return river;
   }
 
-  List<Tile> _discardsOf(Map<Seat, List<Tile>> piles, Seat seat) =>
-      piles[seat] ?? const [];
+  // ---- Center: the table river (thrown discards) ----
 
-  // ---- Center (last discard) ----
+  static const double _riverTileWidth = 26.0;
+  static const double _riverTileHeight = 36.4;
+  static const double _centerTileWidth = 60.0;
+  static const double _centerTileHeight = 84.0;
+  static const Duration _riverSettle = Duration(milliseconds: 250);
 
-  Widget _buildCenter(View view, GameState state) {
-    final last = _deriveLastDiscard(state);
+  /// Jittered river cells, cached per container size and hand. Positions
+  /// are handed out by discard order, with per-cell jitter, so a claimed
+  /// tile never shifts the tiles around it.
+  List<Rect>? _riverCellRects;
+  double? _riverCellsW;
+  double? _riverCellsH;
+  int? _riverCellsHand;
 
-    return Container(
+  List<Rect> _riverCells(double w, double h, int handNumber) {
+    if (_riverCellRects != null &&
+        _riverCellsW == w &&
+        _riverCellsH == h &&
+        _riverCellsHand == handNumber) {
+      return _riverCellRects!;
+    }
+    final cols = math.max(2, ((w - 8) / (_riverTileWidth + 6)).floor());
+    final rows = math.max(2, ((h - 8) / (_riverTileHeight + 6)).floor());
+    final cellW = (w - 8) / cols;
+    final cellH = (h - 8) / rows;
+    final rng = math.Random(handNumber * 977 + 13);
+    final cells = <Rect>[];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final jx = rng.nextDouble() * (cellW - _riverTileWidth);
+        final jy = rng.nextDouble() * (cellH - _riverTileHeight);
+        cells.add(Rect.fromLTWH(4 + c * cellW + jx, 4 + r * cellH + jy,
+            _riverTileWidth, _riverTileHeight));
+      }
+    }
+    cells.shuffle(math.Random(handNumber * 977 + 7));
+    _riverCellRects = cells;
+    _riverCellsW = w;
+    _riverCellsH = h;
+    _riverCellsHand = handNumber;
+    return cells;
+  }
+
+  Widget _buildCenter(
+      GameState state, List<({Tile tile, Seat discarder})> river) {
+    return Padding(
       padding: const EdgeInsets.all(8),
-      child: Center(
-        child: last != null
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: TileImage(
-                      key: ValueKey('center-${last.tile.shortName}'),
-                      tile: last.tile,
-                      width: 60,
-                    ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          final cells = _riverCells(w, h, state.handNumber);
+          final children = <Widget>[];
+
+          // Settled tiles: every discard except the latest, each in a
+          // jittered cell (assigned by discard order — a claimed tile never
+          // shifts the others). The latest discard sits big in the center
+          // instead, and settles into its cell as soon as the next discard
+          // arrives (AnimatedPositioned on the shared river key).
+          for (var i = 0; i < river.length - 1; i++) {
+            // Beyond the grid, tiles wrap around and share cells (rare,
+            // late hand) — they never disappear.
+            final rect = cells[i % cells.length];
+            children.add(AnimatedPositioned(
+              key: ValueKey('river-$i'),
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+              duration: _riverSettle,
+              curve: Curves.easeOut,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: TileImage(tile: river[i].tile, width: _centerTileWidth),
+              ),
+            ));
+          }
+
+          if (river.isNotEmpty) {
+            // The latest discard: big, centered, highlighted.
+            final last = river.last;
+            children.add(AnimatedPositioned(
+              key: ValueKey('river-${river.length - 1}'),
+              left: (w - _centerTileWidth) / 2 - 5,
+              top: (h - _centerTileHeight) / 2 - 5,
+              width: _centerTileWidth + 10,
+              height: _centerTileHeight + 10,
+              duration: _riverSettle,
+              curve: Curves.easeOut,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'discarded by ${_seatLabel(last.discarder)}',
-                    style: Theme.of(context).textTheme.labelSmall,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: TileImage(
+                    key: ValueKey('center-${last.tile.shortName}'),
+                    tile: last.tile,
+                    width: _centerTileWidth,
                   ),
-                ],
-              )
-            : const SizedBox.shrink(),
+                ),
+              ),
+            ));
+            children.add(Positioned(
+              key: const ValueKey('river-label'),
+              left: math.max(0, (w - 200) / 2),
+              top: math.min(
+                math.max(4, (h - _centerTileHeight) / 2 + _centerTileHeight),
+                h - 18,
+              ),
+              width: 200,
+              child: Text(
+                'discarded by ${_seatLabel(last.discarder)}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ));
+          }
+          return Stack(children: children);
+        },
       ),
     );
   }
@@ -691,30 +762,6 @@ class _GameViewState extends State<GameView> {
       }
     }
     return _currentTurn;
-  }
-
-  /// The latest discard on the table, derived from broadcast events so the
-  /// center tile stays correct even during the waiting phase (when
-  /// [GameState.pendingView] is null and the UI would otherwise fall back to
-  /// a stale [_lastView]). Prefers [View.lastDiscard] when a fresh
-  /// [GameState.pendingView] is available, since that reflects the host's
-  /// authoritative state at the moment it asked us to act.
-  ({Tile tile, Seat discarder})? _deriveLastDiscard(GameState state) {
-    if (state.phase == GamePhase.ended) return null;
-    final pending = state.pendingView;
-    if (pending != null && pending.lastDiscard != null) {
-      return (tile: pending.lastDiscard!, discarder: pending.discarder!);
-    }
-    for (final event in state.events.reversed) {
-      if (event is Discarded) {
-        return (tile: event.tile, discarder: event.seat);
-      }
-    }
-    final last = _lastView;
-    if (last != null && last.lastDiscard != null) {
-      return (tile: last.lastDiscard!, discarder: last.discarder!);
-    }
-    return null;
   }
 
   String _phaseLabel(GamePhase? phase) {

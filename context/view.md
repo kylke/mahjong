@@ -37,17 +37,14 @@ remain in the event log and CLI only.
 │  TOP BAR: ▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 ▣     │
 ├─────────────────────────────────────────────────────────────────┤
 │                      北 (North) — across                        │
-│  Melds: (s4 s5 s6)          Discards ↓: m1 p2 E                 │
+│  Melds: (s4 s5 s6)                                              │
 ├──────────┬──────────────────────────────────────┬───────────────┤
 │          │                                      │               │
-│ 西 (West)│           CENTER                     │  東 (East)    │
-│          │                                      │               │
-│ Melds:   │         ┌─────┐                      │  Melds:       │
-│ (中中中)  │         │  W  │ ← last discard       │  (W W W)      │
-│          │         └─────┘                      │               │
-│ Discards:│      discarded by 西                  │  Discards:    │
-│ m3 p7 s2 │                                      │  s8 發 N      │
-│          │                                      │               │
+│ 西 (West)│   ▣ ▢      ┌─────┐                   │  東 (East)    │
+│          │  ▢ ▢ ▢  ▢  │  W  │ newest discard,   │               │
+│ Melds:   │   ▢  ▢     └─────┘ big in center     │  Melds:       │
+│ (中中中)  │            "discarded by 西"         │  (W W W)      │
+│          │     (settled tiles: small, random)   │               │
 ├──────────┴──────────────────────────────────────┴───────────────┤
 │  南 (South) — you                                               │
 │  Melds (p5 p5 p5) (s4 s5 s6)      花: [f春] [s蘭]               │
@@ -122,8 +119,7 @@ label) appears next to the dealer's seat label.
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | Seat mapping | `北 (North)` + `莊` if dealer |
-| Melds | Left side, below seat label | `View.allMelds[north]` | Tile images (24px), one group per meld |
-| Discard row | Right side, below seat label | `View.discards[north]` | Tile images left-to-right, wrapped if needed |
+| Melds | Left side, below seat label | `View.allMelds[north]` | Tile images (24px), one group per meld. Discarded tiles do not appear here — they live on the center river |
 | Active indicator | Zone border | `View.currentTurn == north` | Colored border + full opacity (see §5) |
 | Thinking indicator | Next to seat label | `View.currentTurn == north` | `思考中...` text (see §5) |
 
@@ -132,8 +128,7 @@ label) appears next to the dealer's seat label.
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top of column | Seat mapping | `西 (West)` or `東 (East)` + `莊` if dealer |
-| Melds | Below seat label | `View.allMelds[seat]` | Tile images (24px), one group per meld, vertically stacked |
-| Discard row | Below melds | `View.discards[seat]` | Tile images top-to-bottom, wrapped if needed |
+| Melds | Below seat label | `View.allMelds[seat]` | Tile images (24px), one group per meld, vertically stacked. Discarded tiles do not appear here — they live on the center river |
 | Active indicator | Column border | `View.currentTurn == seat` | Colored border + full opacity (see §5) |
 | Thinking indicator | Below seat label | `View.currentTurn == seat` | `思考中...` text (see §5) |
 
@@ -199,19 +194,30 @@ buttons and hand tappability indicate it's their turn.
 | `isMyTurn == false` | Dimmed | Disabled (greyed out, not tappable) |
 | `isClaimWindow == true` | Highlighted border | Claim dialog auto-shown (see §8) |
 
-## 6. Center area
+## 6. Center area — the table river
 
-The center of the screen (between West and East side columns, below North)
-shows:
+The center of the screen (between West and East side columns, below North) is
+the **table river**: all discarded tiles live here (2026-08-27), thrown at
+random like on a real table — discarded tiles no longer appear in the player
+sections.
 
 | Element | When shown | Data source | Format |
 |---|---|---|---|
-| Last discarded tile | `View.lastDiscard != null` | `View.lastDiscard` + `View.discarder` (or latest `Discarded` event in `GameState.events` during waiting phase) | Tile image (60px wide) in a primary-color bordered box, highlighted |
-| Discarder label | Below the tile | `View.discarder` | `discarded by 西 (West)` |
-| Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) — the center itself shows no extra indicator text |
+| Newest discard | Always (while it is the latest) | `_riverTiles` event replay | Tile image (~60px wide) in a primary-color bordered box, centered and highlighted |
+| Discarder label | Under the newest tile | river entry `discarder` | `discarded by 西 (West)` |
+| Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid — no two tiles share a cell, and cells are assigned by discard order so positions never shift as the pile grows |
+| Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) |
 
-When no discard is in progress (`lastDiscard == null`), the center area is
-empty or shows a subtle table center decoration (e.g. a thin divider line).
+River rules:
+
+- Each discard is first shown big in the center; when the next discard
+  arrives it **settles** (~250 ms glide, Flutter-native) into its small cell.
+- Claimed or deal-in-won tiles leave the river entirely (the session removes
+  them), and with them the big center tile disappears until the next discard.
+- Cells are assigned by discard order and derived deterministically from the
+  hand number, so positions are stable across rebuilds.
+- No ownership marking: settled tiles are unmarked (2026-08-27 user choice);
+  who discarded what is visible on the newest tile only (plus the event log).
 
 ## 7. Top bar
 
@@ -408,7 +414,8 @@ Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 | Top bar "Last" | 14px | 19.6px | Inline mini tile |
 | Claim dialog | 34px | 47.6px | Title tile; chow options 22px |
 | Kong dialog | 24px | 33.6px | Leading tile per option |
-| Center (last discard) | 60px | 84px | Emphasis, primary-color border box |
+| Center (newest discard) | 60px | 84px | Emphasis, primary-color border box |
+| Table river (settled tiles) | 26px | 36.4px | Jittered grid in the center — cells assigned by discard order, no ownership marking |
 | Result screen | N/A | N/A | Text only — no tiles shown |
 
 Tile widgets carry no default key — identical tile kinds can legitimately
@@ -436,8 +443,8 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 | Your flowers | `View` | `flowers` |
 | Drawn tile marker | `View` | `lastDrawnTile` |
 | Opponent melds | `View` | `allMelds[seat]` |
-| Discard piles (all seats) | `View` | `discards[seat]`; during the waiting phase replayed from `Discarded`/`ClaimMade` events (2026-08-27 — views are stale while opponents act) |
-| Center: last discard | `View` / `GameState.events` | `lastDiscard`, `discarder` (from pending `View` or latest `Discarded` event) |
+| Tiles on the table (river) | `GameState.events` | Replayed from `Discarded` (add), `ClaimMade`/`HuDeclared` deal-in (remove) — the player-zone discard rows were removed 2026-08-27; the newest discard's `discarder` labels the center tile |
+| Center: newest discard + label | `GameState.events` (river replay) | `tile` + `discarder` of the newest on-table discard (2026-08-27: the river replaced the per-seat/`View.lastDiscard` derivation) |
 | Claim options | `View` | `claims` (`ClaimOptions`) |
 | Wall count | `View` | `wallRemaining` |
 | Action timer | `View` | `actionTimeoutSeconds` |

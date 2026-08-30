@@ -2,24 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/seat.dart';
-import 'package:mahjong_engine/tiles.dart';
 
 import 'tile_image.dart';
 
-/// Compact opponent zone widget — renders a seat's label, melds, and discards
-/// in a compact layout suitable for the West/East side columns or the North
-/// top zone.
+/// Compact opponent zone widget — renders a seat's label and melds in a
+/// compact layout suitable for the West/East side columns or the North top
+/// zone. Discarded tiles live on the table river (the center of the middle
+/// section), not in the player sections.
 ///
 /// Per `context/view.md` §4:
-/// - North: full width, melds left + discards right
-/// - West/East: narrow side column, melds + discards stacked vertically
+/// - North: full width, melds left
+/// - West/East: narrow side column, melds stacked vertically
 class OpponentZoneWidget extends StatelessWidget {
   final Seat seat;
   final bool isDealer;
   final bool isActive;
   final bool isThinking;
   final List<Meld> melds;
-  final List<Tile> discards;
   final bool isHorizontal;
   final AppSettings settings;
 
@@ -30,7 +29,6 @@ class OpponentZoneWidget extends StatelessWidget {
     required this.isActive,
     required this.isThinking,
     required this.melds,
-    required this.discards,
     this.isHorizontal = false,
     required this.settings,
   });
@@ -74,11 +72,7 @@ class OpponentZoneWidget extends StatelessWidget {
       children: [
         _buildSeatLabel(context),
         const SizedBox(width: 8),
-        if (melds.isNotEmpty) ...[
-          _buildMelds(context),
-          const SizedBox(width: 8),
-        ],
-        Expanded(child: _buildDiscards(context)),
+        if (melds.isNotEmpty) _buildMelds(context),
       ],
     );
   }
@@ -93,8 +87,6 @@ class OpponentZoneWidget extends StatelessWidget {
           const SizedBox(height: 4),
           _buildMelds(context),
         ],
-        const SizedBox(height: 4),
-        _buildDiscards(context),
       ],
     );
   }
@@ -175,18 +167,6 @@ class OpponentZoneWidget extends StatelessWidget {
           ),
         );
       }).toList(),
-    );
-  }
-
-  Widget _buildDiscards(BuildContext context) {
-    if (discards.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Wrap(
-      spacing: 3,
-      runSpacing: 3,
-      children:
-          discards.map((tile) => TileImage(tile: tile, width: 24)).toList(),
     );
   }
 
