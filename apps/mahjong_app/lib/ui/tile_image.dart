@@ -159,9 +159,15 @@ class HandTile extends StatelessWidget {
                 ? scheme.primaryContainer
                 : null,
         borderRadius: BorderRadius.circular(width * 0.16),
-        border:
-            isSelected ? Border.all(color: scheme.secondary, width: 2) : null,
       ),
+      // Painted on top instead of a decoration border: a border would grow
+      // the tile by its width and shift the centered hand line on select.
+      foregroundDecoration: isSelected
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(width * 0.16),
+              border: Border.all(color: scheme.secondary, width: 2),
+            )
+          : null,
       child: body,
     );
     return GestureDetector(

@@ -116,7 +116,9 @@ void main() {
       expect(
         find.byWidgetPredicate((w) {
           if (w is! Container) return false;
-          final d = w.decoration;
+          // The border is painted via foregroundDecoration so selection
+          // never changes the tile's layout size.
+          final d = w.foregroundDecoration;
           return d is BoxDecoration &&
               d.border?.top.color == scheme.secondary &&
               d.border?.top.width == 2;

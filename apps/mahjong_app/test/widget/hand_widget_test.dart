@@ -463,9 +463,15 @@ void main() {
 
       expect(tileImage(Tile.man1), findsOneWidget);
 
+      // Selecting a tile shows the hint but must not shift the hand —
+      // the hint lives in the header row, outside the hand's width.
+      final handBefore = tester.getTopLeft(find.byType(HandTile).first);
+
       await tester.tap(tileImage(Tile.man1));
       await tester.pump();
-      expect(find.textContaining('Tap m1 again to discard'), findsOneWidget);
+      expect(find.textContaining('Press again to discard'), findsOneWidget);
+      expect(tester.getTopLeft(find.byType(HandTile).first), handBefore,
+          reason: 'selecting a tile must not move the hand line');
 
       expect(fakeController.submittedActions, isEmpty);
 

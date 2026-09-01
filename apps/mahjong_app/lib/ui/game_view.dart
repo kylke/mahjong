@@ -564,6 +564,14 @@ class _GameViewState extends State<GameView> {
             color: isActivePhase ? theme.colorScheme.primary : null,
           ),
         ),
+        if (_selectedTile != null) ...[
+          const SizedBox(width: 8),
+          Text(
+            widget.settings.discardHint,
+            style: theme.textTheme.labelSmall
+                ?.copyWith(color: theme.colorScheme.secondary),
+          ),
+        ],
       ],
     );
   }
@@ -572,18 +580,6 @@ class _GameViewState extends State<GameView> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (_selectedTile != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              widget.settings.isChinese
-                  ? '再點 ${_selectedTile!.shortName} 一次以棄牌'
-                  : 'Tap ${_selectedTile!.shortName} again to discard',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.secondary,
-                  ),
-            ),
-          ),
         if (canHu) ...[
           const SizedBox(height: 4),
           FilledButton.icon(

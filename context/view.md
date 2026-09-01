@@ -144,6 +144,7 @@ concealed tiles are available in `View.concealed`).
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | `View.seat` | `南 (South) — you` |
+| Discard hint | Right of the seat label, same header row | UI state (`_selectedTile != null`) | "Press again to discard" (再點一次以棄牌) — `AppSettings.discardHint`, `labelSmall`, secondary color; only while a tile is selected (see §8); lives in the header row so it never changes the hand line's width |
 | Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line is centered when it fits and scrolls horizontally when wide |
 | Concealed hand | Single line below the meld/flower lines | `View.concealed` | One sorted line (萬 → 筒 → 條 → winds → dragons), **no suit labels** |
 | Drawn tile marker | Far-right end of the hand line | `View.lastDrawnTile` | Detached from the sort with a gap + `primaryContainer` tint (image-era replacement for the `*` suffix) |
@@ -258,8 +259,13 @@ A fixed-height bar at the top of the screen:
 **Discarding a tile** — tap-to-select, tap again to discard:
 
 1. Tap a tile in your hand → tile is **selected** (distinct highlight:
-   secondary color background, slightly enlarged).
-2. A hint message appears: "Tap `<tile>` again to discard".
+   `secondaryContainer` background + 2px secondary border — the border is
+   painted on top of the tile via `foregroundDecoration`, so selection
+   never changes the tile's layout size and the hand line never shifts).
+2. A hint appears in the **south header**, right of the seat label:
+   "Press again to discard" (再點一次以棄牌 — `AppSettings.discardHint`,
+   `labelSmall`, secondary color). It renders in the header row, not the
+   actions column, so its appearance cannot change the hand line's width.
 3. Tap the same tile again → `submitAction(Discard(selectedTile))`.
 4. Tapping a different tile re-selects. Tapping the selected tile again
    discards it.
@@ -378,8 +384,7 @@ If `result == null` (e.g. host disconnect): shows `statusMessage` (e.g.
 ## 11. Tile label reference
 
 Tiles render as images in the app (see "Tile assets" below); the
-`Tile.shortName` labels below remain in use by the event log, the discard
-hint text, and the CLI:
+`Tile.shortName` labels below remain in use by the event log and the CLI:
 
 ### Suit tiles (數牌)
 
@@ -492,7 +497,7 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 |---|---|
 | Normal tile (your hand) | `TileImage` 46px, ivory gradient body + border + elevated shadow, tappable |
 | Drawn tile | Detached at the far-right end of the hand line: tinted wrapper + gap before the tile (`tile-drawn-<name>` key) |
-| Selected tile | `secondaryContainer` background + 2px secondary border |
+| Selected tile | `secondaryContainer` background + 2px secondary border — the border paints on top via `foregroundDecoration`, so selection never changes the tile's layout size |
 | Disabled tile (waiting) | Not tappable (no visual dim — images stay readable) |
 | Melds/flowers line labels (`Melds`, `花`) | Small bold primary (12px) |
 | Opponent meld tiles | 24px images in thin-bordered meld groups |
