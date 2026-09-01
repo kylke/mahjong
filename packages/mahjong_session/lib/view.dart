@@ -57,13 +57,13 @@ class View {
   /// UI can show a countdown. Null means no timeout applies.
   final int? actionTimeoutSeconds;
 
-  const View({
+  View({
     required this.seat,
-    required this.concealed,
-    required this.melds,
-    required this.flowers,
-    required this.discards,
-    required this.allMelds,
+    required List<Tile> concealed,
+    required List<Meld> melds,
+    required List<Tile> flowers,
+    required Map<Seat, List<Tile>> discards,
+    required Map<Seat, List<Meld>> allMelds,
     required this.wallRemaining,
     required this.currentTurn,
     this.lastDiscard,
@@ -73,7 +73,17 @@ class View {
     this.isMyTurn = false,
     this.isClaimWindow = false,
     this.actionTimeoutSeconds,
-  });
+  })  : concealed = List.unmodifiable(List.of(concealed)),
+        melds = List.unmodifiable(List.of(melds)),
+        flowers = List.unmodifiable(List.of(flowers)),
+        discards = Map.unmodifiable({
+          for (final e in discards.entries)
+            e.key: List<Tile>.unmodifiable(e.value),
+        }),
+        allMelds = Map.unmodifiable({
+          for (final e in allMelds.entries)
+            e.key: List<Meld>.unmodifiable(e.value),
+        });
 
   /// The effective hand (concealed + melds) for this seat.
   Hand get hand =>
