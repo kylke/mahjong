@@ -509,10 +509,7 @@ class _GameViewState extends State<GameView> {
             children.add(Positioned(
               key: const ValueKey('river-label'),
               left: math.max(0, (w - 200) / 2),
-              top: math.min(
-                math.max(4, (h - _centerTileHeight) / 2 + _centerTileHeight),
-                h - 18,
-              ),
+              top: RiverLayout.labelTop(h),
               width: 200,
               child: Text(
                 'discarded by ${_seatLabel(last.discarder)}',

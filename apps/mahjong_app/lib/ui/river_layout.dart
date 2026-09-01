@@ -28,6 +28,13 @@ class RiverLayout {
   static const double tileWidth = 26.0;
   static const double tileHeight = 36.4;
   static const double maxTilt = math.pi / 4;
+  static const double labelGap = 6.0;
+
+  /// Top edge of the "discarded by" label: a small gap below the big tile's
+  /// bordered box (tile + 10px chrome), clamped to stay on-screen. Shared by
+  /// the label widget in game_view and the label exclusion zone.
+  static double labelTop(double h) => math.min(
+      math.max(4, h / 2 + (centerTileHeight + 10) / 2 + labelGap), h - 18);
 
   /// Areas small river tiles must avoid: the big latest-discard tile with
   /// its highlight border (plus breathing room for tilted corners) and the
@@ -39,11 +46,10 @@ class RiverLayout {
       height: centerTileHeight + 10,
     ).inflate(12);
     final labelLeft = math.max(0, (w - 200) / 2);
-    final labelTop =
-        math.min(math.max(4, h / 2 + centerTileHeight / 2), h - 18);
+    final top = labelTop(h);
     return [
       bigTile,
-      Rect.fromLTWH(labelLeft - 4, labelTop - 4, 208, 26),
+      Rect.fromLTWH(labelLeft - 4, top - 4, 208, 26),
     ];
   }
 
