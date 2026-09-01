@@ -144,7 +144,7 @@ concealed tiles are available in `View.concealed`).
 | Element | Position | Data source | Format |
 |---|---|---|---|
 | Seat label | Top-left | `View.seat` | `南 (South) — you` |
-| Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line scrolls horizontally if wide |
+| Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line is centered when it fits and scrolls horizontally when wide |
 | Concealed hand | Single line below the meld/flower lines | `View.concealed` | One sorted line (萬 → 筒 → 條 → winds → dragons), **no suit labels** |
 | Drawn tile marker | Far-right end of the hand line | `View.lastDrawnTile` | Detached from the sort with a gap + `primaryContainer` tint (image-era replacement for the `*` suffix) |
 | Selected tile | Inline with hand | UI state | Distinct highlight (see §8) |
@@ -161,8 +161,10 @@ the grouped suit rows):
 - The drawn tile is detached from the sort and rendered at the far-right end
   with a gap + tint (real-table convention); it remains part of
   `View.concealed`.
-- The line scrolls horizontally if it exceeds the available width; melds and
-  flowers each render as their own single line **above** the hand.
+- Each hand-area line (melds, flowers, and the concealed hand) is **centered**
+  when narrower than the available width, and scrolls horizontally (overflow
+  starts at the left edge) when wider; melds and flowers each render as their
+  own single line **above** the hand.
 - Opponent hands are never shown — `View.concealed` exists only for the local
   player, so this layout is the current player's only.
 

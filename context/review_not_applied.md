@@ -480,3 +480,19 @@ overlap assertion, plain loop instead of an inline IIFE). Deferred:
   (low, performance, ×2)**: Reason not fixed: informational per the findings
   themselves ("no action needed") — two `Rect` allocations per cached compute
   call.
+
+### 2026-09-02 — pre-commit (centered hand lines)
+
+Three `ocr review` runs (2 + 2 + 2 findings). Fixed: explanatory comment on
+the `_CenteredLine` minWidth/center interplay, stale `_MeldsRow`/`_FlowersRow`
+doc comments, and the missing centering/scrolling widget tests (concealed
+line, melds + flowers lines, overflow scrolling). Deferred:
+
+- **`hand_widget.dart` `_CenteredLine` should guard against unbounded
+  horizontal width (low→medium, bug)**: Reason not fixed: `_CenteredLine` is
+  private to `hand_widget.dart` and all three call sites sit in one Column
+  inside bounded width constraints, so `constraints.maxWidth` cannot be
+  infinite without changing the surrounding layout — at which point the
+  layout assertion is the desired loud failure. Silently falling back to
+  `minWidth: 0` would hide a real layout bug: rows would silently stop
+  centering instead of crashing in development.

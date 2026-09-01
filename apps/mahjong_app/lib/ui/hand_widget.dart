@@ -11,10 +11,11 @@ import 'tile_image.dart';
 /// at the far-right end with a gap + tint (per `view.md` §4). No suit
 /// labels — the artwork is self-identifying.
 ///
-/// The line scrolls horizontally when wider than the available width; the
-/// whole widget scrolls vertically as a fallback when the stacked lines
-/// exceed the south zone's height. Opponent hands are never rendered
-/// (hidden) — this widget is only for the local player.
+/// Each line is centered when narrower than the available width, and
+/// scrolls horizontally when wider; the whole widget scrolls vertically as
+/// a fallback when the stacked lines exceed the south zone's height.
+/// Opponent hands are never rendered (hidden) — this widget is only for the
+/// local player.
 class HandWidget extends StatelessWidget {
   final List<Tile> concealed;
   final List<Meld> melds;
@@ -70,7 +71,31 @@ class HandWidget extends StatelessWidget {
   }
 }
 
-/// The concealed hand: one horizontally-scrollable line, drawn tile last.
+/// One hand-area line: centered when it fits, horizontally scrollable when
+/// it overflows.
+class _CenteredLine extends StatelessWidget {
+  final Widget child;
+
+  const _CenteredLine({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          // The minWidth lets the inner Row's MainAxisAlignment.center
+          // center content narrower than the viewport; wider content ignores
+          // it and the scroll view scrolls instead.
+          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// The concealed hand: one centered (scrollable) line, drawn tile last.
 class _HandLine extends StatelessWidget {
   final List<Tile> tiles;
   final Tile? drawnTile;
@@ -88,9 +113,9 @@ class _HandLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return _CenteredLine(
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final tile in tiles)
@@ -114,7 +139,7 @@ class _HandLine extends StatelessWidget {
   }
 }
 
-/// Revealed melds: one horizontally-scrollable line of bordered groups.
+/// Revealed melds: one centered (scrollable) line of bordered groups.
 class _MeldsRow extends StatelessWidget {
   final List<Meld> melds;
 
@@ -124,9 +149,9 @@ class _MeldsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: _CenteredLine(
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -157,7 +182,7 @@ class _MeldsRow extends StatelessWidget {
   }
 }
 
-/// Flowers: one horizontally-scrollable line of mini tiles.
+/// Flowers: one centered (scrollable) line of mini tiles.
 class _FlowersRow extends StatelessWidget {
   final List<Tile> flowers;
 
@@ -167,9 +192,9 @@ class _FlowersRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: _CenteredLine(
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(

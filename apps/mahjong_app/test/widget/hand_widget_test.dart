@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide View, Action;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahjong_engine/action.dart' as engine;
+import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
@@ -182,6 +183,104 @@ void main() {
 
       expect(find.byKey(const ValueKey('tile-drawn-m2')), findsOneWidget);
       expect(find.byKey(const ValueKey('tile-drawn-m1')), findsNothing);
+    });
+
+    testWidgets('meld and flowers lines center when narrower than the viewport',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 400,
+                child: HandWidget(
+                  concealed: const [Tile.man1],
+                  melds: [Meld.pung(Tile.sou5)],
+                  flowers: [Tile.flowerTiles.first],
+                  onTileTap: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // The flowers line is centered: equal gaps on both sides of its
+      // label + tile.
+      final flowerLeft = tester.getTopLeft(find.text('花')).dx;
+      final flowerRight =
+          tester.getTopRight(tileImage(Tile.flowerTiles.first)).dx;
+      expect(flowerLeft, greaterThan(0));
+      // Matches _FlowersRow's per-flower trailing EdgeInsets.only(right: 2).
+      const flowerTrailingPadding = 2.0;
+      expect(400 - flowerRight - flowerTrailingPadding,
+          moreOrLessEquals(flowerLeft, epsilon: 1));
+
+      // The melds line is centered too: equal gaps around label + tiles
+      // (a pung renders 3 copies — the group's right edge is the last one).
+      final meldLeft = tester.getTopLeft(find.text('Melds')).dx;
+      final meldRight = tester.getTopRight(tileImage(Tile.sou5).last).dx;
+      expect(meldLeft, greaterThan(0));
+      expect(400 - meldRight, moreOrLessEquals(meldLeft, epsilon: 1));
+    });
+
+    testWidgets('hand line centers when narrower than the viewport',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 400,
+                child: HandWidget(
+                  concealed: const [Tile.man1, Tile.man2],
+                  onTileTap: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Two tiles centered in a 400px viewport: equal gaps on both sides.
+      final left = tester.getTopLeft(tileImage(Tile.man1)).dx;
+      final right = tester.getTopRight(tileImage(Tile.man2)).dx;
+      expect(left, greaterThan(0));
+      expect(400 - right, moreOrLessEquals(left, epsilon: 1));
+    });
+
+    testWidgets('hand line scrolls when it overflows the viewport',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 400,
+                child: HandWidget(
+                  concealed: Tile.allKinds.take(20).toList(),
+                  onTileTap: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Overflowing content starts at the left edge (nothing to center).
+      // Measured on the HandTile box — the TileImage inside carries a
+      // small marker padding.
+      final first = tester.getTopLeft(find.byType(HandTile).first);
+      expect(first.dx, 0);
+
+      await tester.drag(find.byType(HandWidget), const Offset(-200, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(HandTile).first).dx,
+          lessThan(first.dx),
+          reason: 'the line must scroll horizontally when it overflows');
     });
   });
 

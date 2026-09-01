@@ -419,7 +419,8 @@ Tiles render as images, not text labels:
   `tileAssetName`/`tileAssetPath` (mapping indexed by `Tile.id`).
 - Rewired widgets: `hand_widget.dart` (single-line sorted hand, drawn tile
   detached at the right end, no suit labels; melds + flowers as single lines
-  above; horizontal scroll fallback), `opponent_zone_widget.dart` (image
+  above; each line centered when it fits, horizontal scroll when it
+  overflows), `opponent_zone_widget.dart` (image
   melds — the discard rows were removed 2026-08-27, discards live on the
   table river per `view.md` §6), `game_view.dart` (center last-discard image
   — now the table river: every discard lands directly on its jittered
