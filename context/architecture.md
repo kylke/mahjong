@@ -145,6 +145,7 @@ mahjong/
           mode_selection_view.dart    Play vs Bots / Host / Join menu
           settings_view.dart          Settings screen (language/theme/bots/timeout)
           game_view.dart              Main game screen
+          river_layout.dart           RiverLayout/RiverCell — table-river cells (position + random tilt, avoids the center tile + label)
           hand_widget.dart            Own hand line + melds/flowers (tiles + actions live in game_view)
           tile_image.dart             TileImage/HandTile + tile→asset mapping
           opponent_zone_widget.dart   Opponent seat zones (label + melds; discards live on the table river in game_view)
@@ -161,6 +162,7 @@ mahjong/
         client_game_controller_test.dart
         settings_test.dart               BotSpeed delay ranges + localized subtitle (flutter test)
         tile_image_test.dart             TileImage mapping/keys/semantics (flutter test)
+        river_layout_test.dart           RiverLayout exclusion zones / tilt bounds / determinism (flutter test)
         widget/hand_widget_test.dart      HandWidget + GameView tap-to-discard (flutter test)
         widget/claim_dialog_test.dart     ClaimDialog title order, no letter prefixes (flutter test)
       pubspec.yaml

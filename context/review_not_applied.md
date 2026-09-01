@@ -440,3 +440,43 @@ Deferred:
   removals) for negligible gain. Revisit if profiling ever shows it.
 - The stale "extra tiles share cells" comment was fixed together with the
   high finding (wrap-around now actually implemented).
+
+### 2026-08-27 — pre-commit (river tilt + center exclusion)
+
+`ocr review` run (14 findings; an earlier attempt aborted with a read-only
+`~/.opencodereview` session write, re-run with a scratch HOME). Fixed: jitter
+clamped non-negative, `cellW`/`cellH` floored at tile size (degenerate tiny
+containers produced negative coordinates), label exclusion rect now derives
+from the same clamped formula as the actual label widget, the fallback cell
+list is shuffled too, `RiverCell.turns` getter (unit conversion lives with the
+data), plus three test improvements (tighter kept-cell bound, fallback
+overlap assertion, plain loop instead of an inline IIFE). Deferred:
+
+- **`river_layout.dart` fallback returns all cells including overlapping
+  ones (medium, bug)**: Reason not fixed: intentional — the fallback exists
+  so tiles never vanish when the exclusion zones cover every cell in a
+  degenerate container; returning a subset would reintroduce the lost-tile
+  bug. The test pins this behavior by name and by assertion.
+- **`game_view.dart` `AnimatedRotation(turns: 0)` on the big center tile is
+  "dead animation code" (low, maintainability)**: Reason not fixed: the
+  premise is incorrect — the settled tile keeps key `river-k` across the
+  big→settled transition, so the `AnimatedRotation` element is reused and the
+  tilt animates 0 → cell rotation alongside the position glide. The
+  `turns: 0` wrapper is exactly what keeps the widget type identical on both
+  sides so the state survives.
+- **`river_layout.dart` exclusion check ignores the rotated bounding box
+  (low, bug)**: Reason not fixed: the 12 px big-tile inflation is calibrated
+  for the ±45° worst case (a 26×36.4 tile at 45° pokes ≤ ~9 px past its
+  rect), so a tilted tile can enter the margin but not touch the big tile's
+  border; small tiles grazing each other is acceptable scatter.
+- **`river_layout.dart` RNG stream depends on the full grid size, not just
+  returned cells (low, maintainability)**: Reason not fixed: view-local
+  determinism only promises stability within a hand at a given size; any
+  geometry change reshuffling the scatter is fine.
+- **`river_layout_test.dart` differs-across-hands check is probabilistic
+  (low, test)**: Reason not fixed: adjacent hand numbers seed different RNGs;
+  the invariant that matters (stability within a hand) is asserted exactly.
+- **`river_layout.dart` `exclusionRects` allocations / call sites
+  (low, performance, ×2)**: Reason not fixed: informational per the findings
+  themselves ("no action needed") — two `Rect` allocations per cached compute
+  call.

@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (205 tests across the 6 `packages/` + 35 in `apps/mahjong_app` = **240 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (205 tests across the 6 `packages/` + 40 in `apps/mahjong_app` = **245 total**; verified 2026-08-27; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -191,7 +191,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 | `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
-### `mahjong_app` (35 tests)
+### `mahjong_app` (40 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
@@ -202,6 +202,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/settings_test.dart` | unit | 2 | `BotSpeed` delay ranges — instant `0`/null max, fast `0.1–1s`, medium `1–3s`, slow `3–5s`; `rangeLabel` + localized `botSpeedSubtitle` follow the selection. Run with `flutter test` |
 | `test/widget/claim_dialog_test.dart` | widget | 3 | ClaimDialog — title reads `"<discarder> discarded"` with the tile image after the text (order regression); claim rows carry no letter prefixes (no P/K/C0/C1) and chow options render their meld tiles; tap paths pop the right actions (pung + closure-captured chow loop). Run with `flutter test` |
 | `test/tile_image_test.dart` | unit + widget | 7 | `tileAssetName`/`tileAssetPath` — unique non-empty ASCII asset name for all 42 `Tile.allKinds`, spot-checks (m1/E/zhong/flowers), path format; `TileImage` renders artwork + semantics label, accepts an explicit context-unique key (and has **no default key**); `HandTile` drawn marker key + selected-tile secondary border. Run with `flutter test` |
+| `test/river_layout_test.dart` | unit | 5 | `RiverLayout` river cells — no cell overlaps the center exclusion zones (big latest-discard tile + "discarded by" label) across sizes/hands; cells fill the area around the center with in-bounds rects; tilts stay within ±45°; layout is deterministic within a hand and differs across hands; tiny center sections fall back to all cells (overlap asserted). Pure layout math (`RiverLayout.compute`/`exclusionRects`), no widgets. Run with `flutter test` |
 
 ## CI command
 

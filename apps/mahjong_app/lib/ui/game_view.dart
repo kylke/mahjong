@@ -21,6 +21,7 @@ import 'hand_widget.dart';
 import 'kong_dialog.dart';
 import 'opponent_zone_widget.dart';
 import 'result_widget.dart';
+import 'river_layout.dart';
 import 'tile_image.dart';
 
 /// Main game screen — 4-zone landscape table layout per `context/view.md`.
@@ -400,47 +401,31 @@ class _GameViewState extends State<GameView> {
 
   // ---- Center: the table river (thrown discards) ----
 
-  static const double _riverTileWidth = 26.0;
-  static const double _riverTileHeight = 36.4;
-  static const double _centerTileWidth = 60.0;
-  static const double _centerTileHeight = 84.0;
+  static const double _centerTileWidth = RiverLayout.centerTileWidth;
+  static const double _centerTileHeight = RiverLayout.centerTileHeight;
   static const Duration _riverSettle = Duration(milliseconds: 250);
 
-  /// Jittered river cells, cached per container size and hand. Positions
-  /// are handed out by discard order, with per-cell jitter, so a claimed
-  /// tile never shifts the tiles around it.
-  List<Rect>? _riverCellRects;
+  /// River cells (position + tilt), cached per container size and hand.
+  /// Positions are handed out by discard order, with per-cell jitter and
+  /// tilt, so a claimed tile never shifts the tiles around it. Cells inside
+  /// the center exclusion zones (big latest tile + label) are never used.
+  List<RiverCell>? _riverCellData;
   double? _riverCellsW;
   double? _riverCellsH;
   int? _riverCellsHand;
 
-  List<Rect> _riverCells(double w, double h, int handNumber) {
-    if (_riverCellRects != null &&
+  List<RiverCell> _riverCellsFor(double w, double h, int handNumber) {
+    if (_riverCellData != null &&
         _riverCellsW == w &&
         _riverCellsH == h &&
         _riverCellsHand == handNumber) {
-      return _riverCellRects!;
+      return _riverCellData!;
     }
-    final cols = math.max(2, ((w - 8) / (_riverTileWidth + 6)).floor());
-    final rows = math.max(2, ((h - 8) / (_riverTileHeight + 6)).floor());
-    final cellW = (w - 8) / cols;
-    final cellH = (h - 8) / rows;
-    final rng = math.Random(handNumber * 977 + 13);
-    final cells = <Rect>[];
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        final jx = rng.nextDouble() * (cellW - _riverTileWidth);
-        final jy = rng.nextDouble() * (cellH - _riverTileHeight);
-        cells.add(Rect.fromLTWH(4 + c * cellW + jx, 4 + r * cellH + jy,
-            _riverTileWidth, _riverTileHeight));
-      }
-    }
-    cells.shuffle(math.Random(handNumber * 977 + 7));
-    _riverCellRects = cells;
+    _riverCellData = RiverLayout.compute(w, h, handNumber);
     _riverCellsW = w;
     _riverCellsH = h;
     _riverCellsHand = handNumber;
-    return cells;
+    return _riverCellData!;
   }
 
   Widget _buildCenter(
@@ -451,29 +436,37 @@ class _GameViewState extends State<GameView> {
         builder: (context, constraints) {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
-          final cells = _riverCells(w, h, state.handNumber);
+          final cells = _riverCellsFor(w, h, state.handNumber);
           final children = <Widget>[];
 
           // Settled tiles: every discard except the latest, each in a
           // jittered cell (assigned by discard order — a claimed tile never
-          // shifts the others). The latest discard sits big in the center
-          // instead, and settles into its cell as soon as the next discard
-          // arrives (AnimatedPositioned on the shared river key).
+          // shifts the others) with the random tilt it landed at. The
+          // latest discard sits big and upright in the center instead, and
+          // settles into its cell — moving and tilting — as soon as the
+          // next discard arrives (AnimatedPositioned/AnimatedRotation on
+          // the shared river key).
           for (var i = 0; i < river.length - 1; i++) {
             // Beyond the grid, tiles wrap around and share cells (rare,
             // late hand) — they never disappear.
-            final rect = cells[i % cells.length];
+            final cell = cells[i % cells.length];
             children.add(AnimatedPositioned(
               key: ValueKey('river-$i'),
-              left: rect.left,
-              top: rect.top,
-              width: rect.width,
-              height: rect.height,
+              left: cell.rect.left,
+              top: cell.rect.top,
+              width: cell.rect.width,
+              height: cell.rect.height,
               duration: _riverSettle,
               curve: Curves.easeOut,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: TileImage(tile: river[i].tile, width: _centerTileWidth),
+              child: AnimatedRotation(
+                turns: cell.turns,
+                duration: _riverSettle,
+                curve: Curves.easeOut,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child:
+                      TileImage(tile: river[i].tile, width: _centerTileWidth),
+                ),
               ),
             ));
           }
@@ -489,21 +482,26 @@ class _GameViewState extends State<GameView> {
               height: _centerTileHeight + 10,
               duration: _riverSettle,
               curve: Curves.easeOut,
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.primary,
-                    width: 2,
+              child: AnimatedRotation(
+                turns: 0,
+                duration: _riverSettle,
+                curve: Curves.easeOut,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: TileImage(
-                    key: ValueKey('center-${last.tile.shortName}'),
-                    tile: last.tile,
-                    width: _centerTileWidth,
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: TileImage(
+                      key: ValueKey('center-${last.tile.shortName}'),
+                      tile: last.tile,
+                      width: _centerTileWidth,
+                    ),
                   ),
                 ),
               ),

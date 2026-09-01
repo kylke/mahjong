@@ -29,7 +29,8 @@ remain in the event log and CLI only.
   (`西 (West)`), suit group labels (萬/筒/條/字), contextual action buttons.
 - **No asset-based animations** in v1 (exceptions, all Flutter-native: the
   active-player border highlight transition, the timer countdown, and the
-  ~250 ms table-river settle motion — added 2026-08-27, see §6).
+  ~250 ms table-river settle motion (position + tilt) — added 2026-08-27,
+  see §6).
 
 ## 2. Screen layout (landscape)
 
@@ -205,19 +206,26 @@ sections.
 
 | Element | When shown | Data source | Format |
 |---|---|---|---|
-| Newest discard | Always (while it is the latest) | `_riverTiles` event replay | Tile image (~60px wide) in a primary-color bordered box, centered and highlighted |
+| Newest discard | Always (while it is the latest) | `_riverTiles` event replay | Tile image (~60px wide) in a primary-color bordered box, centered, upright and highlighted |
 | Discarder label | Under the newest tile | river entry `discarder` | `discarded by 西 (West)` |
-| Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid — cells are assigned by discard order so positions never shift as the pile grows (rare overflow tiles wrap around and share cells; they never vanish) |
+| Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid around the center tile — cells are assigned by discard order so positions never shift as the pile grows (rare overflow tiles wrap around and share cells; they never vanish); each tile lands at a random tilt within ±45°, and cells under the newest tile or its label are never used |
 | Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) |
 
 River rules:
 
-- Each discard is first shown big in the center; when the next discard
-  arrives it **settles** (~250 ms glide, Flutter-native) into its small cell.
+- Each discard is first shown big (and upright) in the center; when the next
+  discard arrives it **settles** (~250 ms glide, Flutter-native) into its
+  small cell — moving and tilting (`AnimatedRotation`, 0 → the cell's random
+  tilt) in the same motion.
 - Claimed or deal-in-won tiles leave the river entirely (the session removes
   them), and with them the big center tile disappears until the next discard.
 - Cells are assigned by discard order and derived deterministically from the
-  hand number, so positions are stable across rebuilds.
+  hand number (layout in `lib/ui/river_layout.dart`), so positions and tilts
+  are stable across rebuilds. Grid cells that would overlap the center
+  **exclusion zones** — the big latest-discard tile (with its highlight
+  border, inflated for tilted corners) and the "discarded by" label — are
+  never handed out; in a degenerate tiny center where every cell is
+  excluded, all cells are used (overlap accepted) so tiles never vanish.
 - No ownership marking: settled tiles are unmarked (2026-08-27 user choice);
   who discarded what is visible on the newest tile only (plus the event log).
 
@@ -416,7 +424,7 @@ Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 | Claim dialog | 34px | 47.6px | Title tile; chow options 22px |
 | Kong dialog | 24px | 33.6px | Leading tile per option |
 | Center (newest discard) | 60px | 84px | Emphasis, primary-color border box |
-| Table river (settled tiles) | 26px | 36.4px | Jittered grid in the center — cells assigned by discard order, no ownership marking |
+| Table river (settled tiles) | 26px | 36.4px | Jittered grid in the center — cells under the newest tile / its label are unused, so the grid does not cover the full center area; cells assigned by discard order, random tilt per tile, no ownership marking |
 | Result screen | N/A | N/A | Text only — no tiles shown |
 
 Tile widgets carry no default key — identical tile kinds can legitimately
@@ -444,7 +452,7 @@ Maps each visual element to the `View`, `GameEvent`, `GameState`, or
 | Your flowers | `View` | `flowers` |
 | Drawn tile marker | `View` | `lastDrawnTile` |
 | Opponent melds | `View` | `allMelds[seat]` |
-| Tiles on the table (river) | `GameState.events` | Replayed from `Discarded` (add), `ClaimMade`/`HuDeclared` deal-in (remove) — the player-zone discard rows were removed 2026-08-27; the newest discard's `discarder` labels the center tile |
+| Tiles on the table (river) | `GameState.events` | Replayed from `Discarded` (add), `ClaimMade`/`HuDeclared` deal-in (remove) — the player-zone discard rows were removed 2026-08-27; the newest discard's `discarder` labels the center tile; river cells (position + random tilt) are layout-local, seeded by `GameState.handNumber` (`RiverLayout.compute`) — discard-order assignment unchanged (2026-08-27) |
 | Center: newest discard + label | `GameState.events` (river replay) | `tile` + `discarder` of the newest on-table discard (2026-08-27: the river replaced the per-seat/`View.lastDiscard` derivation) |
 | Claim options | `View` | `claims` (`ClaimOptions`) |
 | Wall count | `View` | `wallRemaining` |
