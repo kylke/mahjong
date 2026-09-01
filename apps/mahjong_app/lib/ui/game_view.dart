@@ -407,8 +407,9 @@ class _GameViewState extends State<GameView> {
 
   /// River cells (position + tilt), cached per container size and hand.
   /// Positions are handed out by discard order, with per-cell jitter and
-  /// tilt, so a claimed tile never shifts the tiles around it. Cells inside
-  /// the center exclusion zones (big latest tile + label) are never used.
+  /// tilt, so a claimed tile never shifts the tiles around it. All grid
+  /// cells are used (no exclusion zones); the newest discard renders
+  /// enlarged on its own cell (see _buildCenter).
   List<RiverCell>? _riverCellData;
   double? _riverCellsW;
   double? _riverCellsH;
@@ -433,29 +434,35 @@ class _GameViewState extends State<GameView> {
     return Padding(
       padding: const EdgeInsets.all(8),
       child: LayoutBuilder(
-        builder: (context, constraints) {
+        builder: (_, constraints) {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
           final cells = _riverCellsFor(w, h, state.handNumber);
           final children = <Widget>[];
 
-          // Settled tiles: every discard except the latest, each in a
-          // jittered cell (assigned by discard order — a claimed tile never
-          // shifts the others) with the random tilt it landed at. The
-          // latest discard sits big and upright in the center instead, and
-          // settles into its cell — moving and tilting — as soon as the
-          // next discard arrives (AnimatedPositioned/AnimatedRotation on
-          // the shared river key).
-          for (var i = 0; i < river.length - 1; i++) {
+          // Every discard lands directly on its scatter cell with the
+          // random tilt it keeps for its whole life on the table. The
+          // newest discard renders enlarged on its own cell (clamped so it
+          // never leaves the section) and shrinks back onto that cell —
+          // centered throughout — as soon as the next discard arrives
+          // (AnimatedPositioned/AnimatedRotation on the shared river key).
+          for (var i = 0; i < river.length; i++) {
             // Beyond the grid, tiles wrap around and share cells (rare,
             // late hand) — they never disappear.
             final cell = cells[i % cells.length];
+            final isLatest = i == river.length - 1;
+            final width = isLatest ? _centerTileWidth : cell.rect.width;
+            final height = isLatest ? _centerTileHeight : cell.rect.height;
             children.add(AnimatedPositioned(
               key: ValueKey('river-$i'),
-              left: cell.rect.left,
-              top: cell.rect.top,
-              width: cell.rect.width,
-              height: cell.rect.height,
+              left: isLatest
+                  ? _centeredIn(cell.rect.center.dx, width, w)
+                  : cell.rect.left,
+              top: isLatest
+                  ? _centeredIn(cell.rect.center.dy, height, h)
+                  : cell.rect.top,
+              width: width,
+              height: height,
               duration: _riverSettle,
               curve: Curves.easeOut,
               child: AnimatedRotation(
@@ -464,57 +471,14 @@ class _GameViewState extends State<GameView> {
                 curve: Curves.easeOut,
                 child: FittedBox(
                   fit: BoxFit.contain,
-                  child:
-                      TileImage(tile: river[i].tile, width: _centerTileWidth),
-                ),
-              ),
-            ));
-          }
-
-          if (river.isNotEmpty) {
-            // The latest discard: big, centered, highlighted.
-            final last = river.last;
-            children.add(AnimatedPositioned(
-              key: ValueKey('river-${river.length - 1}'),
-              left: (w - _centerTileWidth) / 2 - 5,
-              top: (h - _centerTileHeight) / 2 - 5,
-              width: _centerTileWidth + 10,
-              height: _centerTileHeight + 10,
-              duration: _riverSettle,
-              curve: Curves.easeOut,
-              child: AnimatedRotation(
-                turns: 0,
-                duration: _riverSettle,
-                curve: Curves.easeOut,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: TileImage(
-                      key: ValueKey('center-${last.tile.shortName}'),
-                      tile: last.tile,
-                      width: _centerTileWidth,
-                    ),
+                  child: TileImage(
+                    key: isLatest
+                        ? ValueKey('center-${river[i].tile.shortName}')
+                        : null,
+                    tile: river[i].tile,
+                    width: _centerTileWidth,
                   ),
                 ),
-              ),
-            ));
-            children.add(Positioned(
-              key: const ValueKey('river-label'),
-              left: math.max(0, (w - 200) / 2),
-              top: RiverLayout.labelTop(h),
-              width: 200,
-              child: Text(
-                'discarded by ${_seatLabel(last.discarder)}',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall,
               ),
             ));
           }
@@ -523,6 +487,12 @@ class _GameViewState extends State<GameView> {
       ),
     );
   }
+
+  /// Left/top for a box of [size] centered at [center], clamped so the box
+  /// never leaves the section (the big newest discard overflows its small
+  /// cell near the edges).
+  double _centeredIn(double center, double size, double max) =>
+      (center - size / 2).clamp(0.0, math.max(0.0, max - size)).toDouble();
 
   // ---- South zone (your hand, full width) ----
 

@@ -5,33 +5,24 @@ import 'package:mahjong_app/ui/river_layout.dart';
 
 void main() {
   group('RiverLayout', () {
-    test('no cell overlaps the center exclusion zones', () {
+    test('cells tile the whole section — none are excluded', () {
       const sizes = [(320.0, 200.0), (480.0, 260.0), (200.0, 150.0)];
       for (final (w, h) in sizes) {
         for (var hand = 1; hand < 5; hand++) {
           final cells = RiverLayout.compute(w, h, hand);
-          final excluded = RiverLayout.exclusionRects(w, h);
+          final cols =
+              math.max(2, ((w - 8) / (RiverLayout.tileWidth + 6)).floor());
+          final rows =
+              math.max(2, ((h - 8) / (RiverLayout.tileHeight + 6)).floor());
+          expect(cells.length, cols * rows,
+              reason: 'every grid cell is handed out at ${w}x$h');
           for (final cell in cells) {
-            for (final zone in excluded) {
-              expect(
-                zone.overlaps(cell.rect),
-                isFalse,
-                reason: 'cell ${cell.rect} overlaps zone $zone',
-              );
-            }
+            expect(cell.rect.left, greaterThanOrEqualTo(0));
+            expect(cell.rect.top, greaterThanOrEqualTo(0));
+            expect(cell.rect.right, lessThanOrEqualTo(w));
+            expect(cell.rect.bottom, lessThanOrEqualTo(h));
           }
         }
-      }
-    });
-
-    test('cells fill the area around the center tile', () {
-      final cells = RiverLayout.compute(320, 200, 42);
-      expect(cells.length, greaterThan(15));
-      for (final cell in cells) {
-        expect(cell.rect.left, greaterThanOrEqualTo(0));
-        expect(cell.rect.top, greaterThanOrEqualTo(0));
-        expect(cell.rect.right, lessThanOrEqualTo(320));
-        expect(cell.rect.bottom, lessThanOrEqualTo(200));
       }
     });
 
@@ -61,20 +52,6 @@ void main() {
         }
       }
       expect(anyDifferent, isTrue);
-    });
-
-    test('tiny center sections fall back to all cells (overlaps allowed)',
-        () {
-      final cells = RiverLayout.compute(80, 90, 1);
-      expect(cells, isNotEmpty);
-      final excluded = RiverLayout.exclusionRects(80, 90);
-      var hasOverlap = false;
-      for (final cell in cells) {
-        expect(cell.rotation.abs(), lessThanOrEqualTo(math.pi / 4));
-        if (excluded.any((e) => e.overlaps(cell.rect))) hasOverlap = true;
-      }
-      expect(hasOverlap, isTrue,
-          reason: 'fallback should include overlapping cells');
     });
   });
 }

@@ -422,9 +422,11 @@ Tiles render as images, not text labels:
   above; horizontal scroll fallback), `opponent_zone_widget.dart` (image
   melds — the discard rows were removed 2026-08-27, discards live on the
   table river per `view.md` §6), `game_view.dart` (center last-discard image
-  — now the table river: big upright latest discard, small jittered tiles
-  that avoid the center exclusion zones and land at random tilts, cells from
-  `lib/ui/river_layout.dart` — top-bar mini tile, south header no longer
+  — now the table river: every discard lands directly on its jittered
+  scatter cell with a random tilt; the newest renders big (60×84) on its own
+  cell and shrinks back onto it when the next discard arrives — no center
+  section, no exclusion zones; cells from `lib/ui/river_layout.dart` —
+  top-bar mini tile, south header no longer
   duplicates meld/flower text),
   `claim_dialog.dart` (discard image + chow meld images), `kong_dialog.dart`
   (leading tile images). Sizes per `view.md` §11.

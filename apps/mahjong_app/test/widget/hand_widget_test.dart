@@ -218,8 +218,8 @@ void main() {
       fakeController.pushState(waitingState);
       await tester.pumpAndSettle();
 
-      // One discard: it IS the big center tile (river index 0) — the top
-      // bar mirrors it. No small river tiles yet.
+      // One discard: it renders big on its river cell (river index 0) —
+      // the top bar mirrors it. No small river tiles yet.
       expect(tileImage(Tile.sou3), findsNWidgets(2),
           reason: 'center + top bar must show the fresh discard');
       expect(find.byKey(const ValueKey('center-s3')), findsOneWidget);
@@ -260,8 +260,8 @@ void main() {
       fakeController.pushState(waitingState);
       await tester.pumpAndSettle();
 
-      // The claimed tile leaves the table entirely: no river cell, no big
-      // center tile, no top-bar mention — nothing to claim anymore.
+      // The claimed tile leaves the table entirely: no river cell, no
+      // top-bar mention — nothing to claim anymore.
       expect(find.byKey(const ValueKey('river-0')), findsNothing);
       expect(tileImage(Tile.sou3), findsNothing);
     });
@@ -286,7 +286,7 @@ void main() {
         phase: GamePhase.myTurn,
       ));
 
-      // First discard: south's sou3 (big in the center, river index 0).
+      // First discard: south's sou3 (big on its river cell, index 0).
       fakeController.pushState(GameState.waiting(events: [
         const HandStarted(Seat.east, 0),
         const TurnStarted(Seat.south),
@@ -295,8 +295,8 @@ void main() {
       ]));
       await tester.pumpAndSettle();
 
-      // West discards too: sou3 settles into its river cell (small), and
-      // west's pin8 becomes the big center tile.
+      // West discards too: sou3 shrinks to small on its river cell, and
+      // west's pin8 becomes the newest big tile.
       fakeController.pushState(GameState.waiting(events: [
         const HandStarted(Seat.east, 0),
         const TurnStarted(Seat.south),
@@ -334,9 +334,9 @@ void main() {
           reason: 'earlier river tiles must keep their cell when the pile '
               'grows');
       expect(find.byKey(const ValueKey('river-1')), findsOneWidget,
-          reason: 'the second discard has settled out of the center');
+          reason: 'the second discard has settled to small size');
       expect(find.byKey(const ValueKey('center-s9')), findsOneWidget,
-          reason: 'the newest discard is now the big center tile');
+          reason: 'the newest discard renders big on its river cell');
     });
   });
 
