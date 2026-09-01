@@ -71,7 +71,13 @@ mahjong/
     mahjong_session/                  Block 2
       lib/
         player.dart                   abstract Player interface
-        game_session.dart             turn loop, claims, 連莊, 流局
+        game_session.dart             GameSession class — turn loop + shared helpers (six part files below, same library)
+        game_session_deal.dart        part file — dealing & drawing
+        game_session_actions.dart     part file — action application (discard/kong/chow/pung/kong claims)
+        game_session_claims.dart      part file — claim resolution & priority
+        game_session_scoring.dart     part file — 流局/胡 finish + 連莊 bookkeeping
+        game_session_views.dart       part file — view construction
+        game_session_players.dart     part file — action requests, validation, player replacement
         events.dart                   GameEvent sealed hierarchy
         view.dart                     per-seat visible state
         hand_result.dart              HandResult

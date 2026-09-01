@@ -496,3 +496,20 @@ line, melds + flowers lines, overflow scrolling). Deferred:
   layout assertion is the desired loud failure. Silently falling back to
   `minWidth: 0` would hide a real layout bug: rows would silently stop
   centering instead of crashing in development.
+
+### 2026-09-02 — pre-commit (GameSession split into part files)
+
+Two `ocr review` runs (2 + 2 findings). Fixed: `_broadcast` and
+`_assertEffectiveSize` moved from the `_SessionPlayers`/`_SessionDeal`
+extensions into the main `GameSession` class body (cross-cutting helpers),
+and `_seatOrderFrom` moved there as well. Deferred:
+
+- **`game_session_players.dart` — `_requestClaimAction` does not validate a
+  replacement player's unexpected claim-window action; it silently falls
+  through the `if (action is ...)` chain and is treated as `Pass`
+  (low, bug)**: Reason not fixed: pre-existing behavior, identical in the
+  original monolithic `game_session.dart` before the split; adding a
+  `StateError` guard would change which inputs are accepted (a behavior
+  change) and is out of scope for the behavior-preserving refactor. The
+  primary (non-replacement) path is fully validated by
+  `_resolveClaims`'s `opts.canHu/canKong/canPung/canChow` checks.
