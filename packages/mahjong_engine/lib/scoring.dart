@@ -42,11 +42,12 @@ class ScoreResult {
   /// Net payment for each seat (winner positive, payers negative).
   final Map<Seat, int> payments;
 
-  const ScoreResult({
-    required this.taiBreakdown,
+  ScoreResult({
+    required Map<String, int> taiBreakdown,
     required this.totalTai,
-    required this.payments,
-  });
+    required Map<Seat, int> payments,
+  })  : taiBreakdown = Map.unmodifiable(Map.from(taiBreakdown)),
+        payments = Map.unmodifiable(Map.from(payments));
 
   @override
   bool operator ==(Object other) =>
@@ -56,9 +57,12 @@ class ScoreResult {
       _mapEq(payments, other.payments);
 
   @override
-  int get hashCode => Object.hash(totalTai,
-      Object.hashAllUnordered(taiBreakdown.entries.map((e) => Object.hash(e.key, e.value))),
-      Object.hashAllUnordered(payments.entries.map((e) => Object.hash(e.key, e.value))));
+  int get hashCode => Object.hash(
+      totalTai,
+      Object.hashAllUnordered(
+          taiBreakdown.entries.map((e) => Object.hash(e.key, e.value))),
+      Object.hashAllUnordered(
+          payments.entries.map((e) => Object.hash(e.key, e.value))));
 
   static bool _mapEq<K, V>(Map<K, V> a, Map<K, V> b) {
     if (a.length != b.length) return false;
@@ -123,7 +127,8 @@ class Scorer {
     // For 七對, a standard decomposition may not exist (seven pairs don't
     // partition into 5 melds + 1 pair in general). We allow scoring without
     // a decomposition in that case.
-    final decomp = ctx.decomposition ?? _huDetector.decompositions(hand).firstOrNull;
+    final decomp =
+        ctx.decomposition ?? _huDetector.decompositions(hand).firstOrNull;
 
     if (decomp == null && !isSevenPairs) {
       throw StateError('No valid hand decomposition found for winning hand');
