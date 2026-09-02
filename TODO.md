@@ -82,3 +82,14 @@
      rm -rf $W/.flutter_home $W/.dart_home
      ```
      **Pitfall:** if `pub get` runs with a `HOME` override but *without* `PUB_CACHE=$HOME/.pub-cache`, the app's `.dart_tool/package_config.json` gets rewritten to point at `.dart_home/.pub-cache/...` (inside the scratch HOME). Every later build then fails with `Error reading '.../vector_math_64.dart': No such file or directory`. Fix: re-run `pub get` with `PUB_CACHE` pointing at the real cache. `PUB_CACHE` must also be set explicitly because a custom `HOME` moves the default cache location.
+
+## Priority 6 — Observations from the 2026-09-02 overnight refactor run (TODO candidates)
+
+Recorded by the overnight behavior-preserving refactor run (commits `8ed8011`..`a20de85`, 247 packages + 47 app = 294 tests green at HEAD). Observations only — nothing was changed for these:
+
+- [ ] **Flaky CLI host subprocess test** — `test/e2e/cli_host_test.dart` ("host with 1 human") failed once during the night's full check with `SocketException: Write failed (OS Error: Broken pipe, errno = 32), port = 0`; passed on immediate re-run and in the next full `check.sh`. Subprocess timing race under load. Candidate fix: retry tolerance in the test or a deterministic host-ready handshake (e.g. wait for the printed port line instead of a fixed delay).
+- [ ] **`_decodeMeld` added-kong round-trip is lossy (now test-documented)** — `Meld` stores only `concealed`, so an 加槓 decodes as a melded kong (大明槓). The protocol round-trip test asserts this explicitly as lossy. Adding a `variant` field to `Meld` (engine change + wire-format addition) would make the round-trip lossless and retire the long-standing `_decodeMeld` note in `decisions.md` § "Known limitations".
+- [ ] **Value-equality coverage continues** — `GameState` (`apps/mahjong_app/lib/game_controller.dart`) and `LineReader` (`packages/mahjong_cli/lib/line_reader.dart`) still lack `==`; with the new `GameEvent`/`View` equality, a deep `GameState ==` could simplify controller-test assertions the same way.
+- [ ] **`dart format` CI guard** — several engine files had pre-existing format drift (normalized during the 2026-09-02 run). Candidate: add `dart format --set-exit-if-changed --output=none` to `tool/check.sh` (or CI) to keep the tree format-clean.
+- [ ] **`session.dart` barrel narrowing could continue** — after dropping `Wall`/`Rng` (commit `488b7c8`), the barrel still re-exports `hand_result.dart`/`events.dart` engine-side breadth; check whether any consumer actually needs each re-export before trimming further.
+- [ ] **Commit-message convention divergence** — the 2026-09-02 overnight run used `refactor:`/`test:` prefixes per its task brief; `AGENTS.md` documents `block-N:`/`fix:`. Either amend `AGENTS.md` to bless `refactor:`/`test:`/`docs:` for non-feature work, or leave feature-only `block-N:` in place — pick one so future agents don't have to guess.
