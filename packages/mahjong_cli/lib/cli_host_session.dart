@@ -53,8 +53,10 @@ class CliHostSession {
     stdout.writeln('WebSocket port: ${host.wsPort} (for browser clients only)');
     if (remoteCount > 0) {
       stdout.writeln('Share your IP + the relevant port with players:');
-      stdout.writeln('  CLI/desktop/mobile: join --host <your-IP> --port ${host.port}');
-      stdout.writeln('  Browser (web app): join with <your-IP> port ${host.wsPort}');
+      stdout.writeln(
+          '  CLI/desktop/mobile: join --host <your-IP> --port ${host.port}');
+      stdout.writeln(
+          '  Browser (web app): join with <your-IP> port ${host.wsPort}');
     }
 
     try {

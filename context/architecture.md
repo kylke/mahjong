@@ -128,7 +128,10 @@ mahjong/
       lib/
         cli_player.dart               stdin/stdout Player implementation (local mode)
         cli_view.dart                 hand rendering + menu formatting
-        cli_io.dart                   shared promptAction + printEvent (Block 8, done)
+        cli_io.dart                   facade re-exporting the 3 files below (Block 8, done)
+        cli_prompt.dart               promptAction + claim/kong input readers
+        cli_print.dart                printEvent + formatResultMachineReadable
+        line_reader.dart              LineReader + stdin/buffered/stream impls
         cli_client_session.dart       CLI client over ClientTransport (Block 8, done)
         cli_host_session.dart         CLI host via HostedGame + HostServer (Block 9, done)
         mahjong_cli.dart              barrel export

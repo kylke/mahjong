@@ -7,7 +7,7 @@ import 'package:mahjong_session/view.dart';
 import 'tile_image.dart';
 
 /// A dialog for selecting which tile to kong — mirrors the CLI's
-/// `_readKongAction` in `mahjong_cli/lib/cli_io.dart`.
+/// `_readKongAction` in `mahjong_cli/lib/cli_prompt.dart`.
 ///
 /// Lists all tiles eligible for a concealed kong (`canDeclareKong`) and
 /// added kong (`canAddKong`). Returns the chosen [Action] via

@@ -4,7 +4,7 @@ import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_session/events.dart';
 
 /// A scrollable event log that renders [GameEvent]s as one-line text entries
-/// — mirrors the CLI's `printEvent` function in `mahjong_cli/lib/cli_io.dart`.
+/// — mirrors the CLI's `printEvent` function in `mahjong_cli/lib/cli_print.dart`.
 ///
 /// Auto-scrolls to the bottom when new events arrive.
 class EventLogWidget extends StatefulWidget {

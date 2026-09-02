@@ -529,3 +529,19 @@ Three `ocr review` findings. Fixed: added unit tests for the extracted
   introduced; moving a 6-line pure function into its own file would add a
   single-function module without reducing any real dependency. Colocating
   it with its only widget consumers keeps the extraction self-contained.
+
+### 2026-09-02 — pre-commit (cli_io split into prompting / printing / line-reader)
+
+Three `ocr review` findings. Fixed: package-style import for
+`line_reader.dart` in `cli_prompt.dart` (consistency with the rest of the
+package) and trailing newlines on all four touched files (`dart format`).
+Deferred:
+
+- **`line_reader.dart` — `_StdinLineReader._onLine` trims buffered lines but
+  completes pending waiters with the raw (untrimmed) line; `_StreamLineReader`
+  trims both paths (medium, bug)**: Reason not fixed: pre-existing behavior,
+  identical in the original `cli_io.dart` before the split; trimming the
+  completer path would change which inputs `promptAction` accepts (e.g.
+  whitespace-padded `h` would start matching) — a behavior change, out of
+  scope for the behavior-preserving refactor. `_StreamLineReader` (the test
+  transport) already trims both paths.
