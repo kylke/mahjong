@@ -155,7 +155,11 @@ mahjong/
         client_game_controller.dart   ClientGameController (join remote game)
         ui/
           app_screen.dart             Top-level scaffold
-          mode_selection_view.dart    Play vs Bots / Host / Join menu
+          mode_selection_view.dart    Play vs Bots / Host / Join menu — composes the mode cards (state + start handlers stay here)
+          mode_section_card.dart      SectionCard/SeedField — shared mode-card scaffold + seed input
+          local_mode_card.dart        LocalModeCard — Play vs Bots card (seed + start button)
+          host_mode_card.dart         HostModeCard — Host card (seed + human count + host button; kIsWeb disabled message)
+          join_mode_card.dart         JoinModeCard — Join card (host IP + port + join button)
           settings_view.dart          Settings screen (language/theme/bots/timeout)
           game_view.dart              Main game screen — composes the sub-widgets (interaction state + controller lifecycle stay here)
           game_top_bar.dart           GameTopBar — top bar: turn indicator, wall count, last discard, action timer
