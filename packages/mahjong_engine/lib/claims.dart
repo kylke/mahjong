@@ -12,15 +12,50 @@ class ClaimOptions {
   final bool canKong; // 大明槓 from discard
   final bool canHu;
 
-  const ClaimOptions({
+  ClaimOptions({
     required this.canChow,
-    required this.chowMelds,
+    required List<List<Tile>> chowMelds,
     required this.canPung,
     required this.canKong,
     required this.canHu,
-  });
+  }) : chowMelds = List.unmodifiable(
+            chowMelds.map((m) => List<Tile>.unmodifiable(m)));
 
   bool get canAny => canChow || canPung || canKong || canHu;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ClaimOptions &&
+      canChow == other.canChow &&
+      _chowMeldsEq(chowMelds, other.chowMelds) &&
+      canPung == other.canPung &&
+      canKong == other.canKong &&
+      canHu == other.canHu;
+
+  @override
+  int get hashCode => Object.hash(
+        canChow,
+        Object.hashAll(chowMelds.map((m) => Object.hashAll(m))),
+        canPung,
+        canKong,
+        canHu,
+      );
+
+  static bool _chowMeldsEq(List<List<Tile>> a, List<List<Tile>> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_innerEq(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
+  static bool _innerEq(List<Tile> a, List<Tile> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
   String toString() =>
@@ -42,8 +77,12 @@ ClaimOptions claimsFor(
   HuDetector? huDetector,
 }) {
   if (tile.isFlower) {
-    return const ClaimOptions(
-      canChow: false, chowMelds: [], canPung: false, canKong: false, canHu: false,
+    return ClaimOptions(
+      canChow: false,
+      chowMelds: const [],
+      canPung: false,
+      canKong: false,
+      canHu: false,
     );
   }
 
@@ -100,9 +139,8 @@ List<List<Tile>> _chowMelds(Hand hand, Tile tile) {
     // Need the two non-discarded numbers present in hand.
     final others = cand.where((v) => v != n).toList();
     if (others.every((v) => heldNumbers.contains(v))) {
-      final meld = cand
-          .map((v) => Tile.playTiles[_suitBase(suit) + (v - 1)])
-          .toList();
+      final meld =
+          cand.map((v) => Tile.playTiles[_suitBase(suit) + (v - 1)]).toList();
       result.add(meld);
     }
   }
@@ -111,9 +149,12 @@ List<List<Tile>> _chowMelds(Hand hand, Tile tile) {
 
 int _suitBase(Suit s) {
   switch (s) {
-    case Suit.manzu: return 0;
-    case Suit.pinzu: return 9;
-    case Suit.souzu: return 18;
+    case Suit.manzu:
+      return 0;
+    case Suit.pinzu:
+      return 9;
+    case Suit.souzu:
+      return 18;
   }
 }
 

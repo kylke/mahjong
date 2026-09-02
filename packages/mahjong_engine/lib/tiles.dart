@@ -95,17 +95,52 @@ class Tile implements Comparable<Tile> {
 
   /// All 34 suit/honor tile kinds in id order.
   static const List<Tile> playTiles = [
-    man1, man2, man3, man4, man5, man6, man7, man8, man9,
-    pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9,
-    sou1, sou2, sou3, sou4, sou5, sou6, sou7, sou8, sou9,
-    east, south, west, north,
-    zhong, fa, bai,
+    man1,
+    man2,
+    man3,
+    man4,
+    man5,
+    man6,
+    man7,
+    man8,
+    man9,
+    pin1,
+    pin2,
+    pin3,
+    pin4,
+    pin5,
+    pin6,
+    pin7,
+    pin8,
+    pin9,
+    sou1,
+    sou2,
+    sou3,
+    sou4,
+    sou5,
+    sou6,
+    sou7,
+    sou8,
+    sou9,
+    east,
+    south,
+    west,
+    north,
+    zhong,
+    fa,
+    bai,
   ];
 
   /// All 8 flower/season tile kinds in id order.
   static const List<Tile> flowerTiles = [
-    spring, summer, autumn, winter,
-    plum, orchid, bamboo, chrysanthemum,
+    spring,
+    summer,
+    autumn,
+    winter,
+    plum,
+    orchid,
+    bamboo,
+    chrysanthemum,
   ];
 
   /// All 42 tile kinds.
@@ -174,15 +209,24 @@ class Tile implements Comparable<Tile> {
   /// 冬 (winter) / 竹 (bamboo)  -> north
   bool flowerMatchesSeat(Seat seat) {
     switch (this) {
-      case spring:   return seat == Seat.east;
-      case summer:   return seat == Seat.south;
-      case autumn:   return seat == Seat.west;
-      case winter:   return seat == Seat.north;
-      case plum:     return seat == Seat.east;
-      case orchid:   return seat == Seat.south;
-      case chrysanthemum: return seat == Seat.west;
-      case bamboo:   return seat == Seat.north;
-      default: return false;
+      case spring:
+        return seat == Seat.east;
+      case summer:
+        return seat == Seat.south;
+      case autumn:
+        return seat == Seat.west;
+      case winter:
+        return seat == Seat.north;
+      case plum:
+        return seat == Seat.east;
+      case orchid:
+        return seat == Seat.south;
+      case chrysanthemum:
+        return seat == Seat.west;
+      case bamboo:
+        return seat == Seat.north;
+      default:
+        return false;
     }
   }
 }
@@ -192,11 +236,11 @@ enum Suit { manzu, pinzu, souzu }
 
 /// The seven honor tiles / 字牌.
 enum Honor {
-  east,  // 東
+  east, // 東
   south, // 南
-  west,  // 西
+  west, // 西
   north, // 北
   zhong, // 中
-  fa,    // 發
-  bai,   // 白
+  fa, // 發
+  bai, // 白
 }

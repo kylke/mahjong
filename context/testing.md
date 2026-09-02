@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (233 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **280 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (246 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **293 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -151,11 +151,12 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 - `hand_onesuit_three_identical_chows_yisestongsun.json` — 一色三同順 (same-suit three identical chows)
 - `hand_threesuits_same_chow_sansesantongsun.json` — 三色三同順 (three-suits same chow sequence)
 
-### `mahjong_session` (17 tests)
+### `mahjong_session` (28 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/scripted_hand_test.dart` | e2e | 12 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, claimant doesn't draw after pung, invalid claim throws, flower replacement, wall exhaustion |
 | `test/e2e/replace_player_test.dart` | e2e | 5 | Disconnect handling — `replacePlayer` swaps player on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent notify events, claim window error triggers replacement |
+| `test/unit/value_equality_test.dart` | unit | 11 | Value equality — `==`/`hashCode` for all 9 `GameEvent` types (positive + negative + hashCode assertions), `View` deep equality with per-field mutation coverage (test-local `copyWith` extension; `ClaimOptions` equality exercised via `View.claims`) |
 | `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
 ### `mahjong_bots` (13 tests)
@@ -177,12 +178,12 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/cli_host_smoke_test.dart` | e2e | 1 | Networked CLI subprocess smoke: spawns host (`host --humans 2 --seed 42 --port 0`) + 1 client (`join --host 127.0.0.1 --port <parsed>`) over loopback, drives both in parallel, asserts both pass standard invariants AND host/client results match (host authoritative) |
 | `test/helpers/cli_driver.dart` | helper | — | Subprocess driver: `spawnCli`/`driveCliToCompletion`/`pickInput`/`parseResultLine`/`assertResultInvariants`/`CliProcess`/`CliResult`/`PromptKind`. Spawns real binary, detects prompts via `> ` marker (no trailing newline), picks deterministic legal inputs (hu > kong > discard on own turn; hu > pung > kong > chow > skip on claim), parses machine-readable RESULT line. Uses a custom UTF-8 chunk decoder for multi-byte chars split across stream chunks |
 
-### `mahjong_net` (38 tests)
+### `mahjong_net` (40 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
 | `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` emits seat when client socket closes, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` fires on socket close (renamed from "socket error" in step 4 — `destroy()` is no longer available on `HostConnection`, `close()` is the equivalent), `onDisconnect` fires only once per connection |
-| `test/unit/protocol_round_trip_test.dart` | unit | 28 | Protocol round-trips — `decode(encode(x)) == x` field-by-field for every `Action` subclass (9), every `GameEvent` type (11, incl. `ClaimMade` with `ClaimPung` + `ClaimChow` and `HuDeclared` deal-in + self-draw), all Meld variants via a View round-trip (an added kong decodes lossily as a melded kong — the known `_decodeMeld` limitation, asserted explicitly), full + minimal `View`s, and all `ServerEvent`/`ClientAction` envelope types |
+| `test/unit/protocol_round_trip_test.dart` | unit | 30 | Protocol round-trips — `decode(encode(x)) == x` field-by-field for every `Action` subclass (9), every `GameEvent` type (11, incl. `ClaimMade` with `ClaimPung` + `ClaimChow` and `HuDeclared` deal-in + self-draw), all Meld variants via a View round-trip (an added kong decodes lossily as a melded kong — the known `_decodeMeld` limitation, asserted explicitly), full + minimal `View`s, all `ServerEvent`/`ClientAction` envelope types, and net message value equality (`ViewEvent`/`GameEventMessage` `==`/`hashCode`) |
 
 ### `mahjong_host` (16 tests)
 | File | Type | Tests | What it covers |

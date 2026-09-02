@@ -114,4 +114,61 @@ class View {
   String toString() => 'View(seat=$seat, turn=$currentTurn, '
       'concealed=${concealed.length}, wall=$wallRemaining, '
       'lastDiscard=$lastDiscard by $discarder)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is View &&
+      seat == other.seat &&
+      _listEq(concealed, other.concealed) &&
+      _listEq(melds, other.melds) &&
+      _listEq(flowers, other.flowers) &&
+      _mapListEq(discards, other.discards) &&
+      _mapListEq(allMelds, other.allMelds) &&
+      wallRemaining == other.wallRemaining &&
+      currentTurn == other.currentTurn &&
+      lastDiscard == other.lastDiscard &&
+      discarder == other.discarder &&
+      claims == other.claims &&
+      lastDrawnTile == other.lastDrawnTile &&
+      isMyTurn == other.isMyTurn &&
+      isClaimWindow == other.isClaimWindow &&
+      actionTimeoutSeconds == other.actionTimeoutSeconds;
+
+  @override
+  int get hashCode => Object.hash(
+        seat,
+        Object.hashAll(concealed),
+        Object.hashAll(melds),
+        Object.hashAll(flowers),
+        Object.hashAllUnordered(discards.entries
+            .map((e) => Object.hash(e.key, Object.hashAll(e.value)))),
+        Object.hashAllUnordered(allMelds.entries
+            .map((e) => Object.hash(e.key, Object.hashAll(e.value)))),
+        wallRemaining,
+        currentTurn,
+        lastDiscard,
+        discarder,
+        claims,
+        lastDrawnTile,
+        isMyTurn,
+        isClaimWindow,
+        actionTimeoutSeconds,
+      );
+
+  static bool _listEq<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static bool _mapListEq<V>(Map<Seat, List<V>> a, Map<Seat, List<V>> b) {
+    if (a.length != b.length) return false;
+    for (final e in a.entries) {
+      if (!b.containsKey(e.key)) return false;
+      if (!_listEq(e.value, b[e.key]!)) return false;
+    }
+    return true;
+  }
 }

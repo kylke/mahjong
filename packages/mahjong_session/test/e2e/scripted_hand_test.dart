@@ -12,7 +12,8 @@ import 'package:test/test.dart';
 
 void main() {
   group('GameSession — dealing & turn order', () {
-    test('deals 16 tiles to each player (17 to dealer) and starts with dealer', () async {
+    test('deals 16 tiles to each player (17 to dealer) and starts with dealer',
+        () async {
       // Use a "discard first tile" bot for each seat.
       final players = Seat.values.map((s) {
         return _FirstTileDiscarder(s);
@@ -42,7 +43,8 @@ void main() {
       eastPlayer.onNotify = (e) {
         if (e is TurnStarted) tracker.record(e.seat);
       };
-      final players = [eastPlayer,
+      final players = [
+        eastPlayer,
         _FirstTileDiscarder(Seat.south),
         _FirstTileDiscarder(Seat.west),
         _FirstTileDiscarder(Seat.north),
@@ -83,7 +85,8 @@ void main() {
       for (final p in players) {
         final startEvents = p.receivedEvents.whereType<HandStarted>();
         final endEvents = p.receivedEvents.whereType<HandEnded>();
-        expect(startEvents.length, 1, reason: '${p.seat} should get HandStarted');
+        expect(startEvents.length, 1,
+            reason: '${p.seat} should get HandStarted');
         expect(endEvents.length, 1, reason: '${p.seat} should get HandEnded');
         expect(endEvents.first.result, result);
       }
@@ -125,7 +128,8 @@ void main() {
   });
 
   group('GameSession — discard & draw events', () {
-    test('each turn produces Drawn + Discarded events (for non-dealer turns)', () async {
+    test('each turn produces Drawn + Discarded events (for non-dealer turns)',
+        () async {
       final players = Seat.values.map((s) => _FirstTileDiscarder(s)).toList();
       final session = GameSession(
         players: players,
@@ -177,14 +181,17 @@ void main() {
 
       // Either someone wins or it's a draw. Both are valid outcomes.
       // We mainly verify the session runs to completion without errors.
-      expect(result.winType, anyOf(equals(WinType.selfDraw), equals(WinType.dealIn),
-          equals(WinType.draw)));
+      expect(
+          result.winType,
+          anyOf(equals(WinType.selfDraw), equals(WinType.dealIn),
+              equals(WinType.draw)));
 
       if (result.winner != null) {
         expect(result.scoreResult, isNotNull);
         expect(result.scoreResult!.totalTai, lessThanOrEqualTo(10));
         // Payment conservation.
-        final sum = result.scoreResult!.payments.values.fold(0, (s, v) => s + v);
+        final sum =
+            result.scoreResult!.payments.values.fold(0, (s, v) => s + v);
         expect(sum, 0);
       }
     });
@@ -209,8 +216,10 @@ void main() {
 
       // Should complete without errors.
       final result = await session.runHand();
-      expect(result.winType, anyOf(equals(WinType.selfDraw), equals(WinType.dealIn),
-          equals(WinType.draw)));
+      expect(
+          result.winType,
+          anyOf(equals(WinType.selfDraw), equals(WinType.dealIn),
+              equals(WinType.draw)));
 
       // Verify at least one ClaimMade event was broadcast (if a pung happened).
       final claimEvents = players

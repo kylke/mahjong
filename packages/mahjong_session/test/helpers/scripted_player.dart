@@ -17,12 +17,14 @@ class ScriptedPlayer implements Player {
   int _index = 0;
   final List<GameEvent> receivedEvents = [];
 
-  ScriptedPlayer(this.seat, List<Action> script) : _script = List.unmodifiable(script);
+  ScriptedPlayer(this.seat, List<Action> script)
+      : _script = List.unmodifiable(script);
 
   @override
   Future<Action> requestAction(View view) async {
     if (_index >= _script.length) {
-      throw StateError('ScriptedPlayer($seat) ran out of actions at index $_index');
+      throw StateError(
+          'ScriptedPlayer($seat) ran out of actions at index $_index');
     }
     final action = _script[_index++];
     return action;

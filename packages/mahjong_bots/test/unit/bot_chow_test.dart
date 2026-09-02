@@ -54,7 +54,7 @@ void main() {
           Tile.east,
         ],
         discarded: Tile.man3,
-        claims: const ClaimOptions(
+        claims: ClaimOptions(
           canChow: true,
           chowMelds: [
             [Tile.man3, Tile.man4, Tile.man5],
@@ -97,7 +97,7 @@ void main() {
           Tile.west,
         ],
         discarded: Tile.man3,
-        claims: const ClaimOptions(
+        claims: ClaimOptions(
           canChow: true,
           chowMelds: [
             [Tile.man1, Tile.man2, Tile.man3],
@@ -134,7 +134,7 @@ void main() {
           Tile.east,
         ],
         discarded: Tile.man3,
-        claims: const ClaimOptions(
+        claims: ClaimOptions(
           canChow: true,
           chowMelds: [
             [Tile.man3, Tile.man4, Tile.man5],

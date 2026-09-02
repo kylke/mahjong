@@ -185,8 +185,7 @@ bool _isThreeConcealedPungs(WinContext ctx, HandDecomposition decomp) {
   // count (they're always concealed=true in the partition).
   final handMelds = ctx.hand.melds;
   final concealedPartitionMelds = decomp.melds.skip(handMelds.length);
-  final concealedPungs = concealedPartitionMelds.where(
-      (m) => m.isTriplet);
+  final concealedPungs = concealedPartitionMelds.where((m) => m.isTriplet);
   final concealedHandPungs = handMelds.where((m) => m.isTriplet && m.concealed);
   return concealedPungs.length + concealedHandPungs.length >= 3;
 }
@@ -195,8 +194,7 @@ bool _isFourConcealedPungs(WinContext ctx, HandDecomposition decomp) {
   // Four concealed pungs.
   final handMelds = ctx.hand.melds;
   final concealedPartitionMelds = decomp.melds.skip(handMelds.length);
-  final concealedPungs = concealedPartitionMelds.where(
-      (m) => m.isTriplet);
+  final concealedPungs = concealedPartitionMelds.where((m) => m.isTriplet);
   final concealedHandPungs = handMelds.where((m) => m.isTriplet && m.concealed);
   return concealedPungs.length + concealedHandPungs.length >= 4;
 }

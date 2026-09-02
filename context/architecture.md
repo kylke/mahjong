@@ -85,6 +85,7 @@ mahjong/
       test/
         e2e/scripted_hand_test.dart
         e2e/replace_player_test.dart   Disconnect handling — replacePlayer + onPlayerError
+        unit/value_equality_test.dart   Value equality (GameEvent ×9, View deep, ClaimOptions)
         helpers/scripted_player.dart
       pubspec.yaml
     mahjong_bots/                     Block 3

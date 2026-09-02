@@ -351,6 +351,30 @@ void main() {
       expect(out.action, const Discard(Tile.man1));
     });
   });
+
+  group('net message value equality', () {
+    test('ViewEvent — equal views, distinct instances', () {
+      final a = ViewEvent(_fullView());
+      final b = ViewEvent(_fullView());
+      expect(identical(a, b), isFalse);
+      expect(a, equals(b));
+      expect(a.hashCode, b.hashCode);
+      expect(
+        a,
+        isNot(equals(ViewEvent(_fullView().withTimeoutSeconds(61)))),
+      );
+    });
+
+    test('GameEventMessage equality', () {
+      const a =
+          GameEventMessage(KongDeclared(Seat.west, Tile.fa, KongVariant.added));
+      const b =
+          GameEventMessage(KongDeclared(Seat.west, Tile.fa, KongVariant.added));
+      expect(a, equals(b));
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(equals(const GameEventMessage(Drawn(Seat.west)))));
+    });
+  });
 }
 
 void _expectViewFields(View out, View v) {

@@ -47,6 +47,12 @@ class ViewEvent extends ServerEvent {
   String get type => 'view';
   @override
   Map<String, dynamic> toJson() => {'type': type, 'view': _encodeView(view)};
+
+  @override
+  bool operator ==(Object other) => other is ViewEvent && view == other.view;
+
+  @override
+  int get hashCode => Object.hash(type, view);
 }
 
 class GameEventMessage extends ServerEvent {
@@ -58,6 +64,13 @@ class GameEventMessage extends ServerEvent {
   @override
   Map<String, dynamic> toJson() =>
       {'type': type, 'event': _encodeGameEvent(event)};
+
+  @override
+  bool operator ==(Object other) =>
+      other is GameEventMessage && event == other.event;
+
+  @override
+  int get hashCode => Object.hash(type, event);
 }
 
 class ResultEvent extends ServerEvent {

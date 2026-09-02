@@ -31,7 +31,7 @@ void main() {
         isClaimWindow: true,
         lastDiscard: Tile.man5,
         discarder: Seat.south,
-        claims: const ClaimOptions(
+        claims: ClaimOptions(
           canChow: false,
           chowMelds: [],
           canPung: true,
@@ -53,7 +53,7 @@ void main() {
         isClaimWindow: true,
         lastDiscard: Tile.zhong,
         discarder: Seat.south,
-        claims: const ClaimOptions(
+        claims: ClaimOptions(
           canChow: false,
           chowMelds: [],
           canPung: true,
@@ -76,7 +76,7 @@ void main() {
         isClaimWindow: true,
         lastDiscard: Tile.man3,
         discarder: Seat.south,
-        claims: const ClaimOptions(
+        claims: ClaimOptions(
           canChow: true,
           chowMelds: [
             [Tile.man1, Tile.man2, Tile.man3]

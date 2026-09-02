@@ -17,7 +17,7 @@ void main() {
     late ClaimOptions claims;
 
     setUp(() {
-      claims = const ClaimOptions(
+      claims = ClaimOptions(
         canChow: true,
         chowMelds: [
           [Tile.pin4, Tile.pin5, Tile.pin6],

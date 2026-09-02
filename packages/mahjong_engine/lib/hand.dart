@@ -64,7 +64,9 @@ class Meld {
 
   @override
   bool operator ==(Object other) =>
-      other is Meld && kind == other.kind && concealed == other.concealed &&
+      other is Meld &&
+      kind == other.kind &&
+      concealed == other.concealed &&
       _listEq(tiles, other.tiles);
 
   @override
@@ -116,12 +118,14 @@ class Hand {
   /// The seat this hand belongs to (for seat-wind matching).
   final Seat seat;
 
-  Hand(this.seat, {List<Tile>? concealed, List<Meld>? melds, List<Tile>? flowers})
+  Hand(this.seat,
+      {List<Tile>? concealed, List<Meld>? melds, List<Tile>? flowers})
       : concealed = concealed != null ? List.of(concealed) : [],
         melds = melds != null ? List.of(melds) : [],
         flowers = flowers != null ? List.of(flowers) : [];
 
-  Hand copy() => Hand(seat, concealed: [...concealed], melds: [...melds], flowers: [...flowers]);
+  Hand copy() => Hand(seat,
+      concealed: [...concealed], melds: [...melds], flowers: [...flowers]);
 
   /// Count of kongs in [melds].
   int get kongCount => melds.where((m) => m.isKong).length;
@@ -129,7 +133,8 @@ class Hand {
   /// Effective hand size including kong extras.
   /// Should equal 16 + kongCount when the hand is "complete" (after a discard
   /// or after a draw, before the next discard).
-  int get effectiveSize => concealed.length + melds.fold(0, (s, m) => s + m.size);
+  int get effectiveSize =>
+      concealed.length + melds.fold(0, (s, m) => s + m.size);
 
   /// All triplet melds.
   Iterable<Meld> get triplets => melds.where((m) => m.isTriplet);
@@ -188,5 +193,6 @@ class Hand {
   bool hasConcealed(Tile t) => countConcealed(t) > 0;
 
   @override
-  String toString() => 'Hand($seat, concealed=$concealed, melds=$melds, flowers=$flowers)';
+  String toString() =>
+      'Hand($seat, concealed=$concealed, melds=$melds, flowers=$flowers)';
 }

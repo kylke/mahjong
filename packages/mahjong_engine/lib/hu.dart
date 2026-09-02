@@ -15,7 +15,8 @@ class HandDecomposition {
   @override
   bool operator ==(Object other) =>
       other is HandDecomposition &&
-      _meldListEq(melds, other.melds) && pair == other.pair;
+      _meldListEq(melds, other.melds) &&
+      pair == other.pair;
 
   @override
   int get hashCode => Object.hash(Object.hashAll(melds), pair);
@@ -73,7 +74,8 @@ class HuDetector {
 
   /// True iff [hand] is a winning hand.
   bool isWinning(Hand hand) =>
-      decompositions(hand).isNotEmpty || const SevenPairsPattern().matches(hand);
+      decompositions(hand).isNotEmpty ||
+      const SevenPairsPattern().matches(hand);
 }
 
 /// Recursively partition [counts] into [meldsRemaining] 3-tile melds and
@@ -122,8 +124,10 @@ void _partition(
   if (lowest.isSuit && lowest.number <= 7) {
     final t2 = Tile.playTiles[lowest.id + 1];
     final t3 = Tile.playTiles[lowest.id + 2];
-    if (t2.suit == lowest.suit && t3.suit == lowest.suit &&
-        (counts[t2] ?? 0) > 0 && (counts[t3] ?? 0) > 0) {
+    if (t2.suit == lowest.suit &&
+        t3.suit == lowest.suit &&
+        (counts[t2] ?? 0) > 0 &&
+        (counts[t3] ?? 0) > 0) {
       _use(counts, lowest, 1);
       _use(counts, t2, 1);
       _use(counts, t3, 1);
@@ -186,8 +190,10 @@ void _partitionMeldsOnly(
   if (lowest.isSuit && lowest.number <= 7) {
     final t2 = Tile.playTiles[lowest.id + 1];
     final t3 = Tile.playTiles[lowest.id + 2];
-    if (t2.suit == lowest.suit && t3.suit == lowest.suit &&
-        (counts[t2] ?? 0) > 0 && (counts[t3] ?? 0) > 0) {
+    if (t2.suit == lowest.suit &&
+        t3.suit == lowest.suit &&
+        (counts[t2] ?? 0) > 0 &&
+        (counts[t3] ?? 0) > 0) {
       _use(counts, lowest, 1);
       _use(counts, t2, 1);
       _use(counts, t3, 1);
@@ -216,6 +222,7 @@ Tile? _lowestTile(Map<Tile, int> counts) {
 void _use(Map<Tile, int> counts, Tile t, int n) {
   counts[t] = (counts[t] ?? 0) - n;
 }
+
 void _restore(Map<Tile, int> counts, Tile t, int n) {
   counts[t] = (counts[t] ?? 0) + n;
 }
