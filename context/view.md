@@ -113,8 +113,9 @@ the East side of a real table. A client seated elsewhere sees their own seat
 at the bottom with the same relative arrangement.
 
 The center area (between the two side columns) holds the **table river** —
-all discarded tiles. Claims are surfaced as an auto-shown modal dialog
-(§8), not as in-center indicators. This gives the top and bottom zones
+all discarded tiles. Claims are surfaced as a non-modal popup anchored just
+below the newest discard (§8), not as in-center indicators. This gives the
+top and bottom zones
 maximum horizontal space for their hands and melds, while the side columns
 are compact.
 
@@ -229,7 +230,7 @@ buttons and hand tappability indicate it's their turn.
 |---|---|---|
 | `isMyTurn == true` | Highlighted border, full opacity | Enabled (Hu/Kong visible if available, tiles tappable) |
 | `isMyTurn == false` | Dimmed | Disabled (greyed out, not tappable) |
-| `isClaimWindow == true` | Highlighted border | Claim dialog auto-shown (see §8) |
+| `isClaimWindow == true` | Dimmed + disabled — the claim popup takes over (see §8) | Disabled (not tappable during the claim window — an accidental discard would silently degrade to a pass); the non-modal claim popup is anchored below the newest discard |
 
 ## 6. Center area — the table river
 
@@ -242,7 +243,7 @@ sections.
 |---|---|---|---|
 | Newest discard | Always (while it is the latest) | `riverTilesFromEvents` event replay | Tile image rendered big (60×84) directly on its jittered scatter cell — centered on the cell, clamped so it never leaves the section, keeping the random tilt it landed at; no border or highlight (size alone marks it) |
 | Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid covering the whole center section — cells are assigned by discard order so positions never shift as the pile grows (rare overflow tiles wrap around and share cells; they never vanish); each tile keeps the random tilt (±45°) it landed at |
-| Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) |
+| Claim indicator | `View.isClaimWindow == true` | `View.claims` | Non-modal claim popup anchored just below the newest (big) discard (see §8) |
 
 River rules:
 
@@ -313,23 +314,43 @@ concealed tile. Tap → opens kong dialog (see below).
 
 ### Claim window (`GamePhase.claimWindow`)
 
-When an opponent discards a tile you can claim, a **claim dialog** auto-appears
-(`AlertDialog`, non-dismissable):
+When an opponent discards a tile you can claim, a **non-modal claim popup**
+appears anchored just below the newest (big) river tile (2026-09-02 —
+replaced the centered modal `AlertDialog`). `GameView` owns a `LayerLink`
+plus an `OverlayEntry`: while `phase == claimWindow` and the pending view has
+claimable options (`claims.canAny` + `lastDiscard != null`), the popup is
+inserted into the app overlay (post-frame callback, `Overlay.maybeOf`) with a
+`CompositedTransformFollower` (target anchor bottomCenter, follower anchor
+topCenter, 6px offset), so it appears directly below the big discarded tile
+and extends over the south zone if the tile sits near the table edge.
+`TableRiverWidget` wraps only the newest tile in a `CompositedTransformTarget`
+(a `LayerLink` allows exactly one leader per frame). There is **no barrier** —
+the rest of the screen stays interactive. Dismissal is state-driven: the
+overlay is removed when the claim window ends; a superseded action
+(`StateError` from `submitAction`) keeps the popup so the user can choose
+again. The popup widget (`ClaimPopup`, a stateless presenter) never dismisses
+itself — it reports the chosen action through `onAction`.
 
 | Button | Condition | Action |
 |---|---|---|
-| Hu (胡) | `claims.canHu` | `submitAction(Hu())` |
+| Hu (胡) 🏆 | `claims.canHu` | `submitAction(Hu())` |
 | Pung (碰) | `claims.canPung` | `submitAction(ClaimPung(lastDiscard))` |
 | Kong (槓) | `claims.canKong` | `submitAction(ClaimKong(lastDiscard))` |
 | Chow (吃) | `claims.canChow` | `submitAction(ClaimChow(lastDiscard, chowMelds[n]))` — one row per candidate meld |
 | Skip | Always | `submitAction(Pass())` |
 
-Claim rows carry no letter prefixes (2026-08-27 — the CLI's P/K/c0/c1
-keyboard identifiers do not apply to tap rows); Hu keeps its trophy leading
-icon. Each chow button shows the label `Chow (吃)` followed by the 3 meld
-tiles as images. The dialog title reads `"<discarder> discarded"` with the
-tile image after the text. Kong dialog rows show the kongable tile as a
-leading image.
+The popup is a compact Material card (elevation 6, fixed 240px width in game
+usage) captioned `"<discarder> discarded"` (localized seat label via
+`AppSettings.seatLabel`; no tile image — the anchored big discard itself sits
+directly above). Claim rows carry no letter prefixes (2026-08-27 — the CLI's
+P/K/c0/c1 keyboard identifiers do not apply to tap rows); Hu keeps its trophy
+icon. Each chow row shows the label `Chow (吃)` followed by the 3 meld tiles
+as images. Kong dialog rows show the kongable tile as a leading image.
+
+While the claim window is open the south zone (hand + Hu/Kong buttons) is
+**dimmed/disabled** (`isActivePhase = phase == myTurn` only) — the old
+modal's barrier used to block the hand; without the barrier an accidental
+discard would silently degrade to a pass.
 
 ### Waiting (`GamePhase.waiting`)
 
@@ -461,7 +482,7 @@ Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 | Own melds (HandWidget) | 30px | 42px | Grouped per meld |
 | Flowers | 26px | 36.4px | Own + opponents |
 | Top bar "Last" | 14px | 19.6px | Inline mini tile |
-| Claim dialog | 34px | 47.6px | Title tile; chow options 22px |
+| Claim popup | — | — | No tile image (the anchored big discard sits directly above); chow option rows 22px |
 | Kong dialog | 24px | 33.6px | Leading tile per option |
 | Newest discard (big, on its river cell) | 60px | 84px | Emphasis — size alone marks it (no border box); centered on its jittered scatter cell, clamped to the section |
 | Table river (settled tiles) | 26px | 36.4px | Jittered grid covering the whole center section (no excluded cells); cells assigned by discard order, random tilt per tile, no ownership marking |
@@ -471,9 +492,9 @@ Tile widgets carry no default key — identical tile kinds can legitimately
 repeat as siblings (hand copies, pungs, river tiles), which would trip
 Flutter's duplicate-key assertion. Callers needing lookup pass an explicit
 context-unique key (`ValueKey('center-<shortName>')` for the newest river
-discard — historical name; only the newest tile carries a key),
-`ValueKey('topbar-<shortName>')` for the top bar,
-`ValueKey('claim-discard-<shortName>')` in the claim dialog); the drawn-tile
+discard — historical name; only the newest tile carries a key) and
+`ValueKey('topbar-<shortName>')` for the top bar (the claim popup's chow meld
+tiles carry no key); the drawn-tile
 highlight wrapper carries `ValueKey('tile-drawn-<shortName>')` (unique per
 hand). Tests locate hand tiles via
 `find.byWidgetPredicate` on `TileImage.tile`. Every `TileImage` sets a

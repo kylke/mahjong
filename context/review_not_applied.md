@@ -545,3 +545,29 @@ Deferred:
   whitespace-padded `h` would start matching) — a behavior change, out of
   scope for the behavior-preserving refactor. `_StreamLineReader` (the test
   transport) already trims both paths.
+
+### 2026-09-02 — pre-commit (non-modal claim popup)
+
+Four `ocr review` runs (6 + 4 + 3 findings; one run also reported stale
+`file_read` errors for the deleted `claim_dialog.dart` files — expected).
+Fixed: the LayerLink single-leader violation (only the newest river tile is
+a `CompositedTransformTarget`), post-frame overlay insert with re-entrancy
+guards, localized discarder caption via `AppSettings.seatLabel` instead of
+the raw enum name, strict current-state gating (no `_lastView` stale flash),
+state-driven popup dismissal, south zone disabled/dimmed during the claim
+window (the old modal's barrier used to block it — an accidental discard
+there would silently degrade to a pass), `Overlay.maybeOf` guard,
+`claims.canAny` guard (no Skip-only popup), popup kept when `submitAction`
+throws `StateError`, plus the removal-path and superseded-action tests.
+Deferred:
+
+- **`game_view.dart` `_isDisposed` flag for the post-frame insert callback
+  (medium, bug)**: Reason not fixed: the existing `!mounted` guard already
+  short-circuits before `Overlay.of(context)` is reached and is the
+  canonical Flutter disposal check; a parallel `_disposed` flag duplicates
+  it without covering any additional case.
+- **`claim_popup_test.dart` `_FakeGameController.start()` never-completing
+  Completer (low, test)**: Reason not fixed: intentional — these tests end
+  before the hand completes and nothing awaits the future's completion;
+  completing it with an error in `dispose()` would fire `_start`'s error
+  path mid-teardown and push a spurious ended state for no benefit.

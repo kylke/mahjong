@@ -15,7 +15,7 @@ Read these files **in this order** before writing any code:
 
 ## Current state
 
-**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode, disconnect handling (client→bot substitution, host→friendly message). All 15 special-hand patterns implemented (D3 complete — see `TODO.md`). 247 tests passing across the 6 `packages/` (+47 in `apps/mahjong_app` = 294 total; verified 2026-09-02). `dart analyze` fully clean (0 issues, 0 infos across all packages).
+**Done (Blocks 1, 2, 3, 4, 5, 6, 7, 8, 9):** Rules engine, game session, heuristic bots, CLI, networking transport, host assembly, LAN transport fixes, CLI client mode, CLI host mode, disconnect handling (client→bot substitution, host→friendly message). All 15 special-hand patterns implemented (D3 complete — see `TODO.md`). 247 tests passing across the 6 `packages/` (+50 in `apps/mahjong_app` = 297 total; verified 2026-09-02). `dart analyze` fully clean (0 issues, 0 infos across all packages).
 
 **Done:** Flutter app skeleton — `apps/mahjong_app/` (all 9 steps complete: `GameController` seam + 3 controllers + Flutter scaffolding + mode selection screen + full game screen widgets + result screen).
 

@@ -176,7 +176,7 @@ mahjong/
           event_log_widget.dart       Scrollable event log
           result_widget.dart          Game over screen
           kong_dialog.dart            Kong selection dialog
-          claim_dialog.dart           Claim window dialog
+          claim_popup.dart            ClaimPopup — non-modal claim panel anchored below the newest discard
       web/                               Flutter web platform (index.html, manifest.json)
       test/
         smoke_test.dart                  package harness sanity check
@@ -188,7 +188,7 @@ mahjong/
         river_layout_test.dart           RiverLayout full-grid tiling / tilt bounds / determinism (flutter test)
         event_derivation_test.dart       riverTilesFromEvents replay + extractDealer unit tests (flutter test)
         widget/hand_widget_test.dart      HandWidget + GameView tap-to-discard (flutter test)
-        widget/claim_dialog_test.dart     ClaimDialog title order, no letter prefixes (flutter test)
+        widget/claim_popup_test.dart      ClaimPopup rows/actions + GameView show/submit (flutter test)
       pubspec.yaml
   tool/
     check.sh                          runs dart analyze + dart test (6 packages) then app analyze + test (flutter_tools.snapshot directly, or flutter if installed; read-only-SDK resilient — see testing.md § "CI command")

@@ -45,10 +45,15 @@ class TableRiverWidget extends StatefulWidget {
   final List<({Tile tile, Seat discarder})> river;
   final int handNumber;
 
+  /// Anchored to the big newest discard so the claim popup (rendered in an
+  /// overlay by `GameView`) can position itself just below the tile.
+  final LayerLink claimLink;
+
   const TableRiverWidget({
     super.key,
     required this.river,
     required this.handNumber,
+    required this.claimLink,
   });
 
   @override
@@ -127,13 +132,21 @@ class _TableRiverWidgetState extends State<TableRiverWidget> {
                 curve: Curves.easeOut,
                 child: FittedBox(
                   fit: BoxFit.contain,
-                  child: TileImage(
-                    key: isLatest
-                        ? ValueKey('center-${river[i].tile.shortName}')
-                        : null,
-                    tile: river[i].tile,
-                    width: _centerTileWidth,
-                  ),
+                  // Only the newest tile is a LayerLink leader — a link
+                  // allows exactly one leader per frame. The claim popup
+                  // follower uses showWhenUnlinked: false, so it stays
+                  // hidden until this target is built and laid out.
+                  child: isLatest
+                      ? CompositedTransformTarget(
+                          link: widget.claimLink,
+                          child: TileImage(
+                            key: ValueKey(
+                                'center-${river[i].tile.shortName}'),
+                            tile: river[i].tile,
+                            width: _centerTileWidth,
+                          ),
+                        )
+                      : TileImage(tile: river[i].tile, width: _centerTileWidth),
                 ),
               ),
             ));

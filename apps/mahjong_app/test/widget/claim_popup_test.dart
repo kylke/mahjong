@@ -1,0 +1,327 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart' hide Action, View;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mahjong_engine/action.dart' as engine;
+import 'package:mahjong_engine/claims.dart';
+import 'package:mahjong_engine/seat.dart';
+import 'package:mahjong_engine/tiles.dart';
+import 'package:mahjong_session/events.dart';
+import 'package:mahjong_session/hand_result.dart';
+import 'package:mahjong_session/view.dart';
+
+import 'package:mahjong_app/game_controller.dart';
+import 'package:mahjong_app/settings.dart';
+import 'package:mahjong_app/ui/claim_popup.dart';
+import 'package:mahjong_app/ui/game_view.dart';
+import 'package:mahjong_app/ui/tile_image.dart';
+
+/// Finds every rendered [TileImage] for [tile].
+Finder tileImage(Tile tile) =>
+    find.byWidgetPredicate((w) => w is TileImage && w.tile == tile);
+
+View _claimView({
+  bool canHu = false,
+  Seat seat = Seat.east,
+}) {
+  return View(
+    seat: seat,
+    concealed: const [Tile.man1, Tile.man2, Tile.man3],
+    melds: [],
+    flowers: [],
+    discards: {},
+    allMelds: {},
+    wallRemaining: 60,
+    currentTurn: Seat.south,
+    isMyTurn: false,
+    lastDiscard: Tile.pin5,
+    discarder: Seat.north,
+    isClaimWindow: true,
+    claims: ClaimOptions(
+      canChow: true,
+      chowMelds: [
+        [Tile.pin4, Tile.pin5, Tile.pin6],
+        [Tile.pin5, Tile.pin6, Tile.pin7],
+      ],
+      canPung: true,
+      canKong: true,
+      canHu: canHu,
+    ),
+  );
+}
+
+class _FakeGameController extends GameController {
+  final StreamController<GameState> _stateController =
+      StreamController<GameState>.broadcast();
+  final List<engine.Action> submittedActions = [];
+
+  /// When true, [submitAction] throws `StateError` (simulating a superseded
+  /// action) without recording it.
+  bool throwOnSubmit = false;
+
+  void pushState(GameState state) => _stateController.add(state);
+
+  @override
+  Seat get mySeat => Seat.east;
+
+  @override
+  Stream<GameState> get stateStream => _stateController.stream;
+
+  @override
+  void submitAction(engine.Action action) {
+    if (throwOnSubmit) throw StateError('action superseded');
+    submittedActions.add(action);
+  }
+
+  final Completer<HandResult> _handComplete = Completer<HandResult>();
+
+  @override
+  void continueToNextHand() {}
+
+  @override
+  Future<HandResult> start() => _handComplete.future;
+
+  @override
+  Future<void> dispose() async {
+    await _stateController.close();
+  }
+}
+
+void main() {
+  group('ClaimPopup', () {
+    late ClaimOptions claims;
+
+    setUp(() {
+      claims = ClaimOptions(
+        canChow: true,
+        chowMelds: [
+          [Tile.pin4, Tile.pin5, Tile.pin6],
+          [Tile.pin5, Tile.pin6, Tile.pin7],
+        ],
+        canPung: true,
+        canKong: true,
+        canHu: false,
+      );
+    });
+
+    testWidgets('renders caption + option rows, no letter prefixes',
+        (tester) async {
+      var actions = <engine.Action>[];
+      await tester.pumpWidget(MaterialApp(
+        home: ClaimPopup(
+          claims: claims,
+          tile: Tile.pin5,
+          discarderLabel: 'North',
+          onAction: actions.add,
+        ),
+      ));
+
+      expect(find.text('North discarded'), findsOneWidget);
+      expect(find.text('Pung (碰)'), findsOneWidget);
+      expect(find.text('Kong (槓)'), findsOneWidget);
+      expect(find.text('Chow (吃)'), findsNWidgets(2));
+      expect(find.text('Hu (胡)'), findsNothing);
+      expect(find.text('Skip'), findsOneWidget);
+      // No letter prefixes (regression from the CLI menu style).
+      expect(find.text('P'), findsNothing);
+      expect(find.text('K'), findsNothing);
+      expect(find.text('C0'), findsNothing);
+      // The two chow options show their three meld tiles each; the
+      // caption is text-only (the actual tile renders big right above
+      // the popup in the game screen).
+      expect(tileImage(Tile.pin4), findsOneWidget);
+      expect(tileImage(Tile.pin7), findsOneWidget);
+      expect(tileImage(Tile.pin5), findsNWidgets(2),
+          reason: 'both chow melds render pin5');
+      expect(actions, isEmpty);
+    });
+
+    testWidgets('Hu row appears when canHu', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: ClaimPopup(
+          claims: _claimView(canHu: true).claims!,
+          tile: Tile.pin5,
+          discarderLabel: 'North',
+          onAction: (_) {},
+        ),
+      ));
+
+      expect(find.text('Hu (胡)'), findsOneWidget);
+      expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+    });
+
+    testWidgets('tapping rows reports the corresponding actions',
+        (tester) async {
+      final actions = <engine.Action>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: ClaimPopup(
+            claims: claims,
+            tile: Tile.pin5,
+            discarderLabel: 'North',
+            onAction: actions.add,
+          ),
+        ),
+      ));
+
+      // ClaimPopup is a stateless presenter — it does not dismiss itself
+      // on selection; dismissal is the parent's responsibility (GameView
+      // removes the overlay in _onClaimAction). Each row stays tappable.
+      await tester.tap(find.text('Pung (碰)'));
+      await tester.pump();
+      await tester.tap(find.text('Chow (吃)').first);
+      await tester.pump();
+      await tester.tap(find.text('Kong (槓)'));
+      await tester.pump();
+      await tester.tap(find.text('Skip'));
+      await tester.pump();
+
+      expect(actions.length, 4);
+      expect(actions[0], isA<engine.ClaimPung>());
+      expect((actions[0] as engine.ClaimPung).tile, Tile.pin5);
+      expect(actions[1], isA<engine.ClaimChow>());
+      expect((actions[1] as engine.ClaimChow).meld,
+          [Tile.pin4, Tile.pin5, Tile.pin6]);
+      expect(actions[2], isA<engine.ClaimKong>());
+      expect(actions.last, isA<engine.Pass>());
+    });
+  });
+
+  group('GameView claim popup', () {
+    testWidgets('claim window shows the popup below the tile; choice submits',
+        (tester) async {
+      final fakeController = _FakeGameController();
+
+      await tester.pumpWidget(MaterialApp(
+        home: GameView(
+          controller: fakeController,
+          settings: AppSettings(),
+        ),
+      ));
+
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+        ],
+        phase: GamePhase.claimWindow,
+      ));
+      await tester.pump();
+      // Second pump: the popup is inserted in a post-frame callback (its
+      // LayerLink target must be built first), then rendered in the next.
+      await tester.pump();
+
+      // The big discard + the anchored popup are both present, and the
+      // rest of the screen is not covered by a modal barrier.
+      expect(find.byKey(const ValueKey('center-p5')), findsOneWidget);
+      expect(find.text('North discarded'), findsOneWidget);
+      expect(find.text('Pung (碰)'), findsOneWidget);
+
+      await tester.tap(find.text('Pung (碰)'));
+      await tester.pump();
+
+      expect(fakeController.submittedActions.length, 1);
+      expect(fakeController.submittedActions.first, isA<engine.ClaimPung>());
+
+      // Dismissal is state-driven: the popup persists until the session's
+      // next push ends the claim window.
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+          const ClaimMade(Seat.east, engine.ClaimPung(Tile.pin5)),
+        ],
+        phase: GamePhase.waiting,
+      ));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('North discarded'), findsNothing);
+    });
+
+    testWidgets('popup stays when submitAction is superseded',
+        (tester) async {
+      final fakeController = _FakeGameController()..throwOnSubmit = true;
+
+      await tester.pumpWidget(MaterialApp(
+        home: GameView(
+          controller: fakeController,
+          settings: AppSettings(),
+        ),
+      ));
+
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+        ],
+        phase: GamePhase.claimWindow,
+      ));
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.text('Pung (碰)'));
+      await tester.pump();
+      await tester.pump();
+
+      // The submit threw StateError — the popup must stay so the user can
+      // choose again.
+      expect(fakeController.submittedActions, isEmpty);
+      expect(find.text('North discarded'), findsOneWidget);
+    });
+
+    testWidgets('popup disappears when the claim window ends',
+        (tester) async {
+      final fakeController = _FakeGameController();
+
+      await tester.pumpWidget(MaterialApp(
+        home: GameView(
+          controller: fakeController,
+          settings: AppSettings(),
+        ),
+      ));
+
+      // First show the popup in the claim window.
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+        ],
+        phase: GamePhase.claimWindow,
+      ));
+      await tester.pump();
+      await tester.pump(); // post-frame callback inserts the overlay
+      expect(find.text('North discarded'), findsOneWidget);
+
+      // Then the window ends (someone claimed) — the popup must be removed.
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+          const ClaimMade(Seat.east, engine.ClaimPung(Tile.pin5)),
+        ],
+        phase: GamePhase.waiting,
+      ));
+      await tester.pump();
+      // Second pump: the stream event is delivered between frames, so the
+      // overlay removal rebuilds in this frame.
+      await tester.pump();
+
+      expect(find.text('North discarded'), findsNothing);
+    });
+  });
+}

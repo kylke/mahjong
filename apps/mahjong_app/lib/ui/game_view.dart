@@ -10,7 +10,7 @@ import 'package:mahjong_session/view.dart';
 
 import 'package:mahjong_app/settings.dart';
 import 'app_screen.dart';
-import 'claim_dialog.dart';
+import 'claim_popup.dart';
 import 'event_log_toggle.dart';
 import 'game_top_bar.dart';
 import 'kong_dialog.dart';
@@ -55,7 +55,8 @@ class _GameViewState extends State<GameView> {
   Seat? _currentTurn;
   Tile? _selectedTile;
   StreamSubscription<GameState>? _subscription;
-  bool _claimDialogShown = false;
+  OverlayEntry? _claimOverlay;
+  final LayerLink _claimLink = LayerLink();
   bool _isRestarting = false;
   bool _eventLogExpanded = false;
 
@@ -93,25 +94,83 @@ class _GameViewState extends State<GameView> {
       _selectedTile = null;
     }
     setState(() => _state = state);
-    if (state.phase == GamePhase.claimWindow && !_claimDialogShown) {
-      _claimDialogShown = true;
-      _showClaimDialog(state);
-    } else if (state.phase != GamePhase.claimWindow) {
-      _claimDialogShown = false;
+    _updateClaimOverlay(state);
+  }
+
+  /// Shows the claim popup as an overlay anchored below the big discarded
+  /// tile while the claim window is open; removes it as soon as the window
+  /// ends. The screen stays fully interactive — no barrier, no dimming.
+  void _updateClaimOverlay(GameState state) {
+    if (_shouldShowClaimPopup(state) && _claimOverlay == null) {
+      // Insert after this frame so the popup's LayerLink target (the big
+      // tile) is already built and positioned.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _claimOverlay != null) return;
+        if (!_shouldShowClaimPopup(_state)) return;
+        final entry = OverlayEntry(builder: (_) => _buildClaimPopup());
+        final overlay = Overlay.maybeOf(context);
+        if (overlay == null) return;
+        overlay.insert(entry);
+        _claimOverlay = entry;
+      });
+    } else if (_shouldShowClaimPopup(state) && _claimOverlay != null) {
+      _claimOverlay!.markNeedsBuild();
+    } else if (!_shouldShowClaimPopup(state) && _claimOverlay != null) {
+      _removeClaimOverlay();
     }
   }
 
-  Future<void> _showClaimDialog(GameState state) async {
-    final view = state.pendingView;
-    if (view == null || !view.isClaimWindow) return;
-    final action = await showClaimDialog(context, view: view);
-    if (mounted) {
-      try {
-        _controller.submitAction(action);
-      } on StateError {
-        // Action superseded; ignore.
-      }
+  bool _shouldShowClaimPopup(GameState? state) {
+    final view = state?.pendingView;
+    return state?.phase == GamePhase.claimWindow &&
+        view != null &&
+        view.claims != null &&
+        // A claim window with no options would render a Skip-only popup.
+        view.claims!.canAny &&
+        view.lastDiscard != null;
+  }
+
+  Widget _buildClaimPopup() {
+    // Strictly the current state's pending view — the popup only exists
+    // while the claim window is open, which always carries a pendingView;
+    // no `_lastView` fallback so it can never flash stale claim options.
+    final view = _state?.pendingView;
+    final claims = view?.claims;
+    final tile = view?.lastDiscard;
+    if (claims == null || tile == null) return const SizedBox.shrink();
+    final discarder = view?.discarder;
+    return CompositedTransformFollower(
+      link: _claimLink,
+      targetAnchor: Alignment.bottomCenter,
+      followerAnchor: Alignment.topCenter,
+      showWhenUnlinked: false,
+      offset: const Offset(0, 6),
+      child: SizedBox(
+        width: 240,
+        child: ClaimPopup(
+          claims: claims,
+          tile: tile,
+          discarderLabel:
+              discarder == null ? '' : widget.settings.seatLabel(discarder),
+          onAction: _onClaimAction,
+        ),
+      ),
+    );
+  }
+
+  void _onClaimAction(Action action) {
+    try {
+      _controller.submitAction(action);
+    } on StateError {
+      // Action superseded — the popup stays so the user can choose again.
+      // Dismissal is driven by the next state push via _updateClaimOverlay
+      // when the claim window ends.
     }
+  }
+
+  void _removeClaimOverlay() {
+    _claimOverlay?.remove();
+    _claimOverlay = null;
   }
 
   Future<void> _start() async {
@@ -136,11 +195,11 @@ class _GameViewState extends State<GameView> {
     // Host/Client controllers throw UnsupportedError — fall back to factory.
     try {
       _controller.continueToNextHand();
+      _removeClaimOverlay();
       setState(() {
         _state = null;
         _lastView = null;
         _selectedTile = null;
-        _claimDialogShown = false;
       });
       return;
     } on UnsupportedError {
@@ -155,13 +214,13 @@ class _GameViewState extends State<GameView> {
     _isRestarting = true;
     _subscription?.cancel();
     unawaited(_controller.dispose().catchError((_) {}));
+    _removeClaimOverlay();
     setState(() {
       _state = null;
       _lastView = null;
       _mySeat = null;
       _currentTurn = null;
       _selectedTile = null;
-      _claimDialogShown = false;
     });
     try {
       _controller = await factory();
@@ -197,6 +256,7 @@ class _GameViewState extends State<GameView> {
 
   @override
   void dispose() {
+    _removeClaimOverlay();
     _subscription?.cancel();
     unawaited(_controller.dispose().catchError((_) {}));
     super.dispose();
@@ -219,8 +279,10 @@ class _GameViewState extends State<GameView> {
   Widget _buildBody(GameState state) {
     final view = state.pendingView ?? _lastView;
     final river = riverTilesFromEvents(state.events);
-    final isActivePhase =
-        state.phase == GamePhase.myTurn || state.phase == GamePhase.claimWindow;
+    // Hand + Hu/Kong buttons are live only on your turn — during the claim
+    // window the south zone dims and the claim popup takes over (an
+    // accidental discard here would silently degrade to a pass).
+    final isActivePhase = state.phase == GamePhase.myTurn;
     final dealerSeat = extractDealer(state);
     return Column(
       children: [
@@ -274,6 +336,7 @@ class _GameViewState extends State<GameView> {
                   child: TableRiverWidget(
                     river: river,
                     handNumber: state.handNumber,
+                    claimLink: _claimLink,
                   ),
                 )
               else
