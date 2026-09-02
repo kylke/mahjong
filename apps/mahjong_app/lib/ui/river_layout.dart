@@ -43,8 +43,8 @@ class RiverLayout {
         final jy = rng.nextDouble() * math.max(0, cellH - tileHeight);
         final rotation = (rng.nextDouble() * 2 - 1) * maxTilt;
         cells.add(RiverCell(
-          rect: Rect.fromLTWH(4 + c * cellW + jx, 4 + r * cellH + jy,
-              tileWidth, tileHeight),
+          rect: Rect.fromLTWH(
+              4 + c * cellW + jx, 4 + r * cellH + jy, tileWidth, tileHeight),
           rotation: rotation,
         ));
       }

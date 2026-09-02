@@ -1,28 +1,23 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Action, View;
 import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_engine/action.dart';
-import 'package:mahjong_engine/claims.dart';
-import 'package:mahjong_engine/hu.dart';
-import 'package:mahjong_engine/scoring.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
 import 'package:mahjong_session/view.dart';
 
 import 'package:mahjong_app/settings.dart';
-import 'action_timer_widget.dart';
 import 'app_screen.dart';
 import 'claim_dialog.dart';
-import 'event_log_widget.dart';
-import 'hand_widget.dart';
+import 'event_log_toggle.dart';
+import 'game_top_bar.dart';
 import 'kong_dialog.dart';
-import 'opponent_zone_widget.dart';
+import 'opponent_zones.dart';
 import 'result_widget.dart';
-import 'river_layout.dart';
-import 'tile_image.dart';
+import 'south_zone_widget.dart';
+import 'table_river_widget.dart';
 
 /// Main game screen — 4-zone landscape table layout per `context/view.md`.
 ///
@@ -223,12 +218,19 @@ class _GameViewState extends State<GameView> {
 
   Widget _buildBody(GameState state) {
     final view = state.pendingView ?? _lastView;
-    final river = _riverTiles(state);
+    final river = riverTilesFromEvents(state.events);
     final isActivePhase =
         state.phase == GamePhase.myTurn || state.phase == GamePhase.claimWindow;
+    final dealerSeat = extractDealer(state);
     return Column(
       children: [
-        _buildTopBar(state, view, river),
+        GameTopBar(
+          state: state,
+          view: view,
+          river: river,
+          currentTurn: _currentTurn,
+          settings: widget.settings,
+        ),
         if (state.statusMessage != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -239,7 +241,14 @@ class _GameViewState extends State<GameView> {
             ),
           ),
         // North zone (full width) — the seat across from the player
-        if (view != null) _buildNorthZone(state, view, _mySeat),
+        if (view != null)
+          NorthZoneWidget(
+            view: view,
+            mySeat: _mySeat,
+            currentTurn: _currentTurn,
+            dealerSeat: dealerSeat,
+            settings: widget.settings,
+          ),
         // Middle row: Left | Center (table river) | Right
         Expanded(
           flex: 38,
@@ -247,18 +256,41 @@ class _GameViewState extends State<GameView> {
             children: [
               if (view != null && _mySeat != null)
                 Expanded(
-                    flex: 18, child: _buildSideZone(state, view, _mySeat!.next))
+                  flex: 18,
+                  child: SideZoneWidget(
+                    view: view,
+                    seat: _mySeat!.next,
+                    mySeat: _mySeat,
+                    currentTurn: _currentTurn,
+                    dealerSeat: dealerSeat,
+                    settings: widget.settings,
+                  ),
+                )
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
               if (view != null)
-                Expanded(flex: 64, child: _buildCenter(state, river))
+                Expanded(
+                  flex: 64,
+                  child: TableRiverWidget(
+                    river: river,
+                    handNumber: state.handNumber,
+                  ),
+                )
               else
                 const Expanded(
                     flex: 64, child: Center(child: Text('Waiting…'))),
               if (view != null && _mySeat != null)
                 Expanded(
-                    flex: 18,
-                    child: _buildSideZone(state, view, _mySeat!.previous))
+                  flex: 18,
+                  child: SideZoneWidget(
+                    view: view,
+                    seat: _mySeat!.previous,
+                    mySeat: _mySeat,
+                    currentTurn: _currentTurn,
+                    dealerSeat: dealerSeat,
+                    settings: widget.settings,
+                  ),
+                )
               else
                 const Expanded(flex: 18, child: SizedBox.shrink()),
             ],
@@ -266,339 +298,29 @@ class _GameViewState extends State<GameView> {
         ),
         // South zone (you, full width)
         if (view != null)
-          Expanded(flex: 30, child: _buildSouthZone(view, isActivePhase))
+          Expanded(
+            flex: 30,
+            child: SouthZoneWidget(
+              view: view,
+              mySeat: _mySeat,
+              isActivePhase: isActivePhase,
+              selectedTile: _selectedTile,
+              settings: widget.settings,
+              onTileTap: _onTileTap,
+              onHu: _onHuPressed,
+              onKong: () => _showKongDialog(view),
+            ),
+          )
         else
           const Expanded(flex: 30, child: SizedBox.shrink()),
         // Event log toggle
-        _buildEventLogToggle(state),
-      ],
-    );
-  }
-
-  // ---- Top bar ----
-  Widget _buildTopBar(
-      GameState state, View? view, List<({Tile tile, Seat discarder})> river) {
-    final wall = view?.wallRemaining ?? 0;
-    final turn = _currentTurn;
-    final last = river.isEmpty ? null : river.last;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Row(
-        children: [
-          if (turn != null) ...[
-            Text(_turnArrow(turn), style: const TextStyle(fontSize: 14)),
-            const SizedBox(width: 4),
-            Text(
-              '${_seatLabel(turn)} turn',
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-            const SizedBox(width: 8),
-          ],
-          Text('Wall: $wall', style: Theme.of(context).textTheme.labelSmall),
-          const Spacer(),
-          if (last != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Last: ${_seatLabel(last.discarder)}',
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  const SizedBox(width: 4),
-                  TileImage(
-                    key: ValueKey('topbar-${last.tile.shortName}'),
-                    tile: last.tile,
-                    width: 14,
-                  ),
-                ],
-              ),
-            ),
-          if (state.phase == GamePhase.myTurn ||
-              state.phase == GamePhase.claimWindow)
-            ActionTimerWidget(
-              key: ValueKey(
-                  '${state.phase}-${state.events.length}-${view?.actionTimeoutSeconds ?? 0}'),
-              totalSeconds: view?.actionTimeoutSeconds,
-            ),
-        ],
-      ),
-    );
-  }
-
-  // ---- North zone (full width, horizontal layout) — seat across from player
-
-  Widget _buildNorthZone(GameState state, View view, Seat? mySeat) {
-    final acrossSeat = mySeat == null ? Seat.north : mySeat.next.next;
-    final dealerSeat = _extractDealer(_state!);
-    final isActive = _currentTurn == acrossSeat;
-    return SizedBox(
-      height: 80,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: OpponentZoneWidget(
-          seat: acrossSeat,
-          isDealer: dealerSeat == acrossSeat,
-          isActive: isActive,
-          isThinking: isActive && mySeat != acrossSeat,
-          melds: view.allMelds[acrossSeat] ?? [],
-          isHorizontal: true,
+        EventLogToggle(
+          expanded: _eventLogExpanded,
+          onTap: () => setState(() => _eventLogExpanded = !_eventLogExpanded),
+          events: state.events,
+          mySeat: _mySeat,
           settings: widget.settings,
         ),
-      ),
-    );
-  }
-
-  // ---- West / East side zones (vertical, compact) ----
-
-  Widget _buildSideZone(GameState state, View view, Seat seat) {
-    final dealerSeat = _extractDealer(_state!);
-    final isActive = _currentTurn == seat;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: OpponentZoneWidget(
-        seat: seat,
-        isDealer: dealerSeat == seat,
-        isActive: isActive,
-        isThinking: isActive && _mySeat != seat,
-        melds: view.allMelds[seat] ?? [],
-        settings: widget.settings,
-      ),
-    );
-  }
-
-  /// Tiles currently lying on the table — the **table river** — in discard
-  /// order, with the discarder of each. Replayed from broadcast events (the
-  /// river is public information, so this works in every phase): claimed
-  /// and deal-in-won tiles leave the river; everything else stays.
-  List<({Tile tile, Seat discarder})> _riverTiles(GameState state) {
-    final river = <({Tile tile, Seat discarder})>[];
-    for (final e in state.events) {
-      switch (e) {
-        case Discarded(:final seat, :final tile):
-          river.add((tile: tile, discarder: seat));
-          break;
-        case ClaimMade():
-          // A claim picks up the discarded tile — it leaves the river.
-          if (river.isNotEmpty) river.removeLast();
-          break;
-        case HuDeclared(:final winType):
-          // Deal-in: the winner takes the winning tile into their hand (the
-          // session removes it from the discarder's pile before
-          // broadcasting). Self-draw has no pending discard.
-          if (winType == WinType.dealIn && river.isNotEmpty) {
-            river.removeLast();
-          }
-          break;
-        default:
-          break;
-      }
-    }
-    return river;
-  }
-
-  // ---- Center: the table river (thrown discards) ----
-
-  static const double _centerTileWidth = RiverLayout.centerTileWidth;
-  static const double _centerTileHeight = RiverLayout.centerTileHeight;
-  static const Duration _riverSettle = Duration(milliseconds: 250);
-
-  /// River cells (position + tilt), cached per container size and hand.
-  /// Positions are handed out by discard order, with per-cell jitter and
-  /// tilt, so a claimed tile never shifts the tiles around it. All grid
-  /// cells are used (no exclusion zones); the newest discard renders
-  /// enlarged on its own cell (see _buildCenter).
-  List<RiverCell>? _riverCellData;
-  double? _riverCellsW;
-  double? _riverCellsH;
-  int? _riverCellsHand;
-
-  List<RiverCell> _riverCellsFor(double w, double h, int handNumber) {
-    if (_riverCellData != null &&
-        _riverCellsW == w &&
-        _riverCellsH == h &&
-        _riverCellsHand == handNumber) {
-      return _riverCellData!;
-    }
-    _riverCellData = RiverLayout.compute(w, h, handNumber);
-    _riverCellsW = w;
-    _riverCellsH = h;
-    _riverCellsHand = handNumber;
-    return _riverCellData!;
-  }
-
-  Widget _buildCenter(
-      GameState state, List<({Tile tile, Seat discarder})> river) {
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: LayoutBuilder(
-        builder: (_, constraints) {
-          final w = constraints.maxWidth;
-          final h = constraints.maxHeight;
-          final cells = _riverCellsFor(w, h, state.handNumber);
-          final children = <Widget>[];
-
-          // Every discard lands directly on its scatter cell with the
-          // random tilt it keeps for its whole life on the table. The
-          // newest discard renders enlarged on its own cell (clamped so it
-          // never leaves the section) and shrinks back onto that cell —
-          // centered throughout — as soon as the next discard arrives
-          // (AnimatedPositioned/AnimatedRotation on the shared river key).
-          for (var i = 0; i < river.length; i++) {
-            // Beyond the grid, tiles wrap around and share cells (rare,
-            // late hand) — they never disappear.
-            final cell = cells[i % cells.length];
-            final isLatest = i == river.length - 1;
-            final width = isLatest ? _centerTileWidth : cell.rect.width;
-            final height = isLatest ? _centerTileHeight : cell.rect.height;
-            children.add(AnimatedPositioned(
-              key: ValueKey('river-$i'),
-              left: isLatest
-                  ? _centeredIn(cell.rect.center.dx, width, w)
-                  : cell.rect.left,
-              top: isLatest
-                  ? _centeredIn(cell.rect.center.dy, height, h)
-                  : cell.rect.top,
-              width: width,
-              height: height,
-              duration: _riverSettle,
-              curve: Curves.easeOut,
-              child: AnimatedRotation(
-                turns: cell.turns,
-                duration: _riverSettle,
-                curve: Curves.easeOut,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: TileImage(
-                    key: isLatest
-                        ? ValueKey('center-${river[i].tile.shortName}')
-                        : null,
-                    tile: river[i].tile,
-                    width: _centerTileWidth,
-                  ),
-                ),
-              ),
-            ));
-          }
-          return Stack(children: children);
-        },
-      ),
-    );
-  }
-
-  /// Left/top for a box of [size] centered at [center], clamped so the box
-  /// never leaves the section (the big newest discard overflows its small
-  /// cell near the edges).
-  double _centeredIn(double center, double size, double max) =>
-      (center - size / 2).clamp(0.0, math.max(0.0, max - size)).toDouble();
-
-  // ---- South zone (your hand, full width) ----
-
-  Widget _buildSouthZone(View view, bool isActivePhase) {
-    final canHu = const HuDetector().isWinning(view.hand);
-    final canKong = _hasKong(view);
-    final isActive = isActivePhase;
-
-    return AnimatedOpacity(
-      opacity: isActive ? 1.0 : 0.6,
-      duration: const Duration(milliseconds: 200),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: isActive
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).dividerColor.withValues(alpha: 0.3),
-            width: isActive ? 2 : 1,
-          ),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(6),
-            topRight: Radius.circular(6),
-          ),
-        ),
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSouthHeader(view, isActivePhase),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: HandWidget(
-                      concealed: view.concealed,
-                      melds: view.melds,
-                      flowers: view.flowers,
-                      drawnTile: view.lastDrawnTile,
-                      enabled: isActivePhase,
-                      selectedTile: _selectedTile,
-                      onTileTap: _onTileTap,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (isActivePhase) ...[
-              const SizedBox(width: 8),
-              _buildActions(view, canHu, canKong),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSouthHeader(View view, bool isActivePhase) {
-    final theme = Theme.of(context);
-    final mySeat = _mySeat ?? view.seat;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '${_seatLabel(mySeat)} — ${widget.settings.youLabel}',
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: isActivePhase ? FontWeight.bold : FontWeight.normal,
-            color: isActivePhase ? theme.colorScheme.primary : null,
-          ),
-        ),
-        if (_selectedTile != null) ...[
-          const SizedBox(width: 8),
-          Text(
-            widget.settings.discardHint,
-            style: theme.textTheme.labelSmall
-                ?.copyWith(color: theme.colorScheme.secondary),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildActions(View view, bool canHu, bool canKong) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (canHu) ...[
-          const SizedBox(height: 4),
-          FilledButton.icon(
-            onPressed: () {
-              setState(() => _selectedTile = null);
-              _controller.submitAction(const Hu());
-            },
-            icon: const Icon(Icons.emoji_events, size: 18),
-            label: const Text('Hu'),
-          ),
-        ],
-        if (canKong) ...[
-          const SizedBox(height: 4),
-          OutlinedButton.icon(
-            onPressed: () => _showKongDialog(view),
-            icon: const Text('K'),
-            label: const Text('Kong'),
-          ),
-        ],
       ],
     );
   }
@@ -609,6 +331,11 @@ class _GameViewState extends State<GameView> {
     } else {
       setState(() => _selectedTile = tile);
     }
+  }
+
+  void _onHuPressed() {
+    setState(() => _selectedTile = null);
+    _controller.submitAction(const Hu());
   }
 
   void _discardSelected() {
@@ -622,46 +349,6 @@ class _GameViewState extends State<GameView> {
     }
   }
 
-  // ---- Event log toggle ----
-
-  Widget _buildEventLogToggle(GameState state) {
-    return GestureDetector(
-      onTap: () => setState(() => _eventLogExpanded = !_eventLogExpanded),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Icon(
-                  _eventLogExpanded ? Icons.expand_less : Icons.expand_more,
-                  size: 16,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  _eventLogExpanded
-                      ? widget.settings.tapToCollapse
-                      : widget.settings.tapToExpand,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ],
-            ),
-            if (_eventLogExpanded)
-              SizedBox(
-                height: 100,
-                child: EventLogWidget(
-                  events: state.events,
-                  mySeat: _mySeat,
-                  settings: widget.settings,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ---- Kong dialog ----
 
   Future<void> _showKongDialog(View view) async {
@@ -673,13 +360,6 @@ class _GameViewState extends State<GameView> {
         // Action superseded; ignore.
       }
     }
-  }
-
-  bool _hasKong(View view) {
-    for (final t in view.concealed) {
-      if (canDeclareKong(view.hand, t) || canAddKong(view.hand, t)) return true;
-    }
-    return false;
   }
 
   // ---- Result ----
@@ -696,13 +376,6 @@ class _GameViewState extends State<GameView> {
   }
 
   // ---- Helpers ----
-
-  Seat _extractDealer(GameState state) {
-    for (final event in state.events.reversed) {
-      if (event is HandStarted) return event.dealerSeat;
-    }
-    return Seat.east;
-  }
 
   Seat? _deriveCurrentTurn(GameState state) {
     if (state.phase == GamePhase.ended) return null;
@@ -739,36 +412,5 @@ class _GameViewState extends State<GameView> {
       case GamePhase.ended:
         return s.handCompleteLabel;
     }
-  }
-
-  String _turnArrow(Seat currentTurn) {
-    switch (currentTurn) {
-      case Seat.east:
-        return '▶';
-      case Seat.south:
-        return '▼';
-      case Seat.west:
-        return '◀';
-      case Seat.north:
-        return '▲';
-    }
-  }
-
-  String _seatLabel(Seat seat) {
-    final s = widget.settings;
-    if (s.isChinese) {
-      return switch (seat) {
-        Seat.east => '東',
-        Seat.south => '南',
-        Seat.west => '西',
-        Seat.north => '北',
-      };
-    }
-    return switch (seat) {
-      Seat.east => 'East',
-      Seat.south => 'South',
-      Seat.west => 'West',
-      Seat.north => 'North',
-    };
   }
 }

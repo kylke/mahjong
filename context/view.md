@@ -210,7 +210,7 @@ sections.
 
 | Element | When shown | Data source | Format |
 |---|---|---|---|
-| Newest discard | Always (while it is the latest) | `_riverTiles` event replay | Tile image rendered big (60×84) directly on its jittered scatter cell — centered on the cell, clamped so it never leaves the section, keeping the random tilt it landed at; no border or highlight (size alone marks it) |
+| Newest discard | Always (while it is the latest) | `riverTilesFromEvents` event replay | Tile image rendered big (60×84) directly on its jittered scatter cell — centered on the cell, clamped so it never leaves the section, keeping the random tilt it landed at; no border or highlight (size alone marks it) |
 | Settled tiles | Every earlier discard still on the table | river replay | Small tile images (~26px) placed on a jittered grid covering the whole center section — cells are assigned by discard order so positions never shift as the pile grows (rare overflow tiles wrap around and share cells; they never vanish); each tile keeps the random tilt (±45°) it landed at |
 | Claim indicator | `View.isClaimWindow == true` | `View.claims` | Claim dialog auto-shown (see §8) |
 
@@ -249,7 +249,7 @@ A fixed-height bar at the top of the screen:
 | Turn label | `View.currentTurn` | `東 (East) turn` | Bilingual seat label + "turn" |
 | Wall count | `View.wallRemaining` | `Wall: 62` | Live tiles remaining in the wall |
 | Action timer | `View.actionTimeoutSeconds` | `⏱ 58s` | Only for remote clients; absent for local mode. Red + bold at ≤5s, "Time's up!" at 0 |
-| Last discard | Newest river entry (the `_riverTiles` replay — the newest river tile, shown big on its scatter cell) | `Last: 西` + mini tile image (14px) | Bilingual seat + tile image; hidden while the river is empty (e.g. after a claim) |
+| Last discard | Newest river entry (the `riverTilesFromEvents` replay — the newest river tile, shown big on its scatter cell) | `Last: 西` + mini tile image (14px) | Bilingual seat + tile image; hidden while the river is empty (e.g. after a claim) |
 | Status message | `GameState.statusMessage` | Full-width text below the bar (if non-null) | E.g. "Waiting for 2 player(s)…", "Host IP: 192.168.1.5:54321" |
 
 ## 8. Action interactions

@@ -150,7 +150,12 @@ mahjong/
           app_screen.dart             Top-level scaffold
           mode_selection_view.dart    Play vs Bots / Host / Join menu
           settings_view.dart          Settings screen (language/theme/bots/timeout)
-          game_view.dart              Main game screen
+          game_view.dart              Main game screen — composes the sub-widgets (interaction state + controller lifecycle stay here)
+          game_top_bar.dart           GameTopBar — top bar: turn indicator, wall count, last discard, action timer
+          table_river_widget.dart     TableRiverWidget — center table river (scatter cells + settle motion) + riverTilesFromEvents replay
+          south_zone_widget.dart      SouthZoneWidget — south zone: header, hand line, Hu/Kong buttons (callbacks from game_view)
+          opponent_zones.dart         NorthZoneWidget/SideZoneWidget wrappers around OpponentZoneWidget + extractDealer
+          event_log_toggle.dart       EventLogToggle — collapsible event-log bar (expanded/onTap from game_view)
           river_layout.dart           RiverLayout/RiverCell — table-river cells (position + random tilt, every grid cell of the section used — no exclusion zones)
           hand_widget.dart            Own hand line + melds/flowers (tiles + actions live in game_view)
           tile_image.dart             TileImage/HandTile + tile→asset mapping
@@ -169,6 +174,7 @@ mahjong/
         settings_test.dart               BotSpeed delay ranges + localized subtitle (flutter test)
         tile_image_test.dart             TileImage mapping/keys/semantics (flutter test)
         river_layout_test.dart           RiverLayout full-grid tiling / tilt bounds / determinism (flutter test)
+        event_derivation_test.dart       riverTilesFromEvents replay + extractDealer unit tests (flutter test)
         widget/hand_widget_test.dart      HandWidget + GameView tap-to-discard (flutter test)
         widget/claim_dialog_test.dart     ClaimDialog title order, no letter prefixes (flutter test)
       pubspec.yaml

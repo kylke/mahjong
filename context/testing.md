@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (205 tests across the 6 `packages/` + 41 in `apps/mahjong_app` = **246 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (205 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **252 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -191,7 +191,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/disconnect_substitution_test.dart` | e2e | 3 | Disconnect handling — client disconnect mid-hand → bot takes over + hand completes, `onDisconnect` fires + `hasClient` false, two clients one disconnects other finishes |
 | `test/e2e/local_game_test.dart` | e2e | 4 | `LocalGame` (web-compat split) — 4-bot hand completes with valid result, missing seat throws, `RemoteHumanSeat` throws (local-only guard), determinism across re-runs |
 
-### `mahjong_app` (41 tests)
+### `mahjong_app` (47 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/smoke_test.dart` | unit | 1 | Package harness sanity check (placeholder) |
@@ -203,6 +203,7 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/widget/claim_dialog_test.dart` | widget | 3 | ClaimDialog — title reads `"<discarder> discarded"` with the tile image after the text (order regression); claim rows carry no letter prefixes (no P/K/C0/C1) and chow options render their meld tiles; tap paths pop the right actions (pung + closure-captured chow loop). Run with `flutter test` |
 | `test/tile_image_test.dart` | unit + widget | 7 | `tileAssetName`/`tileAssetPath` — unique non-empty ASCII asset name for all 42 `Tile.allKinds`, spot-checks (m1/E/zhong/flowers), path format; `TileImage` renders artwork + semantics label, accepts an explicit context-unique key (and has **no default key**); `HandTile` drawn marker key + selected-tile secondary border (asserted on `foregroundDecoration` — the border paints on top, selection changes no layout). Run with `flutter test` |
 | `test/river_layout_test.dart` | unit | 3 | `RiverLayout` river cells — every grid cell of the center section is handed out (no exclusion zones) with in-bounds rects across sizes/hands; tilts stay within ±45°; layout is deterministic within a hand and differs across hands. Pure layout math (`RiverLayout.compute`), no widgets. Run with `flutter test` |
+| `test/event_derivation_test.dart` | unit | 6 | Pure event-derivation helpers extracted from `game_view.dart` — `riverTilesFromEvents` replay: empty events → empty river, discards add tiles in order with their discarder, a claim picks the discarded tile off the river, deal-in hu removes the winning tile (self-draw hu does not); `extractDealer`: dealer seat from the latest HandStarted event, east default when none exists. Run with `flutter test` |
 
 ## CI command
 

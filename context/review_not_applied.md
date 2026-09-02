@@ -513,3 +513,19 @@ and `_seatOrderFrom` moved there as well. Deferred:
   change) and is out of scope for the behavior-preserving refactor. The
   primary (non-replacement) path is fully validated by
   `_resolveClaims`'s `opts.canHu/canKong/canPung/canChow` checks.
+
+### 2026-09-02 — pre-commit (game_view split into sub-widget files)
+
+Three `ocr review` findings. Fixed: added unit tests for the extracted
+`riverTilesFromEvents` / `extractDealer` pure functions (new
+`test/event_derivation_test.dart`, 6 tests) and removed the redundant
+`View` parameter from `SouthZoneWidget._hasKong`. Deferred:
+
+- **`opponent_zones.dart` — `extractDealer` is a top-level function in the
+  opponent-zone widget module but is called from `game_view.dart`; consider
+  a shared utility location (low, maintainability)**: Reason not fixed:
+  `game_view.dart` already imports `opponent_zones.dart` for the
+  `NorthZoneWidget`/`SideZoneWidget` classes, so no new coupling is
+  introduced; moving a 6-line pure function into its own file would add a
+  single-function module without reducing any real dependency. Colocating
+  it with its only widget consumers keeps the extraction self-contained.
