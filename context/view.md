@@ -35,76 +35,101 @@ remain in the event log and CLI only.
 
 ## 2. Screen layout (landscape)
 
+The game screen is an `AppScreen` scaffold: a Material **AppBar** showing the
+current phase label (e.g. "Your turn", "Waiting…") with a back button, above
+the layout below:
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  TOP BAR: ▶ 東 (East) turn │ Wall: 62 │ ⏱ 58s │ Last: 西 ▣     │
+│ (AppBar: ◀ back │ current phase label, e.g. "Your turn")        │
 ├─────────────────────────────────────────────────────────────────┤
-│                      北 (North) — across                        │
+│  TOP BAR: ▶ 東 (East) turn │ Wall: 62 │ Last: 西 ▣ │ ⏱ 58s      │
+│  (optional status-message line, if statusMessage != null)       │
+├─────────────────────────────────────────────────────────────────┤
+│                      西 (West) — across                         │
 │  Melds: (s4 s5 s6)                                              │
 ├──────────┬──────────────────────────────────────┬───────────────┤
 │          │                                      │               │
-│ 西 (West)│   ▣ ▢        ┌─────┐                 │  東 (East)    │
+│ 南 (South)│   ▣ ▢        ┌─────┐                 │  北 (North)   │
 │          │  ▢ ▢ ▢  ▢    │  W  │ newest discard: │               │
 │ Melds:   │   ▢  ▢       └─────┘ big, on its     │  Melds:       │
 │ (中中中)  │              scatter cell (tilted)   │  (W W W)      │
 │          │     (every tile lands on a cell)     │               │
 ├──────────┴──────────────────────────────────────┴───────────────┤
-│  南 (South) — you                                               │
+│  東 (East) — you                                                │
 │  Melds (p5 p5 p5) (s4 s5 s6)      花: [f春] [s蘭]               │
 │  [m1][m2][m3][m5][p1][p4][p8][p9][s1][s8][s9][S][W] ▸[s8*]      │
 │        (single hand line; drawn tile detached at right end)     │
-│                                        [Hu] [Kong]             │
+│                                        [Hu] [Kong]              │
 ├─────────────────────────────────────────────────────────────────┤
 │  ▼ Event log (tap to expand)                                    │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+Zone placement is **relative to your seat**: bottom = you, left = the player
+who plays after you (`seat.next`), top = the seat across (`seat.next.next`),
+right = the player before you (`seat.previous`). The diagram shows the
+default local/host game where you are 東 (East); a client seated elsewhere
+sees their own seat at the bottom with the labels rotated (see §3).
+
 ### Zone proportions (landscape)
 
 | Zone | Height | Width | Notes |
 |---|---|---|---|
-| Top bar | ~4% | 100% | Compact single line; fixed, always visible |
-| North zone | ~18% | 100% | Full width — melds on left (discards live on the center river) |
-| Middle row | ~38% | 100% | 3 columns: West ~18%, Center ~64%, East ~18% |
-| South zone (you) | ~30% | 100% | Full width — hand + melds + flowers + actions |
-| Event log toggle | ~2% | 100% | Collapsed bar; expands to ~12% when opened |
+| App bar | Material AppBar height (~56px) | 100% | Phase label + back button (`AppScreen`) |
+| Top bar | Intrinsic (~28px) | 100% | Compact single line; fixed, always visible |
+| Status message | One text line | 100% | Only when `statusMessage != null` |
+| Across zone (top) | Fixed 80px | 100% | Full width — melds on the left (discards live on the center river) |
+| Middle row | Flex 38 | 100% | 3 columns of the row width: left ~18%, center ~64%, right ~18% |
+| South zone (you) | Flex 30 | 100% | Full width — hand + melds + flowers + actions |
+| Event log toggle | ~26px collapsed; expands by a 100px log | 100% | Collapsed bar; expands downward |
+
+The middle and south rows split the space left after the fixed-height rows
+**38 : 30** (~56% / ~44% of it).
 
 ## 3. Quadrant placement
 
 The screen is divided into 4 zones matching a real mahjong table viewed from
-the South player's seat. North and South span the full width; West and East
-are narrow side columns flanking the center area:
+YOUR seat — placement is relative, not compass-fixed:
 
 ```
     ┌───────────────────────────────┐
-    │       北 (North) — across     │  full width
+    │       西 (West) — across      │  full width
     ├────────┬──────────────┬───────┤
-    │西(West)│  table river │東(East)│  side columns
+    │南(South)│  table river │北(North)│  side columns
     │        │  (discards)  │       │
     ├────────┴──────────────┴───────┤
-    │     南 (South) — you          │  full width
+    │      東 (East) — you          │  full width
     └───────────────────────────────┘
 ```
+(local/host default — you are 東 (East))
 
 Turn order is **counter-clockwise**: 東 (East) → 南 (South) → 西 (West) →
-北 (North) → 東 (East). From your perspective at the bottom, West is to your
-left, North is across (top), East is to your right.
+北 (North) → 東 (East). The player to your LEFT plays after you; the player
+across plays two turns after you; the player to your RIGHT played before
+you. In the default local game (you are 東): 南 (South) is to your left,
+西 (West) is across, 北 (North) is to your right — exactly like sitting at
+the East side of a real table. A client seated elsewhere sees their own seat
+at the bottom with the same relative arrangement.
 
-The center area (between West and East) holds the **table river** — all
-discarded tiles — plus claim indicators. This gives North and South maximum
-horizontal space for their hands and melds, while West and East are compact
-side columns.
+The center area (between the two side columns) holds the **table river** —
+all discarded tiles. Claims are surfaced as an auto-shown modal dialog
+(§8), not as in-center indicators. This gives the top and bottom zones
+maximum horizontal space for their hands and melds, while the side columns
+are compact.
 
 ### Seat labels
 
-All seat labels are **bilingual Chinese + English**:
+All seat labels are **bilingual Chinese + English**. Positions assume the
+default local/host game (you are 東 (East)); a client seated elsewhere gets
+the same layout rotated per the relative rule above:
 
-| Seat | Label | Wind | Position |
+| Seat | Label | Wind | Position on screen (you = 東) |
 |---|---|---|---|
-| `Seat.east` | `東 (East)` | East wind | Right side column |
-| `Seat.south` | `南 (South)` | South wind | Bottom zone, full width (you) |
-| `Seat.west` | `西 (West)` | West wind | Left side column |
-| `Seat.north` | `北 (North)` | North wind | Top zone, full width |
+| `Seat.east` | `東 (East)` | East wind | Bottom zone (you) |
+| `Seat.south` | `南 (South)` | South wind | Left side column (plays after you) |
+| `Seat.west` | `西 (West)` | West wind | Top zone — across |
+| `Seat.north` | `北 (North)` | North wind | Right side column (plays before you) |
 
 > **Localization (2026-08-22):** All UI labels (seat labels, phase labels,
 > action hints, event-log toggle, result-screen buttons, settings screen) are
@@ -113,25 +138,30 @@ All seat labels are **bilingual Chinese + English**:
 > runtime; the bilingual `東 (East)` form above is the English-locale rendering.
 > See `blocks.md` § "Flutter app skeleton" → settings for details.
 
-The dealer (莊家) is always 東 (East). A dealer marker (小 chip icon or `莊`
-label) appears next to the dealer's seat label.
+The first hand's dealer (莊家) is always 東 (East); the dealer then follows
+the rotation in `HandResult.nextDealer` (連莊 keeps the same dealer). A
+dealer marker (小 chip icon or `莊` label) appears next to the current
+dealer's seat label.
 
 ## 4. Per-zone content
 
-### North (top, full width)
+Examples assume the default local game where you are 東 (East); every seat's
+zone renders identically (positions are relative — see §3).
+
+### Across seat (top, full width)
 
 | Element | Position | Data source | Format |
 |---|---|---|---|
-| Seat label | Top-left | Seat mapping | `北 (North)` + `莊` if dealer |
-| Melds | Left side, below seat label | `View.allMelds[north]` | Tile images (24px), one group per meld. Discarded tiles do not appear here — they live on the center river |
-| Active indicator | Zone border | `View.currentTurn == north` | Colored border + full opacity (see §5) |
-| Thinking indicator | Next to seat label | `View.currentTurn == north` | `思考中...` text (see §5) |
+| Seat label | Top-left | Seat mapping | Across seat's label (e.g. `西 (West)`) + `莊` if dealer |
+| Melds | Left side, below seat label | `View.allMelds[acrossSeat]` | Tile images (24px), one group per meld. Discarded tiles do not appear here — they live on the center river |
+| Active indicator | Zone border | `View.currentTurn == acrossSeat` | Colored border + full opacity (see §5) |
+| Thinking indicator | Next to seat label | `View.currentTurn == acrossSeat` | `思考中...` text (see §5) |
 
-### West & East (side columns, narrow)
+### Side seats (left + right columns, narrow)
 
 | Element | Position | Data source | Format |
 |---|---|---|---|
-| Seat label | Top of column | Seat mapping | `西 (West)` or `東 (East)` + `莊` if dealer |
+| Seat label | Top of column | Seat mapping | Left: `南 (South)`, right: `北 (North)` (local default) + `莊` if dealer |
 | Melds | Below seat label | `View.allMelds[seat]` | Tile images (24px), one group per meld, vertically stacked. Discarded tiles do not appear here — they live on the center river |
 | Active indicator | Column border | `View.currentTurn == seat` | Colored border + full opacity (see §5) |
 | Thinking indicator | Below seat label | `View.currentTurn == seat` | `思考中...` text (see §5) |
@@ -139,11 +169,11 @@ label) appears next to the dealer's seat label.
 **Note**: opponent concealed hands are **never** shown (only the player's own
 concealed tiles are available in `View.concealed`).
 
-### South (bottom, full width — you)
+### You (bottom, full width)
 
 | Element | Position | Data source | Format |
 |---|---|---|---|
-| Seat label | Top-left | `View.seat` | `南 (South) — you` |
+| Seat label | Top-left | `View.seat` | Your seat's label (e.g. `東 (East) — you` in local mode) |
 | Discard hint | Right of the seat label, same header row | UI state (`_selectedTile != null`) | "Press again to discard" (再點一次以棄牌) — `AppSettings.discardHint`, `labelSmall`, secondary color; only while a tile is selected (see §8); lives in the header row so it never changes the hand line's width |
 | Flowers + Melds | Single lines **above** the hand line | `View.flowers` + `View.melds` | Image tiles — one group per meld (30px tiles), then one line of flowers (26px tiles), each with a small bold primary label (`Melds` / `花`); each line is centered when it fits and scrolls horizontally when wide |
 | Concealed hand | Single line below the meld/flower lines | `View.concealed` | One sorted line (萬 → 筒 → 條 → winds → dragons), **no suit labels** |
@@ -203,8 +233,8 @@ buttons and hand tappability indicate it's their turn.
 
 ## 6. Center area — the table river
 
-The center of the screen (between West and East side columns, below North) is
-the **table river**: all discarded tiles live here (2026-08-27), thrown at
+The center of the screen (between the two side columns, below the across
+zone) is the **table river**: all discarded tiles live here (2026-08-27), thrown at
 random like on a real table — discarded tiles no longer appear in the player
 sections.
 
