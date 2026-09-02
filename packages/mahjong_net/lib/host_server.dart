@@ -94,7 +94,8 @@ class HostServer {
   void assignSeat(Seat seat, HostConnection connection) {
     _unassigned.remove(connection);
     _connections[seat]?.close();
-    _connections[seat] = _ClientConnection(seat, connection, _disconnectController);
+    _connections[seat] =
+        _ClientConnection(seat, connection, _disconnectController);
   }
 
   /// Remove a seat's connection and clean up.
@@ -262,29 +263,28 @@ class _TcpHostConnection implements HostConnection {
         .transform(const Utf8Decoder())
         .transform(const LineSplitter())
         .listen(
-          (line) {
-            if (line.trim().isEmpty) return;
-            try {
-              _actionController.add(decodeClientAction(line));
-            } catch (e) {
-              stderr.writeln('Malformed message: $e -> $line');
-            }
-          },
-          onDone: () {
-            if (!_actionController.isClosed) _actionController.close();
-          },
-          onError: (Object e) {
-            if (!_actionController.isClosed) _actionController.addError(e);
-          },
-        );
+      (line) {
+        if (line.trim().isEmpty) return;
+        try {
+          _actionController.add(decodeClientAction(line));
+        } catch (e) {
+          stderr.writeln('Malformed message: $e -> $line');
+        }
+      },
+      onDone: () {
+        if (!_actionController.isClosed) _actionController.close();
+      },
+      onError: (Object e) {
+        if (!_actionController.isClosed) _actionController.addError(e);
+      },
+    );
   }
 
   @override
   Stream<ClientAction> get actions => _actionController.stream;
 
   @override
-  Stream<void> get onDone =>
-      _actionController.done.then((_) {}).asStream();
+  Stream<void> get onDone => _actionController.done.then((_) {}).asStream();
 
   @override
   void send(ServerEvent event) {
@@ -331,8 +331,7 @@ class _WsHostConnection implements HostConnection {
   Stream<ClientAction> get actions => _actionController.stream;
 
   @override
-  Stream<void> get onDone =>
-      _actionController.done.then((_) {}).asStream();
+  Stream<void> get onDone => _actionController.done.then((_) {}).asStream();
 
   @override
   void send(ServerEvent event) {

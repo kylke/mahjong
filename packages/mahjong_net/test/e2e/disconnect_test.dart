@@ -54,7 +54,8 @@ void main() {
       await host.close();
     });
 
-    test('removeSeat cleans up socket and prevents stale onDisconnect', () async {
+    test('removeSeat cleans up socket and prevents stale onDisconnect',
+        () async {
       final host = HostServer();
       await host.start(port: 0, address: InternetAddress.loopbackIPv4);
 

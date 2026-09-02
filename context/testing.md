@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (205 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **252 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (233 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **280 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -177,11 +177,12 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 | `test/e2e/cli_host_smoke_test.dart` | e2e | 1 | Networked CLI subprocess smoke: spawns host (`host --humans 2 --seed 42 --port 0`) + 1 client (`join --host 127.0.0.1 --port <parsed>`) over loopback, drives both in parallel, asserts both pass standard invariants AND host/client results match (host authoritative) |
 | `test/helpers/cli_driver.dart` | helper | — | Subprocess driver: `spawnCli`/`driveCliToCompletion`/`pickInput`/`parseResultLine`/`assertResultInvariants`/`CliProcess`/`CliResult`/`PromptKind`. Spawns real binary, detects prompts via `> ` marker (no trailing newline), picks deterministic legal inputs (hu > kong > discard on own turn; hu > pung > kong > chow > skip on claim), parses machine-readable RESULT line. Uses a custom UTF-8 chunk decoder for multi-byte chars split across stream chunks |
 
-### `mahjong_net` (10 tests)
+### `mahjong_net` (38 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/loopback_game_test.dart` | e2e | 5 | Protocol round-trip (View encode/decode, all 9 Action types, 6 Meld types via View), loopback TCP send/receive, full hand over loopback (1 local bot + 3 remote scripted clients) |
 | `test/e2e/disconnect_test.dart` | e2e | 5 | Disconnect handling — `onDisconnect` emits seat when client socket closes, `hasClient` false after `removeSeat`, `removeSeat` suppresses `onDisconnect`, `onDisconnect` fires on socket close (renamed from "socket error" in step 4 — `destroy()` is no longer available on `HostConnection`, `close()` is the equivalent), `onDisconnect` fires only once per connection |
+| `test/unit/protocol_round_trip_test.dart` | unit | 28 | Protocol round-trips — `decode(encode(x)) == x` field-by-field for every `Action` subclass (9), every `GameEvent` type (11, incl. `ClaimMade` with `ClaimPung` + `ClaimChow` and `HuDeclared` deal-in + self-draw), all Meld variants via a View round-trip (an added kong decodes lossily as a melded kong — the known `_decodeMeld` limitation, asserted explicitly), full + minimal `View`s, and all `ServerEvent`/`ClientAction` envelope types |
 
 ### `mahjong_host` (16 tests)
 | File | Type | Tests | What it covers |

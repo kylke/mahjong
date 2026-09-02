@@ -99,7 +99,10 @@ mahjong/
       pubspec.yaml
     mahjong_net/                      Block 4 + Block 7
       lib/
-        protocol.dart                 ServerEvent/ClientAction JSON serialization
+        protocol.dart                 ServerEvent/ClientAction message classes + encode/decode entry points (three part files below, same library)
+        protocol_view_codec.dart      part file — seat/tile/meld/claim-options + View encode/decode
+        protocol_action_codec.dart    part file — action encode/decode
+        protocol_event_codec.dart     part file — game event + hand result + score result encode/decode
         host_connection.dart          abstract HostConnection (TCP Socket + WebSocket abstraction)
         host_server.dart              dual-listen TCP + WebSocket server with per-seat connections
         client_transport.dart         abstract ClientTransport + conditional import dispatch
@@ -110,6 +113,7 @@ mahjong/
       test/
         e2e/loopback_game_test.dart
         e2e/disconnect_test.dart      Disconnect handling — onDisconnect + removeSeat
+        unit/protocol_round_trip_test.dart   Protocol round-trips (actions/events/melds/views/envelopes)
       pubspec.yaml
     mahjong_host/                     Block 5
       lib/
