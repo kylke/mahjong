@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:mahjong_engine/action.dart';
@@ -28,7 +29,11 @@ class HeuristicBot implements Player {
   final Duration? delay;
   final Duration? maxDelay;
 
-  final List<GameEvent> receivedEvents = [];
+  final List<GameEvent> _receivedEvents = [];
+
+  /// Events broadcast to this bot so far (read-only view).
+  List<GameEvent> get receivedEvents =>
+      UnmodifiableListView<GameEvent>(_receivedEvents);
 
   final Random _sleepRng;
 
@@ -101,7 +106,7 @@ class HeuristicBot implements Player {
 
   @override
   void notify(GameEvent event) {
-    receivedEvents.add(event);
+    _receivedEvents.add(event);
   }
 
   // ---- Claim decision ----------------------------------------------------
