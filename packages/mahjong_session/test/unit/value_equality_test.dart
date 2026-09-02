@@ -163,6 +163,25 @@ void main() {
       expect(a, isNot(equals(HuDeclared(Seat.east, WinType.selfDraw, null))));
       expect(
           a, isNot(equals(HuDeclared(Seat.east, WinType.dealIn, Seat.west))));
+      final c = HuDeclared(Seat.east, WinType.selfDraw, null);
+      final d = HuDeclared(Seat.east, WinType.selfDraw, null);
+      expect(c, equals(d));
+      expect(c.hashCode, d.hashCode);
+      expect(c, isNot(equals(HuDeclared(Seat.west, WinType.selfDraw, null))));
+    });
+
+    test('ClaimMade with ClaimChow delegates to the action equality', () {
+      final a = ClaimMade(
+          Seat.east, ClaimChow(Tile.man2, [Tile.man1, Tile.man2, Tile.man3]));
+      final b = ClaimMade(
+          Seat.east, ClaimChow(Tile.man2, [Tile.man1, Tile.man2, Tile.man3]));
+      expect(a, equals(b));
+      expect(a.hashCode, b.hashCode);
+      expect(
+        a,
+        isNot(equals(ClaimMade(Seat.east,
+            ClaimChow(Tile.man2, [Tile.man1, Tile.man2, Tile.man4])))),
+      );
     });
 
     test('HandEnded', () {

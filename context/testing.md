@@ -120,7 +120,7 @@ Fuzz tests complement goldens — they catch what goldens miss. They run with ev
 
 ## Test inventory
 
-Current test files and what they cover (246 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **293 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
+Current test files and what they cover (247 tests across the 6 `packages/` + 47 in `apps/mahjong_app` = **294 total**; verified 2026-09-02; the previous "215 across 7 packages" figure double-counted app tests, corrected against actual runner output):
 
 ### `mahjong_engine` (122 tests)
 | File | Type | Tests | What it covers |
@@ -151,12 +151,12 @@ Golden fixtures (14 files in `test/e2e/golden/`):
 - `hand_onesuit_three_identical_chows_yisestongsun.json` — 一色三同順 (same-suit three identical chows)
 - `hand_threesuits_same_chow_sansesantongsun.json` — 三色三同順 (three-suits same chow sequence)
 
-### `mahjong_session` (28 tests)
+### `mahjong_session` (29 tests)
 | File | Type | Tests | What it covers |
 |---|---|---|---|
 | `test/e2e/scripted_hand_test.dart` | e2e | 12 | Dealing + turn order (E→S→W→N), HandStarted/HandEnded events, 連莊 bookkeeping (流局→+1), Drawn/Discarded events, win-seeker run-to-completion, pung claim, claimant doesn't draw after pung, invalid claim throws, flower replacement, wall exhaustion |
 | `test/e2e/replace_player_test.dart` | e2e | 5 | Disconnect handling — `replacePlayer` swaps player on throw, seat mismatch throws, null callback rethrows, replacement receives subsequent notify events, claim window error triggers replacement |
-| `test/unit/value_equality_test.dart` | unit | 11 | Value equality — `==`/`hashCode` for all 9 `GameEvent` types (positive + negative + hashCode assertions), `View` deep equality with per-field mutation coverage (test-local `copyWith` extension; `ClaimOptions` equality exercised via `View.claims`) |
+| `test/unit/value_equality_test.dart` | unit | 12 | Value equality — `==`/`hashCode` for all 9 `GameEvent` types (positive + negative + hashCode assertions), `View` deep equality with per-field mutation coverage (test-local `copyWith` extension; `ClaimOptions` equality exercised via `View.claims`) |
 | `test/helpers/scripted_player.dart` | helper | — | `ScriptedPlayer` test double (defensively copies script list; current tests define `_FirstTileDiscarder`/`_WinSeeker`/`_PungSeeker`/`_BadClaimer` inline in the test file) |
 
 ### `mahjong_bots` (13 tests)

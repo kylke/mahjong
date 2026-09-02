@@ -7,7 +7,7 @@ A Flutter game for Android + iOS + web, playable against bots and/or with other 
 | Block | Package | Description | Status |
 |---|---|---|---|
 | 1 | `mahjong_engine` | Tiles, wall, hand, claims, hu detector, scorer, all 15 hand patterns | Done — 122 tests (incl. 14 golden fixtures) |
-| 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 28 tests |
+| 2 | `mahjong_session` | Game session (turn loop, claims, 連莊, 流局) | Done — 29 tests |
 | 3 | `mahjong_bots` | Heuristic bot players (deterministic) | Done — 13 tests (5 e2e + 3 unit bot-delay + 3 unit bot-chow + 2 fuzz) |
 | 6 | `mahjong_cli` | Console app (1 human + 3 bots) | Done — 2 tests |
 | 4 | `mahjong_net` | Networking transport (TCP + WebSocket dual-listen) | Done — 40 tests |
@@ -16,12 +16,12 @@ A Flutter game for Android + iOS + web, playable against bots and/or with other 
 | 8 | `mahjong_cli` | CLI client mode (connect to host) | Done — 11 tests (client + io) |
 | 9 | `mahjong_cli` | CLI host mode (host networked game) | Done — 14 tests (host + subprocess smoke) |
 | — | `mahjong_net` | Disconnect handling (onDisconnect, removeSeat) | Done — (in the 40 net tests) |
-| — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — (in the 28 session tests) |
+| — | `mahjong_session` | Disconnect handling (replacePlayer, onPlayerError) | Done — (in the 29 session tests) |
 | — | `mahjong_host` | Disconnect handling (bot substitution) | Done — (in the 16 host tests) |
 | — | `mahjong_cli` | Disconnect handling (friendly host-disconnect) | Done — (in the 27 CLI tests) |
 | — | `apps/mahjong_app` | Flutter app skeleton (spec in `blocks.md`, build history in `decisions.md`) | Done — all 9 steps complete, 47 tests |
 
-**246 tests passing across the 6 `packages/`** (+47 app tests = 293 total; verified 2026-09-02), `dart analyze` + `flutter analyze` clean across all packages.
+**247 tests passing across the 6 `packages/`** (+47 app tests = 294 total; verified 2026-09-02), `dart analyze` + `flutter analyze` clean across all packages.
 
 ## Quick start
 
