@@ -15,4 +15,3 @@ export 'package:mahjong_engine/hu.dart';
 export 'package:mahjong_engine/scoring.dart';
 export 'package:mahjong_engine/seat.dart';
 export 'package:mahjong_engine/tiles.dart';
-export 'package:mahjong_engine/wall.dart';
