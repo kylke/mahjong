@@ -114,6 +114,31 @@ class _TableRiverWidgetState extends State<TableRiverWidget> {
             final isLatest = i == river.length - 1;
             final width = isLatest ? _centerTileWidth : cell.rect.width;
             final height = isLatest ? _centerTileHeight : cell.rect.height;
+            Widget tile = AnimatedRotation(
+              turns: cell.turns,
+              duration: _riverSettle,
+              curve: Curves.easeOut,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: TileImage(
+                  key: isLatest
+                      ? ValueKey('center-${river[i].tile.shortName}')
+                      : null,
+                  tile: river[i].tile,
+                  width: _centerTileWidth,
+                ),
+              ),
+            );
+            if (isLatest) {
+              // The claim popup's LayerLink leader wraps the tile from
+              // OUTSIDE the tilt rotation, so the popup anchors to the
+              // tile's upright bounding box instead of inheriting its
+              // tilted coordinate space.
+              tile = CompositedTransformTarget(
+                link: widget.claimLink,
+                child: tile,
+              );
+            }
             children.add(AnimatedPositioned(
               key: ValueKey('river-$i'),
               left: isLatest
@@ -126,29 +151,7 @@ class _TableRiverWidgetState extends State<TableRiverWidget> {
               height: height,
               duration: _riverSettle,
               curve: Curves.easeOut,
-              child: AnimatedRotation(
-                turns: cell.turns,
-                duration: _riverSettle,
-                curve: Curves.easeOut,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  // Only the newest tile is a LayerLink leader — a link
-                  // allows exactly one leader per frame. The claim popup
-                  // follower uses showWhenUnlinked: false, so it stays
-                  // hidden until this target is built and laid out.
-                  child: isLatest
-                      ? CompositedTransformTarget(
-                          link: widget.claimLink,
-                          child: TileImage(
-                            key: ValueKey(
-                                'center-${river[i].tile.shortName}'),
-                            tile: river[i].tile,
-                            width: _centerTileWidth,
-                          ),
-                        )
-                      : TileImage(tile: river[i].tile, width: _centerTileWidth),
-                ),
-              ),
+              child: tile,
             ));
           }
           return Stack(children: children);
