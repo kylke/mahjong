@@ -45,15 +45,15 @@ class TableRiverWidget extends StatefulWidget {
   final List<({Tile tile, Seat discarder})> river;
   final int handNumber;
 
-  /// Anchored to the big newest discard so the claim popup (rendered in an
-  /// overlay by `GameView`) can position itself just below the tile.
-  final LayerLink claimLink;
+  /// Attached to the big newest discard so `GameView` can measure its
+  /// on-screen rect when positioning the claim popup below it.
+  final GlobalKey claimTileKey;
 
   const TableRiverWidget({
     super.key,
     required this.river,
     required this.handNumber,
-    required this.claimLink,
+    required this.claimTileKey,
   });
 
   @override
@@ -130,14 +130,9 @@ class _TableRiverWidgetState extends State<TableRiverWidget> {
               ),
             );
             if (isLatest) {
-              // The claim popup's LayerLink leader wraps the tile from
-              // OUTSIDE the tilt rotation, so the popup anchors to the
-              // tile's upright bounding box instead of inheriting its
-              // tilted coordinate space.
-              tile = CompositedTransformTarget(
-                link: widget.claimLink,
-                child: tile,
-              );
+              // Keyed OUTSIDE the tilt rotation so GameView measures the
+              // tile's upright on-screen rect when placing the claim popup.
+              tile = KeyedSubtree(key: widget.claimTileKey, child: tile);
             }
             children.add(AnimatedPositioned(
               key: ValueKey('river-$i'),

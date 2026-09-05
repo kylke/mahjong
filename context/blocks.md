@@ -429,8 +429,9 @@ Tiles render as images, not text labels:
   section, no exclusion zones; cells from `lib/ui/river_layout.dart` —
   top-bar mini tile, south header no longer
   duplicates meld/flower text),
-  `claim_popup.dart` (chow meld images — the non-modal claim panel anchored
-  below the newest discard; replaced `claim_dialog.dart` 2026-09-02),
+  `claim_popup.dart` (chow meld images — the transparent-barrier
+  `DialogRoute` claim panel anchored below the newest discard; replaced
+  `claim_dialog.dart` 2026-09-02),
   `kong_dialog.dart`
   (leading tile images). Sizes per `view.md` §11.
 - Tests: `hand_widget_test.dart` locates tiles by widget predicate (not

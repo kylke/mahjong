@@ -176,7 +176,7 @@ mahjong/
           event_log_widget.dart       Scrollable event log
           result_widget.dart          Game over screen
           kong_dialog.dart            Kong selection dialog
-          claim_popup.dart            ClaimPopup — non-modal claim panel anchored below the newest discard
+          claim_popup.dart            ClaimPopup + buildClaimPopupRoute — transparent-barrier dialog route anchored below the newest discard
       web/                               Flutter web platform (index.html, manifest.json)
       test/
         smoke_test.dart                  package harness sanity check

@@ -214,8 +214,9 @@ void main() {
       // LayerLink target must be built first), then rendered in the next.
       await tester.pump();
 
-      // The big discard + the anchored popup are both present, and the
-      // rest of the screen is not covered by a modal barrier.
+      // The big discard + the anchored popup are both present.
+      // NOTE: showGeneralDialog creates a modal barrier — the rest of the
+      // screen is visible but not tappable during the claim window.
       expect(find.byKey(const ValueKey('center-p5')), findsOneWidget);
       expect(find.text('North discarded'), findsOneWidget);
       expect(find.text('Pung (碰)'), findsOneWidget);
@@ -226,25 +227,11 @@ void main() {
       expect(fakeController.submittedActions.length, 1);
       expect(fakeController.submittedActions.first, isA<engine.ClaimPung>());
 
-      // Dismissal is state-driven: the popup persists until the session's
-      // next push ends the claim window.
-      fakeController.pushState(GameState(
-        pendingView: _claimView(),
-        events: [
-          const HandStarted(Seat.east, 0),
-          const TurnStarted(Seat.north),
-          const Drawn(Seat.north),
-          const Discarded(Seat.north, Tile.pin5),
-          const ClaimMade(Seat.east, engine.ClaimPung(Tile.pin5)),
-        ],
-        phase: GamePhase.waiting,
-      ));
-      await tester.pump();
-      await tester.pump();
+      // The popup closed with the choice (before the session's next push).
       expect(find.text('North discarded'), findsNothing);
     });
 
-    testWidgets('popup stays when submitAction is superseded',
+    testWidgets('superseded submit closes the popup without recording',
         (tester) async {
       final fakeController = _FakeGameController()..throwOnSubmit = true;
 
@@ -270,12 +257,66 @@ void main() {
 
       await tester.tap(find.text('Pung (碰)'));
       await tester.pump();
+
+      // The submit threw StateError (superseded) — nothing recorded, the
+      // popup closed, and the next state push re-opens it if the claim
+      // window is still active.
+      expect(fakeController.submittedActions, isEmpty);
+      expect(find.text('North discarded'), findsNothing);
+
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+        ],
+        phase: GamePhase.claimWindow,
+      ));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('North discarded'), findsOneWidget,
+          reason: 'the popup re-opens for the still-active claim window');
+    });
+
+    testWidgets('popup is compact and centered below the big tile',
+        (tester) async {
+      tester.view.physicalSize = const Size(1600, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final fakeController = _FakeGameController();
+
+      await tester.pumpWidget(MaterialApp(
+        home: GameView(
+          controller: fakeController,
+          settings: AppSettings(),
+        ),
+      ));
+
+      fakeController.pushState(GameState(
+        pendingView: _claimView(),
+        events: [
+          const HandStarted(Seat.east, 0),
+          const TurnStarted(Seat.north),
+          const Drawn(Seat.north),
+          const Discarded(Seat.north, Tile.pin5),
+        ],
+        phase: GamePhase.claimWindow,
+      ));
+      await tester.pump();
       await tester.pump();
 
-      // The submit threw StateError — the popup must stay so the user can
-      // choose again.
-      expect(fakeController.submittedActions, isEmpty);
-      expect(find.text('North discarded'), findsOneWidget);
+      // Regression: the overlay forces full-screen tight constraints on
+      // its entries — the popup must stay a compact 240px card centered
+      // below the big tile, not stretched over the screen.
+      final popupRect = tester.getRect(find.byType(ClaimPopup));
+      expect(popupRect.width, 240);
+      final anchorRect = tester.getRect(find.byKey(const ValueKey('river-0')));
+      expect(popupRect.top, moreOrLessEquals(anchorRect.bottom + 6, epsilon: 2));
+      expect(popupRect.center.dx,
+          moreOrLessEquals(anchorRect.center.dx, epsilon: 2));
     });
 
     testWidgets('popup disappears when the claim window ends',

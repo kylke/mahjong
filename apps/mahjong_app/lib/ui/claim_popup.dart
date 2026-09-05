@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Action, View;
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/claims.dart';
@@ -5,11 +7,62 @@ import 'package:mahjong_engine/tiles.dart';
 
 import 'tile_image.dart';
 
-/// Non-modal claim panel shown while the claim window is open, anchored
-/// just below the big discarded tile (via a [LayerLink] owned by
-/// `GameView`). The rest of the screen stays interactive — no barrier, no
-/// dimming. The chosen [Action] is reported through [onAction]; Skip
-/// reports `Pass`.
+/// Builds the transparent-barrier dialog route for [view]'s claim window: a
+/// compact [ClaimPopup] positioned just below the big discarded tile — whose
+/// upright on-screen rect is measured from [tileKey] when the route builds.
+/// Nothing is greyed out; the (invisible) barrier makes the rest of the
+/// screen visible-but-inactive while the claim window is open. The route
+/// completes with the chosen action, or null when dismissed without a
+/// choice; Skip reports `Pass` through [onAction].
+DialogRoute<Action?> buildClaimPopupRoute({
+  required BuildContext context,
+  required ClaimOptions claims,
+  required Tile tile,
+  required GlobalKey tileKey,
+  required String discarderLabel,
+  required ValueChanged<Action> onAction,
+}) {
+  return DialogRoute<Action?>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.transparent,
+    barrierLabel: 'Claim actions',
+    settings: const RouteSettings(name: 'claim-popup'),
+    builder: (routeContext) {
+      final tileBox = tileKey.currentContext?.findRenderObject();
+      final tileRect = tileBox is RenderBox && tileBox.hasSize
+          ? tileBox.localToGlobal(Offset.zero) & tileBox.size
+          : null;
+      const popupWidth = 240.0;
+      final screen = MediaQuery.sizeOf(routeContext);
+      final double left = tileRect == null
+          ? (screen.width - popupWidth) / 2
+          : (tileRect.center.dx - popupWidth / 2)
+              .clamp(8.0, math.max(8.0, screen.width - popupWidth - 8.0))
+              .toDouble();
+      final top = tileRect == null ? screen.height / 2 : tileRect.bottom + 6;
+      return Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: top,
+            width: popupWidth,
+            child: ClaimPopup(
+              claims: claims,
+              tile: tile,
+              discarderLabel: discarderLabel,
+              onAction: onAction,
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// The claim panel itself: localized caption + option rows + Skip. A
+/// stateless presenter — it never dismisses itself; the owner of the route
+/// closes it when an option is chosen.
 class ClaimPopup extends StatelessWidget {
   final ClaimOptions claims;
   final Tile tile;

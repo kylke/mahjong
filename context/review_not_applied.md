@@ -571,3 +571,40 @@ Deferred:
   before the hand completes and nothing awaits the future's completion;
   completing it with an error in `dispose()` would fire `_start`'s error
   path mid-teardown and push a spurious ended state for no benefit.
+
+### 2026-09-02 — pre-commit (claim popup positioning + lifecycle)
+
+Follow-up commits after user feedback (the popup rendered tilted/far from
+the tile, then stretched over the screen): the anchor moved outside the
+tilt rotation, and the OverlayEntry approach was replaced by a tracked
+`DialogRoute` (transparent barrier) after discovering that `_RenderTheater`
+forces tight full-screen constraints on overlay entries — the popup was
+stretched to full width and its follower anchor skewed by half the screen.
+Fixed: single leader, upright anchor, localized caption, `canAny` guard,
+route-reference-driven lifecycle (`_claimRoute` — no flag races: the
+state-driven close uses `removeRoute`, which can never double-pop), the
+tile rect is measured at route-build time, the post-frame callback re-reads
+the latest state, south zone disabled/dimmed during the claim window,
+superseded-submit closes the popup and the next claim-window push re-opens
+it (tested), defensive removal in `_playAgain`. Two ocr runs on the rework:
+13 + 6 findings — all fixed except three deferred:
+
+- **Popup is technically modal (transparent barrier absorbs taps outside
+  it) (high, bug)**: Reason not fixed: the OverlayEntry alternative was
+  reverted precisely because the theater's tight constraints broke the
+  popup's size and anchor. During a claim window nothing under the popup
+  needs interaction (the south zone is deliberately disabled), the barrier
+  is transparent so everything stays visible (the user's stated
+  requirement), and the only casualty is the event-log toggle being
+  untappable for the window's duration. Deferred with the popup kept as a
+  route.
+- **`claim_popup_test.dart` geometry test anchors on `river-0` instead of
+  the `claimTileKey` KeyedSubtree (low, bug)**: Reason not fixed: both
+  widgets wrap the same upright 60×84 box, so their rects are identical;
+  `river-0`'s key is deterministic in the single-discard fixture, while
+  `claimTileKey` is a private field.
+- **`tileRect` is a one-time snapshot and does not track layout changes
+  while the popup is open (low, bug)**: Reason not fixed: the game is
+  fixed-orientation and the popup is short-lived (open only until the claim
+  window resolves); repositioning on resize would add rebuild plumbing for
+  a case that cannot occur in the current layout.
