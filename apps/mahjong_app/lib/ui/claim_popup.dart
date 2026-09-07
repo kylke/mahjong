@@ -5,6 +5,7 @@ import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/tiles.dart';
 
+import '../settings.dart';
 import 'tile_image.dart';
 
 /// Builds the transparent-barrier dialog route for [view]'s claim window: a
@@ -19,7 +20,7 @@ DialogRoute<Action?> buildClaimPopupRoute({
   required ClaimOptions claims,
   required Tile tile,
   required GlobalKey tileKey,
-  required String discarderLabel,
+  required AppSettings settings,
   required ValueChanged<Action> onAction,
 }) {
   return DialogRoute<Action?>(
@@ -50,7 +51,7 @@ DialogRoute<Action?> buildClaimPopupRoute({
             child: ClaimPopup(
               claims: claims,
               tile: tile,
-              discarderLabel: discarderLabel,
+              settings: settings,
               onAction: onAction,
             ),
           ),
@@ -60,22 +61,20 @@ DialogRoute<Action?> buildClaimPopupRoute({
   );
 }
 
-/// The claim panel itself: localized caption + option rows + Skip. A
-/// stateless presenter — it never dismisses itself; the owner of the route
-/// closes it when an option is chosen.
+/// The claim panel itself: localized option rows + Skip. A stateless
+/// presenter — it never dismisses itself; the owner of the route closes it
+/// when an option is chosen.
 class ClaimPopup extends StatelessWidget {
   final ClaimOptions claims;
   final Tile tile;
-
-  /// Pre-formatted, localized discarder label (empty → "?").
-  final String discarderLabel;
+  final AppSettings settings;
   final ValueChanged<Action> onAction;
 
   const ClaimPopup({
     super.key,
     required this.claims,
     required this.tile,
-    required this.discarderLabel,
+    required this.settings,
     required this.onAction,
   });
 
@@ -92,33 +91,27 @@ class ClaimPopup extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${discarderLabel.isEmpty ? '?' : discarderLabel} discarded',
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: theme.colorScheme.secondary),
-            ),
             if (claims.canHu)
               _ClaimOption(
                 onTap: () => onAction(const Hu()),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.emoji_events, size: 18),
-                    SizedBox(width: 6),
-                    Text('Hu (胡)'),
+                    const Icon(Icons.emoji_events, size: 18),
+                    const SizedBox(width: 6),
+                    Text(settings.huLabel),
                   ],
                 ),
               ),
             if (claims.canPung)
               _ClaimOption(
                 onTap: () => onAction(ClaimPung(tile)),
-                child: const Text('Pung (碰)'),
+                child: Text(settings.pungLabel),
               ),
             if (claims.canKong)
               _ClaimOption(
                 onTap: () => onAction(ClaimKong(tile)),
-                child: const Text('Kong (槓)'),
+                child: Text(settings.kongLabel),
               ),
             if (claims.canChow)
               for (final meld in claims.chowMelds)
@@ -129,7 +122,7 @@ class ClaimPopup extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 2,
                     children: [
-                      const Text('Chow (吃)'),
+                      Text(settings.chowLabel),
                       for (final t in meld)
                         Padding(
                           padding: const EdgeInsets.only(right: 1),
@@ -142,7 +135,7 @@ class ClaimPopup extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => onAction(const Pass()),
-                child: const Text('Skip'),
+                child: Text(settings.skipLabel),
               ),
             ),
           ],

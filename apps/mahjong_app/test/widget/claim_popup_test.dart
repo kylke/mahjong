@@ -104,23 +104,21 @@ void main() {
       );
     });
 
-    testWidgets('renders caption + option rows, no letter prefixes',
-        (tester) async {
+    testWidgets('renders option rows, no letter prefixes', (tester) async {
       var actions = <engine.Action>[];
       await tester.pumpWidget(MaterialApp(
         home: ClaimPopup(
           claims: claims,
           tile: Tile.pin5,
-          discarderLabel: 'North',
+          settings: AppSettings(),
           onAction: actions.add,
         ),
       ));
 
-      expect(find.text('North discarded'), findsOneWidget);
-      expect(find.text('Pung (碰)'), findsOneWidget);
-      expect(find.text('Kong (槓)'), findsOneWidget);
-      expect(find.text('Chow (吃)'), findsNWidgets(2));
-      expect(find.text('Hu (胡)'), findsNothing);
+      expect(find.text('Pung'), findsOneWidget);
+      expect(find.text('Kong'), findsOneWidget);
+      expect(find.text('Chow'), findsNWidgets(2));
+      expect(find.text('Hu'), findsNothing);
       expect(find.text('Skip'), findsOneWidget);
       // No letter prefixes (regression from the CLI menu style).
       expect(find.text('P'), findsNothing);
@@ -141,13 +139,33 @@ void main() {
         home: ClaimPopup(
           claims: _claimView(canHu: true).claims!,
           tile: Tile.pin5,
-          discarderLabel: 'North',
+          settings: AppSettings(),
           onAction: (_) {},
         ),
       ));
 
-      expect(find.text('Hu (胡)'), findsOneWidget);
+      expect(find.text('Hu'), findsOneWidget);
       expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+    });
+
+    testWidgets('chinese mode shows characters only', (tester) async {
+      final zhSettings = AppSettings()..setLanguage(AppLanguage.zh);
+      await tester.pumpWidget(MaterialApp(
+        home: ClaimPopup(
+          claims: _claimView(canHu: true).claims!,
+          tile: Tile.pin5,
+          settings: zhSettings,
+          onAction: (_) {},
+        ),
+      ));
+
+      expect(find.text('胡'), findsOneWidget);
+      expect(find.text('碰'), findsOneWidget);
+      expect(find.text('槓'), findsOneWidget);
+      expect(find.text('吃'), findsNWidgets(2));
+      expect(find.text('過'), findsOneWidget);
+      expect(find.text('Pung'), findsNothing);
+      expect(find.text('Skip'), findsNothing);
     });
 
     testWidgets('tapping rows reports the corresponding actions',
@@ -158,7 +176,7 @@ void main() {
           body: ClaimPopup(
             claims: claims,
             tile: Tile.pin5,
-            discarderLabel: 'North',
+            settings: AppSettings(),
             onAction: actions.add,
           ),
         ),
@@ -167,11 +185,11 @@ void main() {
       // ClaimPopup is a stateless presenter — it does not dismiss itself
       // on selection; dismissal is the parent's responsibility (GameView
       // removes the overlay in _onClaimAction). Each row stays tappable.
-      await tester.tap(find.text('Pung (碰)'));
+      await tester.tap(find.text('Pung'));
       await tester.pump();
-      await tester.tap(find.text('Chow (吃)').first);
+      await tester.tap(find.text('Chow').first);
       await tester.pump();
-      await tester.tap(find.text('Kong (槓)'));
+      await tester.tap(find.text('Kong'));
       await tester.pump();
       await tester.tap(find.text('Skip'));
       await tester.pump();
@@ -218,17 +236,16 @@ void main() {
       // NOTE: showGeneralDialog creates a modal barrier — the rest of the
       // screen is visible but not tappable during the claim window.
       expect(find.byKey(const ValueKey('center-p5')), findsOneWidget);
-      expect(find.text('North discarded'), findsOneWidget);
-      expect(find.text('Pung (碰)'), findsOneWidget);
+      expect(find.text('Pung'), findsOneWidget);
 
-      await tester.tap(find.text('Pung (碰)'));
+      await tester.tap(find.text('Pung'));
       await tester.pump();
 
       expect(fakeController.submittedActions.length, 1);
       expect(fakeController.submittedActions.first, isA<engine.ClaimPung>());
 
       // The popup closed with the choice (before the session's next push).
-      expect(find.text('North discarded'), findsNothing);
+      expect(find.text('Pung'), findsNothing);
     });
 
     testWidgets('superseded submit closes the popup without recording',
@@ -255,14 +272,14 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.text('Pung (碰)'));
+      await tester.tap(find.text('Pung'));
       await tester.pump();
 
       // The submit threw StateError (superseded) — nothing recorded, the
       // popup closed, and the next state push re-opens it if the claim
       // window is still active.
       expect(fakeController.submittedActions, isEmpty);
-      expect(find.text('North discarded'), findsNothing);
+      expect(find.text('Pung'), findsNothing);
 
       fakeController.pushState(GameState(
         pendingView: _claimView(),
@@ -276,7 +293,7 @@ void main() {
       ));
       await tester.pump();
       await tester.pump();
-      expect(find.text('North discarded'), findsOneWidget,
+      expect(find.text('Pung'), findsOneWidget,
           reason: 'the popup re-opens for the still-active claim window');
     });
 
@@ -343,7 +360,7 @@ void main() {
       ));
       await tester.pump();
       await tester.pump(); // post-frame callback inserts the overlay
-      expect(find.text('North discarded'), findsOneWidget);
+      expect(find.text('Pung'), findsOneWidget);
 
       // Then the window ends (someone claimed) — the popup must be removed.
       fakeController.pushState(GameState(
@@ -362,7 +379,7 @@ void main() {
       // overlay removal rebuilds in this frame.
       await tester.pump();
 
-      expect(find.text('North discarded'), findsNothing);
+      expect(find.text('Pung'), findsNothing);
     });
   });
 }

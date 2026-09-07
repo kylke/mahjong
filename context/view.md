@@ -343,18 +343,22 @@ presenter) never dismisses itself — it reports the chosen action through
 
 | Button | Condition | Action |
 |---|---|---|
-| Hu (胡) 🏆 | `claims.canHu` | `submitAction(Hu())` |
-| Pung (碰) | `claims.canPung` | `submitAction(ClaimPung(lastDiscard))` |
-| Kong (槓) | `claims.canKong` | `submitAction(ClaimKong(lastDiscard))` |
-| Chow (吃) | `claims.canChow` | `submitAction(ClaimChow(lastDiscard, chowMelds[n]))` — one row per candidate meld |
+| Hu 🏆 | `claims.canHu` | `submitAction(Hu())` |
+| Pung | `claims.canPung` | `submitAction(ClaimPung(lastDiscard))` |
+| Kong | `claims.canKong` | `submitAction(ClaimKong(lastDiscard))` |
+| Chow | `claims.canChow` | `submitAction(ClaimChow(lastDiscard, chowMelds[n]))` — one row per candidate meld |
 | Skip | Always | `submitAction(Pass())` |
 
 The popup is a compact Material card (elevation 6, fixed 240px width in game
-usage) captioned `"<discarder> discarded"` (localized seat label via
-`AppSettings.seatLabel`; no tile image — the anchored big discard itself sits
-directly above). Claim rows carry no letter prefixes (2026-08-27 — the CLI's
-P/K/c0/c1 keyboard identifiers do not apply to tap rows); Hu keeps its trophy
-icon. Each chow row shows the label `Chow (吃)` followed by the 3 meld tiles
+usage) with no caption (2026-09-02 — the discarder is already visible in the
+top bar "Last: <seat>"; no tile image either — the anchored big discard
+itself sits directly above). Claim labels are **single-language** via
+`AppSettings` getters (`huLabel`, `pungLabel`, `kongLabel`, `chowLabel`,
+`skipLabel`): the English name in English mode, only the character in
+Chinese mode (胡/碰/槓/吃/過); the former bilingual "Pung (碰)" pairs were
+dropped 2026-09-02. Claim rows carry no letter prefixes (2026-08-27 — the
+CLI's P/K/c0/c1 keyboard identifiers do not apply to tap rows); Hu keeps its
+trophy icon. Each chow row shows the chow label followed by the 3 meld tiles
 as images. Kong dialog rows show the kongable tile as a leading image.
 
 While the claim window is open the south zone (hand + Hu/Kong buttons) is

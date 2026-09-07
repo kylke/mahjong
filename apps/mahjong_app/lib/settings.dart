@@ -147,6 +147,11 @@ class AppSettings extends ChangeNotifier {
   String get actionTimeoutLabel => isChinese ? '行動超時' : 'Action Timeout';
   String get youLabel => isChinese ? '你' : 'you';
   String get discardHint => isChinese ? '再點一次以棄牌' : 'Press again to discard';
+  String get huLabel => isChinese ? '胡' : 'Hu';
+  String get pungLabel => isChinese ? '碰' : 'Pung';
+  String get kongLabel => isChinese ? '槓' : 'Kong';
+  String get chowLabel => isChinese ? '吃' : 'Chow';
+  String get skipLabel => isChinese ? '過' : 'Skip';
   String get tapToExpand =>
       isChinese ? '事件記錄 (點擊展開)' : 'Event log (tap to expand)';
   String get tapToCollapse =>

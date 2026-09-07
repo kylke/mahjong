@@ -121,9 +121,7 @@ class _GameViewState extends State<GameView> {
       claims: claims,
       tile: tile,
       tileKey: _claimTileKey,
-      discarderLabel: view.discarder == null
-          ? ''
-          : widget.settings.seatLabel(view.discarder!),
+      settings: widget.settings,
       onAction: _onClaimAction,
     );
     _claimRoute = route;
