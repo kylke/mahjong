@@ -94,42 +94,41 @@ class ClaimPopup extends StatelessWidget {
             if (claims.canHu)
               _ClaimOption(
                 onTap: () => onAction(const Hu()),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.emoji_events, size: 18),
-                    const SizedBox(width: 6),
-                    Text(settings.huLabel),
-                  ],
-                ),
+                child: _optionRow([
+                  const Icon(Icons.emoji_events, size: 18),
+                  Text(settings.huLabel),
+                  _smallTile(tile),
+                ]),
               ),
             if (claims.canPung)
               _ClaimOption(
                 onTap: () => onAction(ClaimPung(tile)),
-                child: Text(settings.pungLabel),
+                child: _optionRow([
+                  Text(settings.pungLabel),
+                  _smallTile(tile),
+                  _smallTile(tile),
+                  _smallTile(tile),
+                ]),
               ),
             if (claims.canKong)
               _ClaimOption(
                 onTap: () => onAction(ClaimKong(tile)),
-                child: Text(settings.kongLabel),
+                child: _optionRow([
+                  Text(settings.kongLabel),
+                  _smallTile(tile),
+                  _smallTile(tile),
+                  _smallTile(tile),
+                  _smallTile(tile),
+                ]),
               ),
             if (claims.canChow)
               for (final meld in claims.chowMelds)
                 _ClaimOption(
                   onTap: () => onAction(ClaimChow(tile, meld)),
-                  child: Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 2,
-                    children: [
-                      Text(settings.chowLabel),
-                      for (final t in meld)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 1),
-                          child: TileImage(tile: t, width: 22),
-                        ),
-                    ],
-                  ),
+                  child: _optionRow([
+                    Text(settings.chowLabel),
+                    for (final t in meld) _smallTile(t),
+                  ]),
                 ),
             Align(
               alignment: Alignment.centerRight,
@@ -143,6 +142,17 @@ class ClaimPopup extends StatelessWidget {
       ),
     );
   }
+  static Widget _smallTile(Tile t) => Padding(
+        padding: const EdgeInsets.only(right: 1),
+        child: TileImage(tile: t, width: 22),
+      );
+
+  static Widget _optionRow(List<Widget> children) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 2,
+        children: children,
+      );
 }
 
 class _ClaimOption extends StatelessWidget {

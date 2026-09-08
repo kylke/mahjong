@@ -351,15 +351,19 @@ presenter) never dismisses itself — it reports the chosen action through
 
 The popup is a compact Material card (elevation 6, fixed 240px width in game
 usage) with no caption (2026-09-02 — the discarder is already visible in the
-top bar "Last: <seat>"; no tile image either — the anchored big discard
+top bar "Last: <seat>"; no header tile image either — the anchored big discard
 itself sits directly above). Claim labels are **single-language** via
 `AppSettings` getters (`huLabel`, `pungLabel`, `kongLabel`, `chowLabel`,
 `skipLabel`): the English name in English mode, only the character in
 Chinese mode (胡/碰/槓/吃/過); the former bilingual "Pung (碰)" pairs were
 dropped 2026-09-02. Claim rows carry no letter prefixes (2026-08-27 — the
 CLI's P/K/c0/c1 keyboard identifiers do not apply to tap rows); Hu keeps its
-trophy icon. Each chow row shows the chow label followed by the 3 meld tiles
-as images. Kong dialog rows show the kongable tile as a leading image.
+trophy icon. Every row shows its tile combination through one shared `Wrap`
+layout helper (`_optionRow` + 22px `_smallTile` in `claim_popup.dart`;
+2026-09-08 — previously only chow showed tiles): Hu — trophy icon + label +
+the winning tile; Pung — 3 copies of the claimed tile; Kong — 4 copies (the
+real meld size); Chow — the 3 meld tiles. Kong dialog rows show the kongable
+tile as a leading image.
 
 While the claim window is open the south zone (hand + Hu/Kong buttons) is
 **dimmed/disabled** (`isActivePhase = phase == myTurn` only), and the route's
@@ -497,7 +501,7 @@ Each tile slot uses these logical sizes (5:7 ratio, height = width × 1.4):
 | Own melds (HandWidget) | 30px | 42px | Grouped per meld |
 | Flowers | 26px | 36.4px | Own + opponents |
 | Top bar "Last" | 14px | 19.6px | Inline mini tile |
-| Claim popup | — | — | No tile image (the anchored big discard sits directly above); chow option rows 22px |
+| Claim popup | 22px | 30.8px | Per-row tile combinations: Hu winning tile, Pung 3 copies, Kong 4 copies, Chow 3 meld tiles (the anchored big discard sits directly above) |
 | Kong dialog | 24px | 33.6px | Leading tile per option |
 | Newest discard (big, on its river cell) | 60px | 84px | Emphasis — size alone marks it (no border box); centered on its jittered scatter cell, clamped to the section |
 | Table river (settled tiles) | 26px | 36.4px | Jittered grid covering the whole center section (no excluded cells); cells assigned by discard order, random tilt per tile, no ownership marking |
@@ -508,8 +512,8 @@ repeat as siblings (hand copies, pungs, river tiles), which would trip
 Flutter's duplicate-key assertion. Callers needing lookup pass an explicit
 context-unique key (`ValueKey('center-<shortName>')` for the newest river
 discard — historical name; only the newest tile carries a key) and
-`ValueKey('topbar-<shortName>')` for the top bar (the claim popup's chow meld
-tiles carry no key); the drawn-tile
+`ValueKey('topbar-<shortName>')` for the top bar (the claim popup's row tiles
+carry no key); the drawn-tile
 highlight wrapper carries `ValueKey('tile-drawn-<shortName>')` (unique per
 hand). Tests locate hand tiles via
 `find.byWidgetPredicate` on `TileImage.tile`. Every `TileImage` sets a

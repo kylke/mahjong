@@ -124,13 +124,28 @@ void main() {
       expect(find.text('P'), findsNothing);
       expect(find.text('K'), findsNothing);
       expect(find.text('C0'), findsNothing);
-      // The two chow options show their three meld tiles each; the
-      // caption is text-only (the actual tile renders big right above
-      // the popup in the game screen).
-      expect(tileImage(Tile.pin4), findsOneWidget);
-      expect(tileImage(Tile.pin7), findsOneWidget);
-      expect(tileImage(Tile.pin5), findsNWidgets(2),
-          reason: 'both chow melds render pin5');
+      // Each row shows its combination: pung 3 copies, kong 4 copies of
+      // the claimed tile; each chow its 3 meld tiles (the actual tile
+      // renders big right above the popup in the game screen).
+      final pungRow =
+          find.ancestor(of: find.text('Pung'), matching: find.byType(Wrap));
+      expect(pungRow, findsOneWidget);
+      expect(find.descendant(of: pungRow, matching: tileImage(Tile.pin5)),
+          findsNWidgets(3));
+      final kongRow =
+          find.ancestor(of: find.text('Kong'), matching: find.byType(Wrap));
+      expect(kongRow, findsOneWidget);
+      expect(find.descendant(of: kongRow, matching: tileImage(Tile.pin5)),
+          findsNWidgets(4));
+      final chowRows =
+          find.ancestor(of: find.text('Chow'), matching: find.byType(Wrap));
+      expect(chowRows, findsNWidgets(2));
+      expect(find.descendant(of: chowRows, matching: tileImage(Tile.pin4)),
+          findsOneWidget);
+      expect(find.descendant(of: chowRows, matching: tileImage(Tile.pin7)),
+          findsOneWidget);
+      expect(find.descendant(of: chowRows, matching: tileImage(Tile.pin5)),
+          findsNWidgets(2), reason: 'pin5 sits in both chow melds');
       expect(actions, isEmpty);
     });
 
@@ -146,6 +161,12 @@ void main() {
 
       expect(find.text('Hu'), findsOneWidget);
       expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+      final huRow =
+          find.ancestor(of: find.text('Hu'), matching: find.byType(Wrap));
+      expect(huRow, findsOneWidget);
+      expect(find.descendant(of: huRow, matching: tileImage(Tile.pin5)),
+          findsOneWidget,
+          reason: 'the Hu row shows the winning tile');
     });
 
     testWidgets('chinese mode shows characters only', (tester) async {
