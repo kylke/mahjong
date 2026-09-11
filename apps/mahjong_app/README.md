@@ -1,6 +1,6 @@
 # mahjong_app
 
-Flutter app for Taiwanese Mahjong (Android + iOS + web). Plays locally against
+Flutter app for Taiwanese Mahjong (Android + web). Plays locally against
 heuristic bots, or over LAN as host/client — see the repo root `AGENTS.md` and
 `context/` docs for the full architecture.
 

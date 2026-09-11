@@ -2,15 +2,15 @@
 
 ## What we're building
 
-A **Taiwanese Mahjong** game for **Android + iPhone**, playable against bots and/or with other humans over **LAN**. First milestone is the **core mechanics** only (no graphics); UI comes later. The codebase must be structured from day one to scale toward the full game.
+A **Taiwanese Mahjong** game for **Android + web**, playable against bots and/or with other humans over **LAN**. First milestone is the **core mechanics** only (no graphics); UI comes later. The codebase must be structured from day one to scale toward the full game.
 
-台灣麻將遊戲，支援 Android + iPhone，可對機器人或在區域網路與真人對玩。第一階段只做核心機制（無圖形），日後再加 UI。程式碼結構自始即預留擴展空間。
+台灣麻將遊戲，支援 Android 與網頁，可對機器人或在區域網路與真人對玩。第一階段只做核心機制（無圖形），日後再加 UI。程式碼結構自始即預留擴展空間。
 
 ## Key decisions (locked in)
 
 | Area | Decision |
 |---|---|
-| Platform | **Flutter** (single Dart codebase → Android + iOS) |
+| Platform | **Flutter** (single Dart codebase → Android + web; iOS not supported) |
 | Core engine | **Pure shared logic library** in Dart; no Flutter / no IO / no network deps |
 | LAN architecture | **Host-authoritative** — one device hosts (rules + bots), others are thin clients |
 | Bots (v1) | **Simple heuristic bots** (rule-based, deterministic with seed) |

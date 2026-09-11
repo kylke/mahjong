@@ -608,3 +608,17 @@ it (tested), defensive removal in `_playAgain`. Two ocr runs on the rework:
   fixed-orientation and the popup is short-lived (open only until the claim
   window resolves); repositioning on resize would add rebuild plumbing for
   a case that cannot occur in the current layout.
+
+### 2026-09-08 — pre-commit (iOS removal)
+
+- **`apps/mahjong_app/web/index.html` — keep `apple-touch-icon` for iOS Safari
+  < 15.4 Add-to-Home-Screen icon fallback (low, other)**: Reason not fixed:
+  iOS support is being dropped entirely by this change (the `ios/` platform
+  folder was deleted); iOS Safari compatibility is out of scope. The manifest
+  still ships `icons/Icon-192.png` for modern browsers.
+- **`apps/mahjong_app/ios/Runner/GeneratedPluginRegistrant.m` — orphaned
+  generated registrant without the rest of the iOS scaffold (low,
+  maintainability)**: Reason not fixed: this is the intended end state — the
+  reviewer's suggested options were "add the complete iOS scaffold" or "don't
+  check it in"; iOS will not be implemented, so the whole `ios/` folder
+  (including the registrant) was deleted instead.

@@ -316,7 +316,7 @@ made clients see a raw socket error.
 
 ## Flutter app skeleton (`apps/mahjong_app/`)  [done]
 
-A Flutter app for Android + iOS + web that provides a visual UI for all three
+A Flutter app for Android + web that provides a visual UI for all three
 game modes (local vs bots, host, join). The app is a **thin shell** — all
 game logic, networking, and session orchestration live in the existing
 pure Dart packages.
@@ -356,9 +356,8 @@ Each controller mirrors a CLI session, replacing stdin/stdout I/O with
 | `ClientGameController` | `CliClientSession` | `mahjong_cli/lib/cli_client_session.dart` |
 | `HostGameController` | `CliHostSession` | `mahjong_cli/lib/cli_host_session.dart` |
 
-### Multi-platform (Android + iOS + web)
+### Multi-platform (Android + web)
 - Android: `INTERNET` permission in `AndroidManifest.xml`
-- iOS: no special permissions needed (mDNS/Bonjour permissions removed)
 - No platform-specific Dart code — `dart:io` is cross-platform
 - Web: platform scaffolded (`web/` dir via `flutter create --platforms web`);
   Local mode (Play vs Bots) works in a browser (`LocalGameController` has no
