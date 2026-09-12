@@ -163,6 +163,7 @@ mahjong/
           join_mode_card.dart         JoinModeCard — Join card (host IP + port + join button)
           settings_view.dart          Settings screen (language/theme/bots/timeout)
           game_view.dart              Main game screen — composes the sub-widgets (interaction state + controller lifecycle stay here)
+          display_view.dart           deriveDisplayView — applies broadcast GameEvents to the cached View during the waiting phase (hand/melds/wall stay current)
           game_top_bar.dart           GameTopBar — top bar: turn indicator, wall count, last discard, action timer
           table_river_widget.dart     TableRiverWidget — center table river (scatter cells + settle motion) + riverTilesFromEvents replay
           south_zone_widget.dart      SouthZoneWidget — south zone: header, hand line, Hu/Kong buttons (callbacks from game_view)
@@ -186,9 +187,10 @@ mahjong/
         settings_test.dart               BotSpeed delay ranges + localized subtitle (flutter test)
         tile_image_test.dart             TileImage mapping/keys/semantics (flutter test)
         river_layout_test.dart           RiverLayout full-grid tiling / tilt bounds / determinism (flutter test)
-        event_derivation_test.dart       riverTilesFromEvents replay + extractDealer unit tests (flutter test)
+        event_derivation_test.dart       riverTilesFromEvents replay + extractDealer + deriveDisplayView unit tests (flutter test)
         widget/hand_widget_test.dart      HandWidget + GameView tap-to-discard (flutter test)
         widget/claim_popup_test.dart      ClaimPopup rows/actions + GameView show/submit (flutter test)
+        widget/game_view_display_test.dart  GameView waiting-phase hand freshness — deriveDisplayView wiring (flutter test)
       pubspec.yaml
   tool/
     check.sh                          runs dart analyze + dart test (6 packages) then app analyze + test (flutter_tools.snapshot directly, or flutter if installed; read-only-SDK resilient — see testing.md § "CI command")

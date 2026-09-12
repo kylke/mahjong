@@ -438,6 +438,30 @@ Tiles render as images, not text labels:
   `test/tile_image_test.dart` covers the 42-tile mapping + key semantics.
 - Face-down tiles are not needed (opponent concealed hands are never shown).
 
+### Waiting-phase view freshness (added 2026-09-08)
+
+The session builds a `View` only when it asks a seat to act
+(`requestAction`); between action requests the controllers broadcast
+event-only `GameState.waiting` snapshots. `game_view.dart` used to render
+`state.pendingView ?? _lastView` during that stretch — a stale cached view in
+which a just-discarded tile stayed in the displayed hand until the next draw
+(while already on the event-derived river).
+
+- New `lib/ui/display_view.dart`: `deriveDisplayView(view, events,
+  {mySeat, afterKong})` — a pure function applying broadcast `GameEvent`s to
+  the cached `View`. Own discards leave the hand and clear the drawn-tile
+  marker (mirrors session `_doDiscard`); claims/kongs move tiles into melds
+  (own seat) or update `allMelds` (opponents; a melded kong arrives as a
+  ClaimMade+KongDeclared pair — only ClaimMade adds the meld, an added kong
+  promotes the pung); flower replacements move flowers; `TurnStarted`
+  updates `currentTurn`; the live wall decrements once per normal draw —
+  replacement (dead-wall) draws are recognized by their `Drawn` event
+  immediately following a `KongDeclared` (`afterKong` threaded across
+  incremental calls, because controllers push one event per snapshot).
+- `game_view.dart` `_onState`: on waiting snapshots it applies the new
+  events since the captured view (`_lastViewEventCount`/`_lastAfterKong`
+  bookkeeping; reset on new view capture and on play-again restarts).
+
 ### Out of scope for the skeleton
 - ~~Tile image assets (text labels only — see `TODO.md` D6)~~ — **Done**
   2026-08-27 (see "Tile graphics" above); `TODO.md` D6 closed.

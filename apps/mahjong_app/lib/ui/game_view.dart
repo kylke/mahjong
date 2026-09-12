@@ -11,6 +11,7 @@ import 'package:mahjong_session/view.dart';
 import 'package:mahjong_app/settings.dart';
 import 'app_screen.dart';
 import 'claim_popup.dart';
+import 'display_view.dart';
 import 'event_log_toggle.dart';
 import 'game_top_bar.dart';
 import 'kong_dialog.dart';
@@ -51,6 +52,8 @@ class _GameViewState extends State<GameView> {
   late GameController _controller;
   GameState? _state;
   View? _lastView;
+  int _lastViewEventCount = 0;
+  bool _lastAfterKong = false;
   Seat? _mySeat;
   Seat? _currentTurn;
   Tile? _selectedTile;
@@ -84,7 +87,23 @@ class _GameViewState extends State<GameView> {
     if (state.pendingView != null) {
       _mySeat = state.pendingView!.seat;
       _lastView = state.pendingView;
+      _lastViewEventCount = state.events.length;
+      _lastAfterKong = false;
       _currentTurn = state.pendingView!.currentTurn;
+    } else if (_lastView != null && state.events.length > _lastViewEventCount) {
+      // Waiting stretch: the session builds views only at action requests,
+      // so keep the cached view current by applying the newly broadcast
+      // events — otherwise the discarded tile would stay in the hand until
+      // the next draw, and opponent melds / the wall count would lag.
+      final derived = deriveDisplayView(
+        _lastView!,
+        state.events.sublist(_lastViewEventCount),
+        mySeat: _mySeat ?? _lastView!.seat,
+        afterKong: _lastAfterKong,
+      );
+      _lastView = derived.view;
+      _lastAfterKong = derived.afterKong;
+      _lastViewEventCount = state.events.length;
     }
     // Derive current turn from the latest GameEvents so the zones
     // highlight correctly even during the waiting phase (when the
@@ -171,6 +190,8 @@ class _GameViewState extends State<GameView> {
       setState(() {
         _state = null;
         _lastView = null;
+        _lastViewEventCount = 0;
+        _lastAfterKong = false;
         _selectedTile = null;
       });
       return;
@@ -190,6 +211,8 @@ class _GameViewState extends State<GameView> {
     setState(() {
       _state = null;
       _lastView = null;
+      _lastViewEventCount = 0;
+      _lastAfterKong = false;
       _mySeat = null;
       _currentTurn = null;
       _selectedTile = null;

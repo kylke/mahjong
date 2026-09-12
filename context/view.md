@@ -182,6 +182,19 @@ concealed tiles are available in `View.concealed`).
 | Selected tile | Inline with hand | UI state | Distinct highlight (see §8) |
 | Action buttons | Right side of zone | `View.isMyTurn` + `ClaimOptions` | Contextual (see §8) |
 
+> **Waiting-phase freshness (2026-09-08):** the session builds a `View` only
+> when it asks a seat to act; between action requests the controllers
+> broadcast event-only `GameState.waiting` snapshots. `GameView` no longer
+> renders the stale cached view during that stretch — it derives a current
+> display view by applying the newly broadcast events to the cached one
+> (`deriveDisplayView`, `lib/ui/display_view.dart`): an own discard leaves the
+> hand immediately and clears the drawn-tile marker, own claims/kongs move
+> tiles into the melds line, opponent melds (`allMelds`) and the wall count
+> stay current, and `currentTurn` follows `TurnStarted`. Replacement
+> (dead-wall) draws don't tick the wall — they're recognized by their `Drawn`
+> event immediately following a `KongDeclared` (`afterKong` threaded across
+> incremental calls, since controllers push one event per snapshot).
+
 ### Hand line
 
 The concealed hand renders as a **single sorted line** (2026-08-27, replaces
@@ -374,7 +387,10 @@ the event-log toggle, untappable for the window's duration.
 ### Waiting (`GamePhase.waiting`)
 
 All action buttons are disabled. Tiles are not tappable. The event log and
-opponent activity are visible.
+opponent activity are visible. The hand and table render from the **derived
+display view** (§4 — broadcast events applied to the cached view), so a tile
+you discarded leaves your hand immediately instead of lingering until your
+next draw, and opponent melds / the wall count stay current.
 
 ## 9. Event log panel
 
@@ -522,7 +538,10 @@ semantics label with `Tile.displayName` for accessibility.
 ## 12. Data source mapping
 
 Maps each visual element to the `View`, `GameEvent`, `GameState`, or
-`HandResult` field that provides its data:
+`HandResult` field that provides its data. During the waiting phase the
+`View` itself is derived — `GameView` applies the broadcast `GameEvent`s
+since the last captured view to keep the hand/melds/wall current
+(`deriveDisplayView`, `lib/ui/display_view.dart`; see §4):
 
 | Visual element | Data source | Field |
 |---|---|---|

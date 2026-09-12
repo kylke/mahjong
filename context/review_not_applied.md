@@ -622,3 +622,24 @@ it (tested), defensive removal in `_playAgain`. Two ocr runs on the rework:
   reviewer's suggested options were "add the complete iOS scaffold" or "don't
   check it in"; iOS will not be implemented, so the whole `ios/` folder
   (including the registrant) was deleted instead.
+
+### 2026-09-08 — pre-commit (waiting-phase view freshness)
+
+`ocr review` run on the waiting-phase view-freshness diff (16 findings). Fixed:
+the `afterKong` flag lost across incremental calls (wall-count bug — 2
+findings), `lastDrawnTile` divergence from the session (cleared on every own
+discard), silent added-kong promotion no-op, claim-fixture copy counts,
+the incremental-delivery test gap, coverage gaps (opponent river pile append,
+own added kong, exhausted-wall boundary), unrealistic event shapes, missing
+field assertions, dedup (shared `fake_game_controller.dart` + shared
+`test_finders.dart`), >80-col lines, and the `.ocr_home` gitignore security
+finding (old patterns didn't match a bare `.ocr_home` dir). Declined:
+
+- **`display_view.dart` — relocate `deriveDisplayView` into `mahjong_session`
+  (low, maintainability)**: it re-implements session bookkeeping (discard/
+  claim/kong/flower hand mutations, dead-wall draw recognition) in the UI
+  layer and could drift when session semantics evolve. Reason not fixed: it
+  is a display concern for the Flutter UI (pure Dart, no engine changes);
+  relocating it grows the session package's public API mid-change. Recorded
+  as a TODO candidate — revisit if the CLI/host UIs need the same
+  derivation.

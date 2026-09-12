@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart' hide View, Action;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahjong_engine/action.dart' as engine;
@@ -7,7 +5,6 @@ import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
-import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
 
 import 'package:mahjong_app/game_controller.dart';
@@ -16,10 +13,8 @@ import 'package:mahjong_app/ui/hand_widget.dart';
 import 'package:mahjong_app/ui/game_view.dart';
 import 'package:mahjong_app/ui/tile_image.dart';
 
-/// Finds every rendered [TileImage] for [tile] — robust against the same
-/// tile kind appearing multiple times (hand copies, melds, discards).
-Finder tileImage(Tile tile) =>
-    find.byWidgetPredicate((w) => w is TileImage && w.tile == tile);
+import 'fake_game_controller.dart';
+import 'test_finders.dart';
 
 void main() {
   group('HandWidget', () {
@@ -278,8 +273,8 @@ void main() {
 
       await tester.drag(find.byType(HandWidget), const Offset(-200, 0));
       await tester.pump();
-      expect(tester.getTopLeft(find.byType(HandTile).first).dx,
-          lessThan(first.dx),
+      expect(
+          tester.getTopLeft(find.byType(HandTile).first).dx, lessThan(first.dx),
           reason: 'the line must scroll horizontally when it overflows');
     });
   });
@@ -287,7 +282,7 @@ void main() {
   group('GameView waiting-phase discard visibility', () {
     testWidgets('a fresh discard appears on the river during the waiting phase',
         (tester) async {
-      final fakeController = _FakeGameController();
+      final fakeController = FakeGameController();
       final view = _makeView(); // my seat east, hand m1/m2/m3, no discards
 
       await tester.pumpWidget(
@@ -328,7 +323,7 @@ void main() {
     testWidgets(
         'claimed-away discards leave the river during the waiting phase',
         (tester) async {
-      final fakeController = _FakeGameController();
+      final fakeController = FakeGameController();
       final view = _makeView();
 
       await tester.pumpWidget(
@@ -359,15 +354,17 @@ void main() {
       fakeController.pushState(waitingState);
       await tester.pumpAndSettle();
 
-      // The claimed tile leaves the table entirely: no river cell, no
-      // top-bar mention — nothing to claim anymore.
+      // The claimed tile leaves the river entirely (no river cell, no
+      // top-bar mention) and now shows only in west's exposed pung meld —
+      // the waiting-phase view delta puts the claim on the table.
       expect(find.byKey(const ValueKey('river-0')), findsNothing);
-      expect(tileImage(Tile.sou3), findsNothing);
+      expect(tileImage(Tile.sou3), findsNWidgets(3),
+          reason: 'visible only as west\u2019s pung meld, never on the river');
     });
 
     testWidgets('river positions are stable when later discards arrive',
         (tester) async {
-      final fakeController = _FakeGameController();
+      final fakeController = FakeGameController();
       final view = _makeView();
 
       await tester.pumpWidget(
@@ -442,7 +439,7 @@ void main() {
   group('GameView tap-to-discard', () {
     testWidgets('tap tile selects, tap again discards via submitAction',
         (tester) async {
-      final fakeController = _FakeGameController();
+      final fakeController = FakeGameController();
       final view = _makeView();
 
       await tester.pumpWidget(
@@ -502,36 +499,4 @@ View _makeView({
     currentTurn: currentTurn,
     isMyTurn: true,
   );
-}
-
-class _FakeGameController extends GameController {
-  final StreamController<GameState> _stateController =
-      StreamController<GameState>.broadcast();
-  final List<engine.Action> submittedActions = [];
-
-  void pushState(GameState state) => _stateController.add(state);
-
-  @override
-  Seat get mySeat => Seat.east;
-
-  @override
-  Stream<GameState> get stateStream => _stateController.stream;
-
-  @override
-  void submitAction(engine.Action action) {
-    submittedActions.add(action);
-  }
-
-  final Completer<HandResult> _handComplete = Completer<HandResult>();
-
-  @override
-  void continueToNextHand() {}
-
-  @override
-  Future<HandResult> start() => _handComplete.future;
-
-  @override
-  Future<void> dispose() async {
-    await _stateController.close();
-  }
 }

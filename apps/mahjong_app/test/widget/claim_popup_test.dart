@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart' hide Action, View;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahjong_engine/action.dart' as engine;
@@ -7,18 +5,15 @@ import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_engine/tiles.dart';
 import 'package:mahjong_session/events.dart';
-import 'package:mahjong_session/hand_result.dart';
 import 'package:mahjong_session/view.dart';
 
 import 'package:mahjong_app/game_controller.dart';
 import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_app/ui/claim_popup.dart';
 import 'package:mahjong_app/ui/game_view.dart';
-import 'package:mahjong_app/ui/tile_image.dart';
 
-/// Finds every rendered [TileImage] for [tile].
-Finder tileImage(Tile tile) =>
-    find.byWidgetPredicate((w) => w is TileImage && w.tile == tile);
+import 'fake_game_controller.dart';
+import 'test_finders.dart';
 
 View _claimView({
   bool canHu = false,
@@ -48,43 +43,6 @@ View _claimView({
       canHu: canHu,
     ),
   );
-}
-
-class _FakeGameController extends GameController {
-  final StreamController<GameState> _stateController =
-      StreamController<GameState>.broadcast();
-  final List<engine.Action> submittedActions = [];
-
-  /// When true, [submitAction] throws `StateError` (simulating a superseded
-  /// action) without recording it.
-  bool throwOnSubmit = false;
-
-  void pushState(GameState state) => _stateController.add(state);
-
-  @override
-  Seat get mySeat => Seat.east;
-
-  @override
-  Stream<GameState> get stateStream => _stateController.stream;
-
-  @override
-  void submitAction(engine.Action action) {
-    if (throwOnSubmit) throw StateError('action superseded');
-    submittedActions.add(action);
-  }
-
-  final Completer<HandResult> _handComplete = Completer<HandResult>();
-
-  @override
-  void continueToNextHand() {}
-
-  @override
-  Future<HandResult> start() => _handComplete.future;
-
-  @override
-  Future<void> dispose() async {
-    await _stateController.close();
-  }
 }
 
 void main() {
@@ -145,7 +103,8 @@ void main() {
       expect(find.descendant(of: chowRows, matching: tileImage(Tile.pin7)),
           findsOneWidget);
       expect(find.descendant(of: chowRows, matching: tileImage(Tile.pin5)),
-          findsNWidgets(2), reason: 'pin5 sits in both chow melds');
+          findsNWidgets(2),
+          reason: 'pin5 sits in both chow melds');
       expect(actions, isEmpty);
     });
 
@@ -229,7 +188,7 @@ void main() {
   group('GameView claim popup', () {
     testWidgets('claim window shows the popup below the tile; choice submits',
         (tester) async {
-      final fakeController = _FakeGameController();
+      final fakeController = FakeGameController();
 
       await tester.pumpWidget(MaterialApp(
         home: GameView(
@@ -271,7 +230,7 @@ void main() {
 
     testWidgets('superseded submit closes the popup without recording',
         (tester) async {
-      final fakeController = _FakeGameController()..throwOnSubmit = true;
+      final fakeController = FakeGameController()..throwOnSubmit = true;
 
       await tester.pumpWidget(MaterialApp(
         home: GameView(
@@ -324,7 +283,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final fakeController = _FakeGameController();
+      final fakeController = FakeGameController();
 
       await tester.pumpWidget(MaterialApp(
         home: GameView(
@@ -352,14 +311,14 @@ void main() {
       final popupRect = tester.getRect(find.byType(ClaimPopup));
       expect(popupRect.width, 240);
       final anchorRect = tester.getRect(find.byKey(const ValueKey('river-0')));
-      expect(popupRect.top, moreOrLessEquals(anchorRect.bottom + 6, epsilon: 2));
+      expect(
+          popupRect.top, moreOrLessEquals(anchorRect.bottom + 6, epsilon: 2));
       expect(popupRect.center.dx,
           moreOrLessEquals(anchorRect.center.dx, epsilon: 2));
     });
 
-    testWidgets('popup disappears when the claim window ends',
-        (tester) async {
-      final fakeController = _FakeGameController();
+    testWidgets('popup disappears when the claim window ends', (tester) async {
+      final fakeController = FakeGameController();
 
       await tester.pumpWidget(MaterialApp(
         home: GameView(
