@@ -51,17 +51,17 @@
 
   Manual invocation recipe (add `--no-version-check` to any snapshot call):
   ```bash
-  export W=/home/pierre/Documents/prog/mahjong
-  export DART=/home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/dart-sdk/bin/dart
+  export W=/path/to/mahjong SDK=/path/to/flutter
+  export DART=$SDK/bin/cache/dart-sdk/bin/dart
   export TOOL=HOME=$W/.dart_home TMPDIR=$W/.dart_home FLUTTER_ALREADY_LOCKED=true \
-         PATH=/home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/dart-sdk/bin:/usr/bin:/bin
+         PATH=$SDK/bin/cache/dart-sdk/bin:/usr/bin:/bin
   # packages:
   (cd packages/mahjong_engine && env $TOOL $DART analyze && env $TOOL $DART test)
   # app (flutter_tools.snapshot called directly with real dart):
-  (cd apps/mahjong_app && env $TOOL $DART --packages=/home/pierre/Documents/SDKs/Flutter/flutter/packages/flutter_tools/.dart_tool/package_config.json \
-      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics --no-version-check analyze)
-  (cd apps/mahjong_app && env $TOOL $DART --packages=/home/pierre/Documents/SDKs/Flutter/flutter/packages/flutter_tools/.dart_tool/package_config.json \
-      /home/pierre/Documents/SDKs/Flutter/flutter/bin/cache/flutter_tools.snapshot --suppress-analytics --no-version-check test)
+  (cd apps/mahjong_app && env $TOOL $DART --packages=$SDK/packages/flutter_tools/.dart_tool/package_config.json \
+      $SDK/bin/cache/flutter_tools.snapshot --suppress-analytics --no-version-check analyze)
+  (cd apps/mahjong_app && env $TOOL $DART --packages=$SDK/packages/flutter_tools/.dart_tool/package_config.json \
+      $SDK/bin/cache/flutter_tools.snapshot --suppress-analytics --no-version-check test)
   ```
   Also note: CLI subprocess e2e tests (`cli_piped_test`, `cli_smoke_test`, `cli_host_*`) spawn `'dart'` from `PATH`; with the wrapper first on PATH they fail (exit 1 from the stamp write). The real dart-sdk `bin` must precede the flutter wrapper on `PATH` for those tests.
 - [x] **Fix `tool/check.sh` resilience (optional)** — **Done 2026-08-27:** `check.sh` now (1) prefers the dart-sdk binary bundled in the Flutter SDK over the `bin/dart` wrapper, (2) exports `FLUTTER_ALREADY_LOCKED=true`, (3) redirects `HOME`/`TMPDIR` to a self-cleaning scratch dir inside the workspace when `$HOME` is read-only, pinning `PUB_CACHE` to the real user cache (avoids the stale-`package_config.json` pitfall below), (4) prepends the real dart-sdk `bin` to `PATH` so CLI subprocess e2e tests get a working `dart`, and (5) invokes `flutter_tools.snapshot` directly for app analyze/test (falls back to plain `flutter` on standard installs), and (6) passes `--no-version-check` on those calls so the periodic version-check stamp write (`flutter_version_check.stamp`, discovered later the same day) cannot crash the run. Verified end-to-end: **exit 0, all 7 packages pass, 231 tests green, no leftover scratch dirs**.
@@ -69,7 +69,7 @@
   1. **Chrome is not installed** — no `google-chrome`/`chromium` binary on PATH, so `-d chrome` fails with "No supported devices found". Only the `linux` desktop device exists. Install Chrome/Chromium, or use `flutter run -d linux`, or `flutter build web` + serve `build/web/`.
   2. **Read-only SDK + read-only HOME break the wrapper** — the `flutter`/`dart` wrappers die on the engine-stamp write, and `flutter_tools` needs a writable HOME for its config. Working recipe (verified: `flutter build web` produces a fresh `build/web/main.dart.js`):
      ```bash
-     export W=~/Documents/prog/mahjong SDK=/home/pierre/Documents/SDKs/Flutter/flutter
+     export W=/path/to/mahjong SDK=/path/to/flutter
      mkdir -p $W/.flutter_home $W/.dart_home
      cd $W/apps/mahjong_app
      env FLUTTER_ALREADY_LOCKED=true HOME=$W/.flutter_home PUB_CACHE=$HOME/.pub-cache \
