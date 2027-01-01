@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_host/hosted_game.dart';
@@ -49,6 +50,7 @@ class HostGameController extends GameController {
   final int? _port;
   final Duration? _botDelay;
   final Duration? _botMaxDelay;
+  final AppSettings _settings;
 
   final StreamController<GameState> _stateController =
       StreamController<GameState>.broadcast();
@@ -71,11 +73,13 @@ class HostGameController extends GameController {
     int? port,
     Duration? botDelay,
     Duration? botMaxDelay,
+    AppSettings? settings,
   })  : _seed = seed,
         _humanCount = humanCount,
         _port = port,
         _botDelay = botDelay,
-        _botMaxDelay = botMaxDelay {
+        _botMaxDelay = botMaxDelay,
+        _settings = settings ?? AppSettings() {
     if (humanCount < 1 || humanCount > 4) {
       throw ArgumentError('humanCount must be 1-4, got $humanCount');
     }
@@ -113,9 +117,7 @@ class HostGameController extends GameController {
       wsPort: 0,
     );
 
-    _pushStatus('Hosting — TCP port ${_host!.port} (desktop/mobile), '
-        'WS port ${_host!.wsPort} (browser) — '
-        'share your IP + the relevant port');
+    _pushStatus(_settings.hostingStatus(_host!.port, _host!.wsPort));
 
     final remoteSeats = <Seat, HostConnection>{};
     if (remoteCount > 0) {
@@ -140,8 +142,8 @@ class HostGameController extends GameController {
         host.assignSeat(seat, connection);
         remoteSeats[seat] = connection;
         _connectedCount++;
-        _pushStatus('${seat.name} connected '
-            '($_connectedCount/$remoteCount)');
+        _pushStatus(_settings.playerConnectedStatus(
+            seat, _connectedCount, remoteCount));
         if (_connectedCount >= remoteCount && !completer.isCompleted) {
           completer.complete();
         }

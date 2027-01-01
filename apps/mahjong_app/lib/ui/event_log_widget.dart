@@ -68,34 +68,29 @@ class _EventLogWidgetState extends State<EventLogWidget> {
   }
 
   String _formatEvent(GameEvent event, Seat? mySeat) {
+    final s = widget.settings;
     switch (event) {
       case HandStarted():
-        return '=== Hand started | Dealer: ${_seatLabel(event.dealerSeat)}, '
-            '連莊: ${event.lianZhuangTai}';
+        return s.handStartedLabel(event.dealerSeat, event.lianZhuangTai);
       case TurnStarted():
         if (event.seat == mySeat) return '';
-        return '${_seatLabel(event.seat)} turn';
+        return s.turnLabel(event.seat);
       case Drawn():
         if (event.seat == mySeat) return '';
-        return '${_seatLabel(event.seat)} drew';
+        return s.drewLabel(event.seat);
       case Discarded():
         if (event.seat == mySeat) return '';
-        return '${_seatLabel(event.seat)} discarded ${event.tile.shortName}';
+        return s.discardedLabel(event.seat, event.tile);
       case ClaimMade():
-        return '${_seatLabel(event.seat)} claimed ${event.claim}';
+        return s.claimedLabel(event.seat, event.claim);
       case FlowerDrawn():
-        return '${_seatLabel(event.seat)} flower ${event.flower.shortName}';
+        return s.flowerDrawnLabel(event.seat, event.flower);
       case KongDeclared():
-        return '${_seatLabel(event.seat)} kong ${event.tile.shortName} '
-            '(${event.variant.name})';
+        return s.kongDeclaredLabel(event.seat, event.tile, event.variant);
       case HuDeclared():
-        return '${_seatLabel(event.seat)} HU! (${event.winType.name})';
+        return s.huDeclaredLabel(event.seat, event.winType);
       case HandEnded():
-        return '=== Hand ended';
+        return s.handEndedLabel;
     }
-  }
-
-  String _seatLabel(Seat seat) {
-    return widget.settings.seatLabel(seat);
   }
 }

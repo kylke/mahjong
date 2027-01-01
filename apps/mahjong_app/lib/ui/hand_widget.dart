@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/hand.dart';
 import 'package:mahjong_engine/tiles.dart';
 
@@ -24,6 +25,7 @@ class HandWidget extends StatelessWidget {
   final Tile? selectedTile;
   final bool enabled;
   final ValueChanged<Tile> onTileTap;
+  final AppSettings settings;
 
   const HandWidget({
     super.key,
@@ -34,6 +36,7 @@ class HandWidget extends StatelessWidget {
     this.selectedTile,
     this.enabled = true,
     required this.onTileTap,
+    required this.settings,
   });
 
   @override
@@ -56,8 +59,9 @@ class HandWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (melds.isNotEmpty) _MeldsRow(melds: melds),
-          if (flowers.isNotEmpty) _FlowersRow(flowers: flowers),
+          if (melds.isNotEmpty) _MeldsRow(melds: melds, settings: settings),
+          if (flowers.isNotEmpty)
+            _FlowersRow(flowers: flowers, settings: settings),
           _HandLine(
             tiles: line,
             drawnTile: drawn,
@@ -142,8 +146,9 @@ class _HandLine extends StatelessWidget {
 /// Revealed melds: one centered (scrollable) line of bordered groups.
 class _MeldsRow extends StatelessWidget {
   final List<Meld> melds;
+  final AppSettings settings;
 
-  const _MeldsRow({required this.melds});
+  const _MeldsRow({required this.melds, required this.settings});
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +160,7 @@ class _MeldsRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Melds',
+              settings.meldsLabel,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -185,8 +190,9 @@ class _MeldsRow extends StatelessWidget {
 /// Flowers: one centered (scrollable) line of mini tiles.
 class _FlowersRow extends StatelessWidget {
   final List<Tile> flowers;
+  final AppSettings settings;
 
-  const _FlowersRow({required this.flowers});
+  const _FlowersRow({required this.flowers, required this.settings});
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +204,7 @@ class _FlowersRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '花',
+              settings.flowersLabel,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,

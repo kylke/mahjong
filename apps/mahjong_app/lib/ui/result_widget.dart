@@ -52,14 +52,14 @@ class ResultWidget extends StatelessWidget {
             const SizedBox(height: 16),
             if (handNumber > 0)
               Text(
-                'Hand $handNumber',
+                settings.handLabel(handNumber),
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: Theme.of(context).colorScheme.outline,
                     ),
               ),
             if (result?.winner != null)
               Text(
-                'Winner: ${_seatLabel(result!.winner!, settings)} (${_winTypeLabel(result.winType)})',
+                settings.winnerLabel(result!.winner!, result.winType),
                 style: Theme.of(context).textTheme.headlineSmall,
               )
             else if (statusMessage != null)
@@ -69,19 +69,19 @@ class ResultWidget extends StatelessWidget {
                 textAlign: TextAlign.center,
               )
             else if (result != null)
-              Text('流局 (Draw)',
+              Text(settings.drawLabel,
                   style: Theme.of(context).textTheme.headlineSmall)
             else
-              Text('Game ended',
+              Text(settings.gameEndedLabel,
                   style: Theme.of(context).textTheme.headlineSmall),
             if (result != null) ...[
               const SizedBox(height: 8),
-              Text('Next dealer: ${_seatLabel(result.nextDealer, settings)}, '
-                  '連莊: ${result.nextLianZhuangTai}'),
+              Text(settings.nextDealerLabel(
+                  result.nextDealer, result.nextLianZhuangTai)),
             ],
             if (result?.scoreResult != null) ...[
               const SizedBox(height: 16),
-              _TaiCard(result: result!.scoreResult!),
+              _TaiCard(result: result!.scoreResult!, settings: settings),
               const SizedBox(height: 12),
               _PaymentsTable(result: result.scoreResult!, settings: settings),
             ],
@@ -110,8 +110,9 @@ class ResultWidget extends StatelessWidget {
 
 class _TaiCard extends StatelessWidget {
   final ScoreResult result;
+  final AppSettings settings;
 
-  const _TaiCard({required this.result});
+  const _TaiCard({required this.result, required this.settings});
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +122,7 @@ class _TaiCard extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              'Tai: ${result.totalTai}',
+              settings.totalTaiLabel(result.totalTai),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -130,7 +131,7 @@ class _TaiCard extends StatelessWidget {
               runSpacing: 4,
               children: result.taiBreakdown.entries.map((e) {
                 return Chip(
-                  label: Text('${e.key}: ${e.value}'),
+                  label: Text('${settings.taiLabel(e.key)}: ${e.value}'),
                   padding: EdgeInsets.zero,
                   labelStyle: Theme.of(context).textTheme.labelSmall,
                 );
@@ -156,7 +157,8 @@ class _PaymentsTable extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Column(
           children: [
-            Text('Payments', style: Theme.of(context).textTheme.labelLarge),
+            Text(settings.paymentsLabel,
+                style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: 8),
             ...Seat.values.map((seat) {
               final payment = result.payments[seat] ?? 0;
@@ -171,7 +173,7 @@ class _PaymentsTable extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_seatLabel(seat, settings),
+                    Text(settings.seatLabel(seat),
                         style: Theme.of(context).textTheme.bodySmall),
                     Text(
                       '$sign$payment',
@@ -189,19 +191,4 @@ class _PaymentsTable extends StatelessWidget {
       ),
     );
   }
-}
-
-String _winTypeLabel(WinType type) {
-  switch (type) {
-    case WinType.selfDraw:
-      return '自摸';
-    case WinType.dealIn:
-      return '榮和';
-    case WinType.draw:
-      return '流局';
-  }
-}
-
-String _seatLabel(Seat seat, AppSettings settings) {
-  return settings.seatLabel(seat);
 }

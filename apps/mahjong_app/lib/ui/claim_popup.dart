@@ -27,7 +27,7 @@ DialogRoute<Action?> buildClaimPopupRoute({
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.transparent,
-    barrierLabel: 'Claim actions',
+    barrierLabel: settings.claimLabel,
     settings: const RouteSettings(name: 'claim-popup'),
     builder: (routeContext) {
       final tileBox = tileKey.currentContext?.findRenderObject();
@@ -142,6 +142,7 @@ class ClaimPopup extends StatelessWidget {
       ),
     );
   }
+
   static Widget _smallTile(Tile t) => Padding(
         padding: const EdgeInsets.only(right: 1),
         child: TileImage(tile: t, width: 22),

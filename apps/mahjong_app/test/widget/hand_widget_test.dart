@@ -29,6 +29,7 @@ void main() {
             body: StatefulBuilder(
               builder: (context, setState) {
                 return HandWidget(
+                  settings: AppSettings(),
                   concealed: [Tile.man1, Tile.man2, Tile.man3],
                   selectedTile: selected,
                   enabled: true,
@@ -72,6 +73,7 @@ void main() {
             body: StatefulBuilder(
               builder: (context, setState) {
                 return HandWidget(
+                  settings: AppSettings(),
                   concealed: [Tile.man1, Tile.man2],
                   selectedTile: selected,
                   enabled: true,
@@ -101,6 +103,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: HandWidget(
+              settings: AppSettings(),
               concealed: [Tile.man1, Tile.man1, Tile.man2],
               enabled: true,
               onTileTap: (_) {},
@@ -120,6 +123,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: HandWidget(
+              settings: AppSettings(),
               concealed: [Tile.man2, Tile.pin1, Tile.man1, Tile.sou3],
               drawnTile: Tile.sou3,
               enabled: false,
@@ -149,6 +153,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: HandWidget(
+              settings: AppSettings(),
               concealed: [Tile.man1],
               enabled: false,
               onTileTap: taps.add,
@@ -167,6 +172,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: HandWidget(
+              settings: AppSettings(),
               concealed: [Tile.man1, Tile.man2],
               drawnTile: Tile.man2,
               enabled: false,
@@ -190,6 +196,7 @@ void main() {
               child: SizedBox(
                 width: 400,
                 child: HandWidget(
+                  settings: AppSettings(),
                   concealed: const [Tile.man1],
                   melds: [Meld.pung(Tile.sou5)],
                   flowers: [Tile.flowerTiles.first],
@@ -203,7 +210,7 @@ void main() {
 
       // The flowers line is centered: equal gaps on both sides of its
       // label + tile.
-      final flowerLeft = tester.getTopLeft(find.text('花')).dx;
+      final flowerLeft = tester.getTopLeft(find.text('Flowers')).dx;
       final flowerRight =
           tester.getTopRight(tileImage(Tile.flowerTiles.first)).dx;
       expect(flowerLeft, greaterThan(0));
@@ -230,6 +237,7 @@ void main() {
               child: SizedBox(
                 width: 400,
                 child: HandWidget(
+                  settings: AppSettings(),
                   concealed: const [Tile.man1, Tile.man2],
                   onTileTap: (_) {},
                 ),
@@ -256,6 +264,7 @@ void main() {
               child: SizedBox(
                 width: 400,
                 child: HandWidget(
+                  settings: AppSettings(),
                   concealed: Tile.allKinds.take(20).toList(),
                   onTileTap: (_) {},
                 ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/seat.dart';
 import 'package:mahjong_net/client_transport.dart';
@@ -44,6 +45,7 @@ class ClientGameController extends GameController {
 
   Seat? _seat;
   final ClientTransport _transport;
+  final AppSettings _settings;
   final StreamController<GameState> _stateController =
       StreamController<GameState>.broadcast();
   final List<GameEvent> _events = [];
@@ -58,8 +60,10 @@ class ClientGameController extends GameController {
   ClientGameController({
     required ClientTransport transport,
     Seat? seat,
+    AppSettings? settings,
   })  : _transport = transport,
-        _seat = seat;
+        _seat = seat,
+        _settings = settings ?? AppSettings();
 
   @override
   Stream<GameState> get stateStream => _stateController.stream;
@@ -86,8 +90,8 @@ class ClientGameController extends GameController {
 
     _subscription = _transport.events.listen(
       _onEvent,
-      onError: (Object e) => _onDisconnect('Connection to host lost: $e'),
-      onDone: () => _onDisconnect('Connection closed by host'),
+      onError: (Object e) => _onDisconnect(_settings.connectionLostStatus(e)),
+      onDone: () => _onDisconnect(_settings.connectionClosedStatus),
     );
 
     return _handComplete!.future;
@@ -146,7 +150,7 @@ class ClientGameController extends GameController {
       case RejectedEvent(:final reason):
         _pushState(GameState.waiting(
           events: _events,
-          statusMessage: 'Action rejected: $reason',
+          statusMessage: _settings.actionRejectedStatus(reason),
         ));
       case ResultEvent(:final result):
         _finish(result);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Action, View;
+import 'package:mahjong_app/settings.dart';
 import 'package:mahjong_engine/action.dart';
 import 'package:mahjong_engine/claims.dart';
 import 'package:mahjong_engine/tiles.dart';
@@ -16,6 +17,7 @@ import 'tile_image.dart';
 Future<Action> showKongDialog(
   BuildContext context, {
   required View view,
+  required AppSettings settings,
 }) async {
   final hand = view.hand;
   final declareKongable = <Tile>[];
@@ -39,6 +41,7 @@ Future<Action> showKongDialog(
     builder: (context) => KongDialog(
       declareKongable: declareKongable,
       addKongable: addKongable,
+      settings: settings,
     ),
   );
 
@@ -48,17 +51,19 @@ Future<Action> showKongDialog(
 class KongDialog extends StatelessWidget {
   final List<Tile> declareKongable;
   final List<Tile> addKongable;
+  final AppSettings settings;
 
   const KongDialog({
     super.key,
     required this.declareKongable,
     required this.addKongable,
+    required this.settings,
   });
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Select tile to kong'),
+      title: Text(settings.selectKongLabel),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -67,14 +72,14 @@ class KongDialog extends StatelessWidget {
             for (var i = 0; i < declareKongable.length; i++)
               ListTile(
                 leading: TileImage(tile: declareKongable[i], width: 24),
-                title: const Text('Declare kong (concealed)'),
+                title: Text(settings.concealedKongLabel),
                 onTap: () =>
                     Navigator.of(context).pop(DeclareKong(declareKongable[i])),
               ),
             for (var i = 0; i < addKongable.length; i++)
               ListTile(
                 leading: TileImage(tile: addKongable[i], width: 24),
-                title: const Text('Add kong (to existing pung)'),
+                title: Text(settings.addedKongLabel),
                 onTap: () => Navigator.of(context).pop(AddKong(addKongable[i])),
               ),
           ],
@@ -83,7 +88,7 @@ class KongDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(settings.cancelLabel),
         ),
       ],
     );

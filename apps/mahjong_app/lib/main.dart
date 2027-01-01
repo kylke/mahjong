@@ -18,7 +18,7 @@ class MahjongApp extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         return MaterialApp(
-          title: 'Taiwanese Mahjong',
+          title: settings.appTitle,
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
             brightness: Brightness.light,

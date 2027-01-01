@@ -48,7 +48,7 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
     final s = widget.settings;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Taiwanese Mahjong'),
+        title: Text(s.appTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -105,12 +105,13 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
     final seed = int.tryParse(_seedController.text) ?? 42;
     final humans = int.tryParse(_humanCountController.text) ?? 2;
     if (humans < 1 || humans > 4) {
-      _showError('Human count must be 1-4.');
+      _showError(s.humanCountError);
       return;
     }
     final controller = HostGameController(
       seed: seed,
       humanCount: humans,
+      settings: s,
       botDelay: s.botSpeed.delay,
       botMaxDelay: s.botSpeed.maxDelay,
     );
@@ -119,6 +120,7 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
       () async => HostGameController(
         seed: seed,
         humanCount: humans,
+        settings: s,
         botDelay: s.botSpeed.delay,
         botMaxDelay: s.botSpeed.maxDelay,
       ),
@@ -129,11 +131,11 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
     final host = _hostController.text.trim();
     final port = int.tryParse(_portController.text) ?? 54321;
     if (host.isEmpty) {
-      _showError('Host IP is required.');
+      _showError(widget.settings.hostRequiredError);
       return;
     }
     if (port < 1 || port > 65535) {
-      _showError('Port must be between 1 and 65535.');
+      _showError(widget.settings.portRangeError);
       return;
     }
     final transport = ClientTransport();
@@ -142,14 +144,17 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
     } catch (e) {
       await transport.close();
       if (!mounted) return;
-      _showError('Failed to connect to $host:$port: $e');
+      _showError(widget.settings.connectError(host, port, e));
       return;
     }
     if (!mounted) {
       await transport.close();
       return;
     }
-    final controller = ClientGameController(transport: transport);
+    final controller = ClientGameController(
+      transport: transport,
+      settings: widget.settings,
+    );
     _navigateToGame(controller, () async {
       final t = ClientTransport();
       try {
@@ -158,7 +163,7 @@ class _ModeSelectionViewState extends State<ModeSelectionView> {
         await t.close();
         rethrow;
       }
-      return ClientGameController(transport: t);
+      return ClientGameController(transport: t, settings: widget.settings);
     });
   }
 

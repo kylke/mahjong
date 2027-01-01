@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:mahjong_app/settings.dart';
 
 /// A countdown timer that displays remaining seconds for the current action.
 ///
@@ -10,8 +11,13 @@ import 'package:flutter/material.dart';
 /// Reset by calling [reset] with a new [totalSeconds] (or null to hide).
 class ActionTimerWidget extends StatefulWidget {
   final int? totalSeconds;
+  final AppSettings settings;
 
-  const ActionTimerWidget({super.key, this.totalSeconds});
+  const ActionTimerWidget({
+    super.key,
+    this.totalSeconds,
+    required this.settings,
+  });
 
   @override
   State<ActionTimerWidget> createState() => _ActionTimerWidgetState();
@@ -78,7 +84,7 @@ class _ActionTimerWidgetState extends State<ActionTimerWidget> {
         ),
         const SizedBox(width: 4),
         Text(
-          isExpired ? "Time's up!" : '${remaining}s',
+          isExpired ? widget.settings.timeUpLabel : '${remaining}s',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: isUrgent ? Colors.red : null,
                 fontWeight: isUrgent ? FontWeight.bold : null,

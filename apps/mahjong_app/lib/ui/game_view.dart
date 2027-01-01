@@ -75,7 +75,7 @@ class _GameViewState extends State<GameView> {
                 pendingView: null,
                 events: const [],
                 phase: GamePhase.ended,
-                statusMessage: 'Error: $e',
+                statusMessage: widget.settings.errorLabel(e),
               ));
         }
       },
@@ -171,7 +171,7 @@ class _GameViewState extends State<GameView> {
               pendingView: null,
               events: _state?.events ?? [],
               phase: GamePhase.ended,
-              statusMessage: 'Error: $e',
+              statusMessage: widget.settings.errorLabel(e),
             ));
       }
     }
@@ -226,7 +226,7 @@ class _GameViewState extends State<GameView> {
               pendingView: null,
               events: const [],
               phase: GamePhase.ended,
-              statusMessage: 'Error: $e',
+              statusMessage: widget.settings.errorLabel(e),
             ));
       }
       return;
@@ -241,7 +241,7 @@ class _GameViewState extends State<GameView> {
                 pendingView: null,
                 events: const [],
                 phase: GamePhase.ended,
-                statusMessage: 'Error: $e',
+                statusMessage: widget.settings.errorLabel(e),
               ));
         }
       },
@@ -337,8 +337,9 @@ class _GameViewState extends State<GameView> {
                   ),
                 )
               else
-                const Expanded(
-                    flex: 64, child: Center(child: Text('Waiting…'))),
+                Expanded(
+                    flex: 64,
+                    child: Center(child: Text(widget.settings.waitingLabel))),
               if (view != null && _mySeat != null)
                 Expanded(
                   flex: 18,
@@ -412,7 +413,11 @@ class _GameViewState extends State<GameView> {
   // ---- Kong dialog ----
 
   Future<void> _showKongDialog(View view) async {
-    final action = await showKongDialog(context, view: view);
+    final action = await showKongDialog(
+      context,
+      view: view,
+      settings: widget.settings,
+    );
     if (mounted) {
       try {
         _controller.submitAction(action);

@@ -39,12 +39,15 @@ class GameTopBar extends StatelessWidget {
             Text(_turnArrow(turn), style: const TextStyle(fontSize: 14)),
             const SizedBox(width: 4),
             Text(
-              '${settings.seatLabel(turn)} turn',
+              settings.turnLabel(turn),
               style: Theme.of(context).textTheme.labelSmall,
             ),
             const SizedBox(width: 8),
           ],
-          Text('Wall: $wall', style: Theme.of(context).textTheme.labelSmall),
+          Text(
+            settings.wallLabel(wall),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
           const Spacer(),
           if (last != null)
             Padding(
@@ -53,7 +56,7 @@ class GameTopBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Last: ${settings.seatLabel(last.discarder)}',
+                    settings.lastDiscardLabel(last.discarder),
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                   const SizedBox(width: 4),
@@ -71,6 +74,7 @@ class GameTopBar extends StatelessWidget {
               key: ValueKey(
                   '${state.phase}-${state.events.length}-${view?.actionTimeoutSeconds ?? 0}'),
               totalSeconds: view?.actionTimeoutSeconds,
+              settings: settings,
             ),
         ],
       ),

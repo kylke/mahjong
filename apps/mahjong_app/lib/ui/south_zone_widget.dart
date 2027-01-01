@@ -72,6 +72,7 @@ class SouthZoneWidget extends StatelessWidget {
                       enabled: isActivePhase,
                       selectedTile: selectedTile,
                       onTileTap: onTileTap,
+                      settings: settings,
                     ),
                   ),
                 ],
@@ -120,15 +121,14 @@ class SouthZoneWidget extends StatelessWidget {
           FilledButton.icon(
             onPressed: onHu,
             icon: const Icon(Icons.emoji_events, size: 18),
-            label: const Text('Hu'),
+            label: Text(settings.huLabel),
           ),
         ],
         if (canKong) ...[
           const SizedBox(height: 4),
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: onKong,
-            icon: const Text('K'),
-            label: const Text('Kong'),
+            child: Text(settings.kongLabel),
           ),
         ],
       ],

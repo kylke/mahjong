@@ -156,7 +156,7 @@ zone renders identically (positions are relative — see §3).
 | Seat label | Top-left | Seat mapping | Across seat's label (e.g. `西 (West)`) + `莊` if dealer |
 | Melds | Left side, below seat label | `View.allMelds[acrossSeat]` | Tile images (24px), one group per meld. Discarded tiles do not appear here — they live on the center river |
 | Active indicator | Zone border | `View.currentTurn == acrossSeat` | Colored border + full opacity (see §5) |
-| Thinking indicator | Next to seat label | `View.currentTurn == acrossSeat` | `思考中...` text (see §5) |
+| Thinking indicator | Next to seat label | `View.currentTurn == acrossSeat` | `AppSettings.thinkingLabel` — `Thinking…` / `思考中…` (see §5) |
 
 ### Side seats (left + right columns, narrow)
 
@@ -165,7 +165,7 @@ zone renders identically (positions are relative — see §3).
 | Seat label | Top of column | Seat mapping | Left: `南 (South)`, right: `北 (North)` (local default) + `莊` if dealer |
 | Melds | Below seat label | `View.allMelds[seat]` | Tile images (24px), one group per meld, vertically stacked. Discarded tiles do not appear here — they live on the center river |
 | Active indicator | Column border | `View.currentTurn == seat` | Colored border + full opacity (see §5) |
-| Thinking indicator | Below seat label | `View.currentTurn == seat` | `思考中...` text (see §5) |
+| Thinking indicator | Below seat label | `View.currentTurn == seat` | `AppSettings.thinkingLabel` — `Thinking…` / `思考中…` (see §5) |
 
 **Note**: opponent concealed hands are **never** shown (only the player's own
 concealed tiles are available in `View.concealed`).
@@ -228,11 +228,11 @@ distinguished from the 3 inactive players:
 The transition between active/inactive is immediate (no animation in v1 — just
 a `setState` rebuild when `currentTurn` changes).
 
-### "思考中..." indicator
+### "Thinking…" / "思考中…" indicator
 
 When a **bot** player's turn is in progress (their zone is highlighted but
 no action has been submitted yet — i.e. the client is waiting for the next
-`GameEvent`), their zone shows `思考中...` below the seat label.
+`GameEvent`), their zone shows `AppSettings.thinkingLabel` below the seat label.
 
 For the **human** player's turn, no "thinking" text is shown — the action
 buttons and hand tappability indicate it's their turn.
@@ -578,7 +578,7 @@ since the last captured view to keep the hand/melds/wall current
 | Quadrant border | Theme primary, 2px | None |
 | Quadrant opacity | 100% | 60% |
 | Seat label | Bold + primary color | Normal + onSurface |
-| Thinking indicator | `思考中...` (onSurfaceVariant) | N/A |
+| Thinking indicator | `AppSettings.thinkingLabel` (onSurfaceVariant) | N/A |
 
 ### Tiles
 

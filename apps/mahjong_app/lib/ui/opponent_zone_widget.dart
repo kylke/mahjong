@@ -116,7 +116,7 @@ class OpponentZoneWidget extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
             ),
             child: Text(
-              '莊',
+              settings.dealerBadge,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onPrimary,
                 fontSize: 9,
@@ -128,7 +128,7 @@ class OpponentZoneWidget extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              '思考中...',
+              settings.thinkingLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
